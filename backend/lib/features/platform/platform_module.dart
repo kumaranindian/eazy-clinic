@@ -798,6 +798,14 @@ class PlatformModule {
         write: true,
       ),
     );
+    // Before `<id>`, which would otherwise capture "summary".
+    r.get(
+      '$_p/subscription-plans/summary',
+      _secured(
+        (Request req) async => ok(req, await plans.summary()),
+        permission: Permission.readPlans,
+      ),
+    );
     r.get(
       '$_p/subscription-plans/<id>',
       _secured(
@@ -1042,23 +1050,13 @@ class PlatformModule {
     r.get(
       '$_p/audit-logs',
       _secured((Request req) async {
-        final used = [
-          'tenantId',
-          'action',
-          'targetType',
-          'actorUid',
-        ].where((f) => _query(req, f) != null).length;
-        if (used > 1) {
-          throw const ApiException.badRequest(
-            'Use at most one audit filter at a time.',
-          );
-        }
         final page = await audit.list(
           req,
           tenantId: _query(req, 'tenantId'),
           action: _query(req, 'action'),
           targetType: _query(req, 'targetType'),
-          actorUid: _query(req, 'actorUid'),
+          actorUid: _query(req, 'actorUid', max: 128),
+          range: readDateRange(req),
         );
         return _list(req, page, AuditService.present);
       }, permission: Permission.readAuditLogs),
@@ -1293,8 +1291,16 @@ class PlatformModule {
     final page = await plans.list(
       req,
       status: _enumQuery(req, 'status', PlanStatus.values, (e) => e.wireName),
+      interval: _enumQuery(
+        req,
+        'billingInterval',
+        BillingInterval.values,
+        (e) => e.wireName,
+      ),
+      range: readDateRange(req),
     );
-    return _list(req, page, _row);
+    final rows = await plans.presentRows(page.docs);
+    return ok(req, [for (final r in rows) jsonSafe(r)], page: page.meta);
   }
 
   Future<Response> _listSubscriptions(Request req) async {
@@ -1308,8 +1314,17 @@ class PlatformModule {
       ),
       tenantId: _query(req, 'tenantId'),
       planId: _query(req, 'planId'),
+      range: readDateRange(req),
+      byEndDate: switch (_query(req, 'dateField')) {
+        null || 'created' => false,
+        'ends' => true,
+        _ => throw const ApiException.badRequest(
+          'dateField must be created or ends.',
+        ),
+      },
     );
-    return _list(req, page, _row);
+    final rows = await subscriptions.presentRows(page.docs);
+    return ok(req, [for (final r in rows) jsonSafe(r)], page: page.meta);
   }
 
   Future<Response> _assignSubscription(Request req) async {

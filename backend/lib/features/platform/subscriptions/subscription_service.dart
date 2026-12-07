@@ -546,22 +546,89 @@ class SubscriptionService {
     };
   }
 
+  /// Most subscriptions one clinic can accumulate in its history; the
+  /// clinic-scoped list reads them all and filters in memory.
+  static const int tenantHistoryCap = 500;
+
+  /// Lists subscriptions. [range] applies to `createdAt` (newest first) or,
+  /// with [byEndDate], to `endDate` (soonest first, for renewals due).
+  ///
+  /// Status and plan combine; each set has a composite index
+  /// ([indexedFilterSets]). A clinic's own history is small, so with
+  /// [tenantId] everything else is applied in memory and needs no index.
   Future<Paged> list(
     Request request, {
     SubscriptionStatus? status,
     String? tenantId,
     String? planId,
-  }) => runPaged(
-    _store,
-    DocQuery(
-      collection,
-      filters: [
-        if (status != null) QueryFilter('status', FilterOp.eq, status.wireName),
-        if (tenantId != null) QueryFilter('tenantId', FilterOp.eq, tenantId),
-        if (planId != null) QueryFilter('planId', FilterOp.eq, planId),
-      ],
-      orderBy: const OrderBy('createdAt', descending: true),
-    ),
-    request,
-  );
+    DateRange range = const DateRange(),
+    bool byEndDate = false,
+  }) async {
+    final order = byEndDate
+        ? const OrderBy('endDate')
+        : const OrderBy('createdAt', descending: true);
+    if (tenantId != null) {
+      final rows = await _store.query(
+        DocQuery(
+          collection,
+          filters: [QueryFilter('tenantId', FilterOp.eq, tenantId)],
+          orderBy: const OrderBy('createdAt', descending: true),
+          limit: tenantHistoryCap,
+        ),
+      );
+      return pageInMemory(
+        [
+          for (final d in rows)
+            if ((status == null || d.data['status'] == status.wireName) &&
+                (planId == null || d.data['planId'] == planId) &&
+                range.contains(d.data[order.field]))
+              d,
+        ],
+        order,
+        request,
+      );
+    }
+    return runPaged(
+      _store,
+      DocQuery(
+        collection,
+        filters: [
+          if (status != null)
+            QueryFilter('status', FilterOp.eq, status.wireName),
+          if (planId != null) QueryFilter('planId', FilterOp.eq, planId),
+          ...range.filters(order.field),
+        ],
+        orderBy: order,
+      ),
+      request,
+    );
+  }
+
+  /// Equality-filter sets [list] sends to the store, each backed by a
+  /// `<fields…>, createdAt DESC` and a `<fields…>, endDate ASC` index.
+  static const List<Set<String>> indexedFilterSets = [
+    {'status'},
+    {'planId'},
+    {'status', 'planId'},
+  ];
+
+  /// List rows: the stored record plus the clinic name and the status the
+  /// subscription has right now (a lapsed `active` reads as `expired`).
+  Future<List<Map<String, Object?>>> presentRows(List<StoredDoc> docs) async {
+    final names = <String, Object?>{};
+    for (final id in {for (final d in docs) d.data['tenantId']}) {
+      if (id is String) {
+        names[id] = (await _store.get('tenants/$id'))?['clinicName'];
+      }
+    }
+    final now = _now;
+    return [
+      for (final d in docs)
+        {
+          ...d.data,
+          'effectiveStatus': effectiveSubscriptionStatus(d.data, now).wireName,
+          'clinicName': names[d.data['tenantId']],
+        },
+    ];
+  }
 }

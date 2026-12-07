@@ -7,7 +7,9 @@ import '../widgets/ec_app_bar.dart';
 import '../widgets/ec_brand_logo.dart';
 import '../widgets/ec_button.dart';
 import '../widgets/ec_card.dart';
+import '../widgets/ec_data_table.dart';
 import '../widgets/ec_date_field.dart';
+import '../widgets/ec_date_range_filter.dart';
 import '../widgets/ec_dialogs.dart';
 import '../widgets/ec_dropdown.dart';
 import '../widgets/ec_empty_state.dart';
@@ -144,6 +146,45 @@ class DesignSystemGallery extends StatelessWidget {
               _section(
                 'Error state',
                 EcCard(child: EcErrorState(onRetry: () {})),
+              ),
+              _section(
+                'Date range filter',
+                SizedBox(
+                  width: 260,
+                  child: EcDateRangeFilter(value: null, onChanged: (_) {}),
+                ),
+              ),
+              _section(
+                'Data table',
+                EcDataTable<(String, String, String)>(
+                  minWidth: 520,
+                  onRowTap: (_) {},
+                  rows: const [
+                    ('Starter', 'plan_starter', '₹999.00'),
+                    ('Professional', 'plan_pro', '₹2,499.00'),
+                  ],
+                  columns: [
+                    EcTableColumn(
+                      label: 'Plan',
+                      flex: 2,
+                      cell: (r) =>
+                          EcTableText(r.$1, secondary: r.$2, strong: true),
+                    ),
+                    EcTableColumn(
+                      label: 'Price',
+                      numeric: true,
+                      cell: (r) => EcTableText(r.$3),
+                    ),
+                    EcTableColumn(
+                      label: 'Status',
+                      width: 120,
+                      cell: (_) => const EcStatusChip(
+                        label: 'Active',
+                        tone: EcStatusTone.success,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -361,31 +361,81 @@ class PlanService {
   Future<Map<String, Object?>?> find(String planId) =>
       _store.get('$collection/$planId');
 
-  Future<Paged> list(Request request, {PlanStatus? status}) => runPaged(
+  /// Newest first. [range] applies to `createdAt`. Status and billing
+  /// interval combine; each set has a `<fields…>, createdAt DESC` index
+  /// ([indexedFilterSets]).
+  Future<Paged> list(
+    Request request, {
+    PlanStatus? status,
+    BillingInterval? interval,
+    DateRange range = const DateRange(),
+  }) => runPaged(
     _store,
     DocQuery(
       collection,
       filters: [
         if (status != null) QueryFilter('status', FilterOp.eq, status.wireName),
+        if (interval != null)
+          QueryFilter('billingInterval', FilterOp.eq, interval.wireName),
+        ...range.filters('createdAt'),
       ],
       orderBy: const OrderBy('createdAt', descending: true),
     ),
     request,
   );
 
+  static const List<Set<String>> indexedFilterSets = [
+    {'status'},
+    {'billingInterval'},
+    {'status', 'billingInterval'},
+  ];
+
+  DocQuery _liveOn(String planId) => DocQuery(
+    'platform_subscriptions',
+    filters: [
+      QueryFilter('planId', FilterOp.eq, planId),
+      const QueryFilter('status', FilterOp.inList, liveStatuses),
+    ],
+  );
+
+  /// List rows: each plan with the number of live subscriptions on it, so
+  /// the catalogue shows at a glance which plans are in use.
+  Future<List<Map<String, Object?>>> presentRows(List<StoredDoc> docs) async =>
+      [
+        for (final d in docs)
+          {...d.data, 'liveSubscriptions': await _store.count(_liveOn(d.id))},
+      ];
+
+  /// Catalogue totals for the plans page header (counts, never estimates).
+  Future<Map<String, Object?>> summary() async {
+    Future<int> plans([PlanStatus? s]) => _store.count(
+      DocQuery(
+        collection,
+        filters: [
+          if (s != null) QueryFilter('status', FilterOp.eq, s.wireName),
+        ],
+      ),
+    );
+    return {
+      'totalPlans': await plans(),
+      'activePlans': await plans(PlanStatus.active),
+      'inactivePlans': await plans(PlanStatus.inactive),
+      'liveSubscriptions': await _store.count(
+        const DocQuery(
+          'platform_subscriptions',
+          filters: [QueryFilter('status', FilterOp.inList, liveStatuses)],
+        ),
+      ),
+    };
+  }
+
   /// Plan plus the tenants currently assigned to it (live subscriptions).
   Future<Map<String, Object?>> detail(String planId) async {
     final plan = await find(planId);
     if (plan == null) throw const ApiException.notFound('Plan not found.');
+    final live = _liveOn(planId);
     final subs = await _store.query(
-      DocQuery(
-        'platform_subscriptions',
-        filters: [
-          QueryFilter('planId', FilterOp.eq, planId),
-          const QueryFilter('status', FilterOp.inList, liveStatuses),
-        ],
-        limit: 50,
-      ),
+      DocQuery(live.collection, filters: live.filters, limit: 50),
     );
     final assigned = <Map<String, Object?>>[];
     for (final s in subs) {
@@ -397,6 +447,13 @@ class PlanService {
         'subscriptionStatus': s.data['status'],
       });
     }
-    return {...plan, 'assignedTenants': assigned};
+    return {
+      ...plan,
+      'assignedTenants': assigned,
+      // The list above is capped; this is the true number.
+      'liveSubscriptions': subs.length < 50
+          ? subs.length
+          : await _store.count(live),
+    };
   }
 }

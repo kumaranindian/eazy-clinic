@@ -56,9 +56,11 @@ compact < 600 · medium 600–1023 · expanded 1024–1439 · large ≥ 1440. La
 
 | Component | Notes |
 |---|---|
-| `EcPrimaryButton` / `EcSecondaryButton` | Red filled / blue outline; `isLoading`, disabled (`onPressed: null`), optional icon, `compact` |
+| `EcPrimaryButton` / `EcSecondaryButton` | Red filled / blue outline; `isLoading` (keeps its width), disabled (`onPressed: null`), optional icon. Full-size buttons fill their width (forms); `compact` buttons are inline actions (headers, toolbars, dialogs) that take their label's width (min 64) unless placed in a tight slot |
 | `EcTextField`, `EcPasswordField`, `EcSearchField` | Filled inputs, leading icon, validators plug into `Form`; password toggle; search with clear |
 | `EcDropdown<T>`, `EcDateField` | Same styling; date opens Material picker |
+| `EcDateRangeFilter` | List/report date filter: presets (today, yesterday, last 7/30 days, this/last month, last 12 months), custom range, clear; whole local days, both ends inclusive |
+| `EcDataTable<T>` + `EcTableColumn`, `EcTableText` | Admin tables: tinted header, divided rows with hover, row opens on tap/Enter, numeric columns right-aligned, sideways scroll below `minWidth`; cell text with optional secondary line and tooltip |
 | `EcCard`, `EcStatTile` | Bordered rounded surface; pale-blue stat tile |
 | `showEcConfirmDialog`, `showEcBottomSheet` | Confirm (with `destructive`), modal sheet with safe-area/keyboard padding |
 | `EcStatusChip` (+ `EcStatusTone`) | success/warning/error/info/neutral tinted pills |

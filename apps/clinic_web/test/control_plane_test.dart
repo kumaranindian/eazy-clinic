@@ -11,6 +11,17 @@ import 'support/fake_repo.dart';
 FakeRepo adminRepo() {
   final r = FakeRepo();
   r.on('dashboard', (a, n) => dashboardJson());
+  r.on('getMap', (a, n) {
+    if ('${a[0]}'.endsWith('subscription-plans/summary')) {
+      return {
+        'totalPlans': 3,
+        'activePlans': 2,
+        'inactivePlans': 1,
+        'liveSubscriptions': 4,
+      };
+    }
+    throw StateError('unexpected getMap ${a[0]}');
+  });
   r.on('list', (a, n) {
     final path = a[0]! as String;
     if (path.endsWith('clinic-applications')) {
@@ -38,6 +49,15 @@ FakeRepo adminRepo() {
           'trialDays': 14,
           'version': 2,
           'status': 'active',
+          'limits': {
+            'max_branches': 1,
+            'max_doctors': 3,
+            'max_staff': 10,
+            'max_patients': null,
+          },
+          'features': {'appointments': true},
+          'liveSubscriptions': 4,
+          'updatedAt': '2026-05-30T09:00:00Z',
         },
       ]);
     }
@@ -51,7 +71,12 @@ FakeRepo adminRepo() {
           'currency': 'INR',
           'billingInterval': 'monthly',
           'endDate': '2026-07-01T00:00:00Z',
+          'startDate': '2026-06-01T00:00:00Z',
+          'createdAt': '2026-06-01T00:00:00Z',
+          'planVersion': 2,
+          'clinicName': 'Green Valley Clinic',
           'status': 'active',
+          'effectiveStatus': 'expired',
         },
       ]);
     }
@@ -65,12 +90,51 @@ FakeRepo adminRepo() {
           'targetType': 'tenant',
           'targetId': 'ten_1',
           'reason': 'Policy review',
+          'id': 'aud_1',
+          'tenantId': 'ten_1',
+          'requestId': 'req_42',
+          'before': {'status': 'active'},
+          'after': {'status': 'suspended'},
         },
       ]);
     }
     return listOf([]);
   });
   return r;
+}
+
+/// Query of the most recent list request.
+Map<String, String> lastListQuery(FakeRepo repo) =>
+    (repo.callArgs[repo.calls.lastIndexOf('list')][1]! as Map)
+        .cast<String, String>();
+
+/// Types into the text filter for [param] and waits out the debounce.
+Future<void> typeFilter(WidgetTester t, String param, String text) async {
+  await t.enterText(
+    find.descendant(
+      of: find.byKey(ValueKey('filter-$param')),
+      matching: find.byType(TextField),
+    ),
+    text,
+  );
+  await t.pump(const Duration(milliseconds: 500));
+  await t.pumpAndSettle();
+}
+
+/// Opens the dropdown filter for [param] and picks [label].
+Future<void> chooseFilter(WidgetTester t, String param, String label) async {
+  await t.tap(find.byKey(ValueKey('filter-$param')));
+  await t.pumpAndSettle();
+  await t.tap(find.text(label).last);
+  await t.pumpAndSettle();
+}
+
+/// Opens the date-range filter and picks a preset.
+Future<void> pickDatePreset(WidgetTester t, String label) async {
+  await t.tap(find.byKey(const ValueKey('filter-dates')));
+  await t.pumpAndSettle();
+  await t.tap(find.text(label).last);
+  await t.pumpAndSettle();
 }
 
 Future<void> open(WidgetTester t, Widget app, [String? path]) async {
@@ -794,10 +858,107 @@ void main() {
       await open(t, buildApp(repo: repo), '/platform/audit');
       expect(find.text('Tenant suspended'), findsOneWidget);
       expect(find.textContaining('Policy review'), findsOneWidget);
-      await t.enterText(find.byType(TextField).first, 'ten_1');
-      await t.pump(const Duration(milliseconds: 500));
+      await typeFilter(t, 'tenantId', 'ten_1');
+      expect(lastListQuery(repo)['tenantId'], 'ten_1');
+    });
+  });
+
+  group('platform tables and filters', () {
+    testWidgets('plans: summary, columns, interval and date filters', (
+      t,
+    ) async {
+      final repo = adminRepo();
+      await open(t, buildApp(repo: repo), '/platform/plans');
+      for (final label in [
+        'Plans in catalogue',
+        'Active plans',
+        'Live subscriptions',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final header in ['PLAN', 'PRICE', 'LIMITS', 'CLINICS', 'STATUS']) {
+        expect(find.text(header), findsOneWidget, reason: header);
+      }
+      expect(find.text('3 doctors · 1 branch'), findsOneWidget);
+      expect(find.text('1 of 10'), findsOneWidget, reason: 'features');
+
+      await chooseFilter(t, 'billingInterval', 'Yearly');
+      expect(lastListQuery(repo)['billingInterval'], 'yearly');
+
+      await pickDatePreset(t, 'Last 7 days');
+      final q = lastListQuery(repo);
+      final from = DateTime.parse(q['from']!);
+      final to = DateTime.parse(q['to']!);
+      expect(
+        to.difference(from).inDays,
+        7,
+        reason: '7 whole days, to exclusive',
+      );
+      expect(q['from']!.endsWith('Z'), isTrue, reason: 'sent as UTC');
+
+      await t.tap(find.text('Clear filters'));
       await t.pumpAndSettle();
-      expect((repo.callArgs.last[1]! as Map)['tenantId'], 'ten_1');
+      expect(lastListQuery(repo).containsKey('from'), isFalse);
+      expect(lastListQuery(repo).containsKey('billingInterval'), isFalse);
+    });
+
+    testWidgets('subscriptions: clinic, effective status, ends-date filter', (
+      t,
+    ) async {
+      final repo = adminRepo();
+      await open(t, buildApp(repo: repo), '/platform/subscriptions');
+      expect(find.text('Green Valley Clinic'), findsOneWidget);
+      expect(find.text('Recorded: Active'), findsOneWidget);
+      expect(find.text('On trial'), findsOneWidget, reason: 'summary strip');
+
+      await chooseFilter(t, 'dateField', 'Ends');
+      expect(lastListQuery(repo)['dateField'], 'ends', reason: 'sort by end');
+      await pickDatePreset(t, 'This month');
+      expect(lastListQuery(repo)['dateField'], 'ends');
+      expect(lastListQuery(repo)['from'], isNotNull);
+
+      await chooseFilter(t, 'planId', 'Starter');
+      expect(lastListQuery(repo)['planId'], 'plan_1');
+      await chooseFilter(t, 'status', 'Past due');
+      expect(lastListQuery(repo)['status'], 'past_due');
+    });
+
+    testWidgets('audit: an action filter replaces the category filter', (
+      t,
+    ) async {
+      final repo = adminRepo();
+      await open(t, buildApp(repo: repo), '/platform/audit');
+      await chooseFilter(t, 'targetType', 'Tenant');
+      expect(lastListQuery(repo)['targetType'], 'tenant');
+      await typeFilter(t, 'action', 'tenant.suspended');
+      final q = lastListQuery(repo);
+      expect(q['action'], 'tenant.suspended');
+      expect(q.containsKey('targetType'), isFalse, reason: 'API refuses both');
+    });
+
+    testWidgets('audit: a row opens its full details with before/after', (
+      t,
+    ) async {
+      await open(t, buildApp(repo: adminRepo()), '/platform/audit');
+      await t.tap(find.text('Tenant suspended'));
+      await t.pumpAndSettle();
+      expect(find.text('Before'), findsOneWidget);
+      expect(find.text('After'), findsOneWidget);
+      expect(find.text('req_42'), findsOneWidget);
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+      expect(find.text('Before'), findsNothing);
+    });
+
+    testWidgets('filters that match nothing say so and offer to clear', (
+      t,
+    ) async {
+      final repo = adminRepo();
+      await open(t, buildApp(repo: repo), '/platform/audit');
+      repo.on('list', (a, n) => listOf([]));
+      await typeFilter(t, 'actorUid', 'nobody');
+      expect(find.text('No matching entries'), findsOneWidget);
+      expect(find.text('No audit entries'), findsNothing);
     });
   });
 

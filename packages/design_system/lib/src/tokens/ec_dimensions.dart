@@ -68,6 +68,9 @@ abstract final class EcIconSizes {
 abstract final class EcSizes {
   static const double buttonHeight = 48;
   static const double buttonHeightCompact = 40;
+
+  /// Narrowest compact button ("OK"), above the 48 dp tap target.
+  static const double compactButtonMinWidth = 64;
   static const double inputHeight = 52;
   static const double minTapTarget = 48;
   static const double appBarHeight = 56;

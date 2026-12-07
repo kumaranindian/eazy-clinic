@@ -324,3 +324,15 @@ Production readiness is unchanged: **not ready** (`docs/phase-11/`).
 | BUG-9 Weekly hours: closed days aligned, day names on one line | Fixed, tested | `clinic_admin_test.dart` |
 | BUG-10 Plan form: errors shown by the button, unexpected errors caught, "24,990" accepted, idempotent | Fixed, tested | `control_plane_test.dart` |
 | BUG-11 Accessibility tree on web (semantics always on; loading buttons keep their name) | Fixed, tested | `patients_test.dart` (accessibility) |
+
+## Platform admin: plans, subscriptions and audit log as filterable tables, 7 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Shared table components: `EcDataTable` / `EcTableText` (header row, hover, row open on tap/Enter, sideways scroll when narrow) and `EcDateRangeFilter` (presets + custom range) | Implemented, tested | `packages/design_system/test/data_table_test.dart`; gallery |
+| `TableListScreen`: summary strip, filter bar (date range, choices, text, "Clear filters"), result count, cursor paging, filtered-empty state | Implemented, tested | `apps/clinic_web/lib/features/shared/table_list_screen.dart`; `control_plane_test.dart` ("platform tables and filters") |
+| Plans: catalogue totals, table (price, trial, limits, features, clinics, status, updated), status / billing / created-date filters; detail split into pricing, usage limits, features, record and a clinics table; form grouped into sections | Implemented, tested | `plans_pages.dart`; `GET /platform/subscription-plans/summary`; `platform_list_filters_test.dart` |
+| Subscriptions: table with clinic name, plan version, price, start/end ("lapsed N days ago"), effective vs recorded status; status / plan / tenant filters; date range on created or end date (renewals due) | Implemented, tested | `subscriptions_pages.dart`; `platform_list_filters_test.dart` |
+| Audit log: table (when, action, category, target, clinic, actor, reason), date range + category / action / tenant / actor filters that combine, entry details with before/after | Implemented, tested | `audit_page.dart`; `platform_list_filters_test.dart` |
+| 12 composite indexes for the new filter combinations | Added, **not deployed** (deploy with the indexes before releasing the backend change) | `firebase/firestore.indexes.json`; index test in `platform_list_filters_test.dart` |
+| Compact buttons no longer stretch: header actions, button rows and dialog actions (all three apps) take their label's width, still filling tight slots; full-size buttons unchanged; loading keeps the width | Fixed, tested | `ec_button.dart` (`EcSizes.compactButtonMinWidth`); `packages/design_system/test/button_layout_test.dart`; full `check_all.sh` |

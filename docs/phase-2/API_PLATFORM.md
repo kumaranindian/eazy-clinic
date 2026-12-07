@@ -28,13 +28,16 @@ Platform routes need an **active** account **and** the listed permission from th
 | `POST …/{id}/suspend`, `reactivate` | `tenants.manage` | `{reason}` |
 | `POST …/{id}/close` | `tenants.manage` | `{reason, confirm:true}` |
 | `POST …/{id}/retry-provisioning` | `tenants.manage` | |
-| `GET/POST /platform/subscription-plans`, `GET/PATCH …/{id}` | `plans.read` / `plans.manage` | Create → `inactive`; PATCH bumps `version` |
+| `GET/POST /platform/subscription-plans`, `GET/PATCH …/{id}` | `plans.read` / `plans.manage` | List `?status=&billingInterval=&from=&to=` (range on `createdAt`, filters combine); each row and the detail carry `liveSubscriptions` (count of trial/active/past-due/suspended subscriptions). Create → `inactive`; PATCH bumps `version` |
+| `GET /platform/subscription-plans/summary` | `plans.read` | `{totalPlans, activePlans, inactivePlans, liveSubscriptions}` (counts) |
 | `POST …/{id}/activate`, `deactivate` | `plans.manage` | Deactivate refused (409) while live subscriptions use the plan |
-| `GET /platform/subscriptions`, `GET …/{id}` | `subscriptions.read` | `?status=&tenantId=&planId=`; detail has history |
+| `GET /platform/subscriptions`, `GET …/{id}` | `subscriptions.read` | `?status=&planId=&tenantId=&from=&to=&dateField=created\|ends`. `created` (default) filters `createdAt`, newest first; `ends` filters `endDate`, soonest first (renewals due). Status and plan combine; with `tenantId` the clinic's history (≤ 500) is filtered and paged in memory. Rows add `clinicName` and `effectiveStatus`; detail has history |
 | `POST /platform/subscriptions` | `subscriptions.manage` | `{tenantId, planId, trial?, startDate?, reason?}` |
 | `PATCH …/{id}` | `subscriptions.manage` (+`entitlements.override` for `overrides`) | `{planId?, overrides?, reason}` |
 | `POST …/{id}/extend-trial`, `renew`, `mark-past-due`, `suspend`, `cancel` | `subscriptions.manage` | see ENTITLEMENT_POLICY |
-| `GET /platform/audit-logs` | `audit.read` | One filter at a time: `tenantId`, `action`, `targetType` or `actorUid` (Super Admin only) |
+| `GET /platform/audit-logs` | `audit.read` | `?from=&to=&tenantId=&actorUid=&action=\|targetType=`, newest first (Super Admin only). Filters combine, except `action` with `targetType` (400: an action names its category) |
+
+**Date ranges** (all three lists): `from` inclusive, `to` exclusive, ISO-8601. A bare date is midnight UTC; the web app sends local-day boundaries as UTC instants (`to` = midnight after the last day). Malformed values or `from ≥ to` → 400. Every filter combination has a composite index in `firebase/firestore.indexes.json`; `platform_list_filters_test.dart` fails if one is missing.
 
 ## Tenant (active membership)
 `GET /tenants/current/entitlements` (see ENTITLEMENT_POLICY).

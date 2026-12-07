@@ -70,11 +70,16 @@ class EcSecondaryButton extends StatelessWidget {
   }
 }
 
+/// Full-size buttons fill the width they are given (forms, sign-in). Compact
+/// buttons are inline actions (page headers, toolbars, dialogs): they take
+/// their label's width when laid out loosely (a `Wrap`, a dialog's action
+/// bar) and still fill a tight slot (`Expanded`, `SizedBox`). An infinite
+/// minimum width made every header action stretch across the page.
 ButtonStyle _style(bool compact) => ButtonStyle(
   minimumSize: WidgetStatePropertyAll(
-    Size.fromHeight(
-      compact ? EcSizes.buttonHeightCompact : EcSizes.buttonHeight,
-    ),
+    compact
+        ? const Size(EcSizes.compactButtonMinWidth, EcSizes.buttonHeightCompact)
+        : const Size.fromHeight(EcSizes.buttonHeight),
   ),
 );
 
@@ -93,31 +98,38 @@ class _ButtonContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      // Keeps the button's name ("Register patient") while it works, so
-      // screen readers and UI tests can still find it.
-      return Semantics(
-        label: label,
-        value: EcTexts.of(context).loading,
-        excludeSemantics: true,
-        child: SizedBox(
-          width: EcIconSizes.md,
-          height: EcIconSizes.md,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: loadingColor,
+    final content = icon == null
+        ? Text(label)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: EcIconSizes.md),
+              const SizedBox(width: EcSpacing.sm),
+              Text(label),
+            ],
+          );
+    if (!isLoading) return content;
+    // Keeps the button's name ("Register patient") while it works, so
+    // screen readers and UI tests can still find it. The label stays laid
+    // out (invisibly) so a content-sized button keeps its width.
+    return Semantics(
+      label: label,
+      value: EcTexts.of(context).loading,
+      excludeSemantics: true,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Visibility.maintain(visible: false, child: content),
+          SizedBox(
+            width: EcIconSizes.md,
+            height: EcIconSizes.md,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: loadingColor,
+            ),
           ),
-        ),
-      );
-    }
-    if (icon == null) return Text(label);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: EcIconSizes.md),
-        const SizedBox(width: EcSpacing.sm),
-        Text(label),
-      ],
+        ],
+      ),
     );
   }
 }
