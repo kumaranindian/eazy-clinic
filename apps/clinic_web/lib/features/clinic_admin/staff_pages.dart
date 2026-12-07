@@ -387,9 +387,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                     TextRow(
                       label: 'Phone',
                       controller: _f['phone'],
-                      validator: (v) => (v ?? '').trim().isEmpty
-                          ? null
-                          : Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v, required: false),
                     ),
                     TextRow(
                       label: 'Designation',

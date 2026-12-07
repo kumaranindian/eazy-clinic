@@ -225,8 +225,12 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
             'from': isoDate(DateTime.now()),
           });
 
+    // After any schedule, leave or holiday change: this page's schedule and
+    // exception lists, and any booking times already loaded, are stale.
     void reload() {
-      ref.invalidate(listProvider);
+      ref
+        ..invalidate(listProvider)
+        ..invalidate(slotsProvider);
     }
 
     Future<void> editSchedule(Json? existing) async {

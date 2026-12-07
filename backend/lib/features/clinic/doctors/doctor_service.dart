@@ -64,6 +64,7 @@ class DoctorService {
     Map<String, Object?> body, {
     required bool partial,
     required bool regRequired,
+    String? country,
   }) {
     final r = BodyReader(body, partial: partial)
       ..rejectUnknown({...fields, if (!partial) 'branchIds'});
@@ -88,7 +89,7 @@ class DoctorService {
       r.addIssue('dateOfBirth', 'invalid_date', 'Use YYYY-MM-DD.');
     }
     final email = r.email('email', required: false);
-    final phone = r.phone('phone', required: false);
+    final phone = r.phone('phone', required: false, country: country);
     final designation = r.str('designation', max: 80, required: false);
     List<String>? list(String f, int maxItems, int maxLen) {
       if (!body.containsKey(f)) return null;
@@ -207,6 +208,7 @@ class DoctorService {
       body,
       partial: false,
       regRequired: await _registrationRequired(t),
+      country: await _d.countryCode(t),
     );
     final branchIds = ((body['branchIds'] as List?) ?? const [])
         .map((e) => '$e')
@@ -293,7 +295,12 @@ class DoctorService {
     String? requestId,
   }) async {
     t.require(ClinicPermission.doctorsUpdate);
-    final input = _parse(body, partial: true, regRequired: false);
+    final input = _parse(
+      body,
+      partial: true,
+      regRequired: false,
+      country: await _d.countryCode(t),
+    );
     if (input.isEmpty) {
       throw const ApiException.badRequest('No doctor fields to update.');
     }

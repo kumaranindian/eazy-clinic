@@ -6,6 +6,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../core/data/document_store.dart';
+import '../../core/data/idempotency.dart';
 import '../../core/errors/api_exception.dart';
 import '../../core/responses/responses.dart';
 import '../../core/security/rate_limiter.dart';
@@ -779,13 +780,18 @@ class PlatformModule {
       '$_p/subscription-plans',
       _secured(
         (Request req) async {
-          final input = PlanInput.parse(await _body(req), partial: false);
+          final body = await _body(req);
+          final input = PlanInput.parse(body, partial: false);
+          final plan = await plans.create(
+            input,
+            _actor(req),
+            requestId: _rid(req),
+            key: _idempotency(req, 'plan.create', body),
+          );
           return ok(
             req,
-            jsonSafe(
-              await plans.create(input, _actor(req), requestId: _rid(req)),
-            ),
-            status: 201,
+            jsonSafe(plan),
+            status: plan['idempotentReplay'] == true ? 200 : 201,
           );
         },
         permission: Permission.managePlans,
@@ -1335,9 +1341,27 @@ class PlatformModule {
       reason: reason,
       actor: _actor(req),
       requestId: _rid(req),
+      key: _idempotency(req, 'subscription.assign', body),
     );
-    return ok(req, jsonSafe(sub), status: 201);
+    return ok(
+      req,
+      jsonSafe(sub),
+      status: sub['idempotentReplay'] == true ? 200 : 201,
+    );
   }
+
+  /// The request's `Idempotency-Key`, scoped to the platform user.
+  IdempotencyKey? _idempotency(
+    Request req,
+    String operation,
+    Map<String, Object?> body,
+  ) => IdempotencyKey.from(
+    req.headers['idempotency-key'],
+    collection: 'platform_request_idempotency',
+    uid: _actor(req).uid,
+    operation: operation,
+    body: body,
+  );
 
   Future<Response> _patchSubscription(Request req, String id) async {
     final body = await _body(req);

@@ -1,5 +1,6 @@
 import 'package:app_core/app_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:utilities/utilities.dart';
 
@@ -21,6 +22,11 @@ const String _fbAuthDomain = String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Flutter web builds no accessibility tree until a hidden "Enable
+  // accessibility" placeholder is activated, so screen readers and UI test
+  // tools (Playwright) saw a single node. Keep semantics on for the app's
+  // lifetime: the handle is intentionally never disposed.
+  SemanticsBinding.instance.ensureSemantics();
   // date symbols for every supported language (regional formatting)
   await RegionalDisplay.ensureInitialized();
   final ClientConfig config;

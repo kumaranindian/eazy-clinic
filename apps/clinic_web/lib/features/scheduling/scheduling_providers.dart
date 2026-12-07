@@ -1,9 +1,9 @@
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../control_plane/data/control_plane_repository.dart';
 import '../control_plane/providers.dart' show noRetry;
+
+export '../shared/idempotency.dart' show newIdempotencyKey;
 
 /// Doctors the caller may see (optionally of one branch).
 final doctorChoicesProvider = FutureProvider.autoDispose
@@ -62,9 +62,6 @@ final slotsProvider = FutureProvider.autoDispose.family<Json, Query>(
   (ref, q) =>
       ref.watch(controlPlaneRepositoryProvider).getMap(q.path, q.params),
 );
-
-String newIdempotencyKey() =>
-    'ui-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
 
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

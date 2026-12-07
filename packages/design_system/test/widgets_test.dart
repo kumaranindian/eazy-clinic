@@ -161,6 +161,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'side nav scrolls instead of overflowing when sections do not fit',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 600);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: EcTheme.light(),
+          home: EcNavScaffold(
+            destinations: [
+              for (var i = 0; i < 20; i++)
+                EcNavDestination(label: 'Section $i', icon: Icons.circle),
+            ],
+            selectedIndex: 0,
+            onSelected: (_) {},
+            body: const Text('body'),
+          ),
+        ),
+      );
+      // A RenderFlex overflow would be reported as an exception here.
+      expect(tester.takeException(), isNull);
+      expect(find.text('Section 19'), findsNothing, reason: 'off-screen');
+      await tester.scrollUntilVisible(
+        find.text('Section 19'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Section 19'), findsOneWidget);
+    },
+  );
+
   testWidgets('gallery renders every section without errors', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(900, 3000);

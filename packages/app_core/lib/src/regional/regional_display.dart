@@ -50,6 +50,17 @@ abstract final class RegionalDisplay {
   static String get currency => _currency;
   static String? get timezone => _timezone;
 
+  /// The clinic's country (ISO alpha-2); India before configuration.
+  static String get countryCode => _countryCode ?? 'IN';
+
+  /// English name of [countryCode] (`India`, `United Arab Emirates`).
+  static String get countryName {
+    for (final c in BaselineCountries.all()) {
+      if (c.code == countryCode) return c.name;
+    }
+    return countryCode;
+  }
+
   /// Runs [format] with the best locale for which data is available (full
   /// locale, then language, then English).
   static String _safe(String Function(String locale) format) {
@@ -101,6 +112,17 @@ abstract final class RegionalDisplay {
           : DateFormat.yMMMd(
               l.replaceAll('-', '_'),
             ).add_jm().format(d.toLocal()),
+    );
+  }
+
+  /// A calendar date (`2027-01-26`, no time or zone) →
+  /// `Tue, 26 Jan 2027` in the active locale. Never shifted by a time zone.
+  static String calendarDate(Object? isoDate) {
+    final d = isoDate is String ? DateTime.tryParse(isoDate) : null;
+    if (d == null) return '—';
+    final day = DateTime(d.year, d.month, d.day);
+    return _safe(
+      (l) => DateFormat('EEE, d MMM y', l.replaceAll('-', '_')).format(day),
     );
   }
 

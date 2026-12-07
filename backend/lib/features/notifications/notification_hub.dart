@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:common_models/common_models.dart';
+import 'package:country_config/country_config.dart';
 import 'package:crypto/crypto.dart';
 
 import '../../core/data/document_store.dart';
@@ -641,8 +642,26 @@ class NotificationHub {
       return null;
     }
     final p = await _d.store.get(_p(tenantId, 'patients', '${d['patientId']}'));
-    final v = p?[ch == 'email' ? 'email' : 'phone'];
-    return v is String && v.isNotEmpty ? v : null;
+    if (p == null) return null;
+    if (ch == 'email') {
+      final v = p['email'];
+      return v is String && v.isNotEmpty ? v : null;
+    }
+    // SMS and WhatsApp need an international (E.164) mobile number. Records
+    // from before E.164 storage hold local numbers, read in the clinic's
+    // country; a landline is skipped in favour of the alternate number.
+    final country = (await _d.countries.tenantProfile(tenantId))?.code ?? 'IN';
+    for (final f in const ['phone', 'alternatePhone']) {
+      final v = p[f];
+      if (v is! String || v.isEmpty) continue;
+      final c = PhoneNumbers.normalize(
+        v,
+        defaultCountry: country,
+        mobileOnly: true,
+      );
+      if (c.isValid) return c.e164;
+    }
+    return null;
   }
 
   Future<ProviderResult> _sendPush(

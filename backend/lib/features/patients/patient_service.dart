@@ -44,6 +44,27 @@ String normalizePhone(String v) {
   return d.length > 10 ? d.substring(d.length - 10) : d;
 }
 
+/// Date of birth estimated from an age in whole years: the same calendar day
+/// [age] years before [now] (29 Feb becomes 28 Feb), so the computed age is
+/// exactly [age] today.
+String estimatedBirthDate(int age, DateTime now) {
+  final y = now.year - age;
+  final lastDay = DateTime.utc(y, now.month + 1, 0).day;
+  final d = DateTime.utc(y, now.month, now.day > lastDay ? lastDay : now.day);
+  return d.toIso8601String().substring(0, 10);
+}
+
+/// Canonical address key for duplicate matching (first line and city, letters
+/// and digits only), or null when the address has no first line.
+String? addressKey(Object? address) {
+  if (address is! Map) return null;
+  String norm(Object? v) =>
+      '${v ?? ''}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9ऀ-෿]'), '');
+  final line = norm(address['line1']);
+  if (line.length < 3) return null;
+  return '$line|${norm(address['city'])}';
+}
+
 String maskPhone(Object? v) {
   final s = '${v ?? ''}';
   if (s.length < 4) return '';
@@ -103,6 +124,7 @@ class PatientService {
     'fullName',
     'preferredName',
     'dateOfBirth',
+    'ageYears',
     'gender',
     'bloodGroup',
     'phone',
@@ -122,6 +144,7 @@ class PatientService {
     'fullName',
     'preferredName',
     'dateOfBirth',
+    'ageYears',
     'gender',
     'bloodGroup',
     'phone',
@@ -137,12 +160,30 @@ class PatientService {
 
   // ---------------------------------------------------------------- parsing
 
-  /// Parses the demographic fields shared by create and update.
-  Map<String, Object?> _demographics(BodyReader r, {required bool partial}) {
+  /// Parses the demographic fields shared by create and update. Phone
+  /// numbers written without a country code are read in [country] (the
+  /// tenant's country).
+  Map<String, Object?> _demographics(
+    BodyReader r, {
+    required bool partial,
+    required String? country,
+  }) {
     final name = r.str('fullName', min: 2, max: 100);
     final preferred = r.str('preferredName', max: 60, required: false);
+    // Exact date of birth, or an age in years for walk-ins who do not know
+    // it. An age is stored as an estimated date (same day, [age] years ago)
+    // flagged `dateOfBirthEstimated`, so minor detection keeps working.
     String? dob;
-    if (r.has('dateOfBirth')) {
+    bool? dobEstimated;
+    final hasDob = r.has('dateOfBirth');
+    final hasAge = r.has('ageYears');
+    if (hasDob && hasAge) {
+      r.addIssue(
+        'ageYears',
+        'invalid_value',
+        'Give either the date of birth or the age, not both.',
+      );
+    } else if (hasDob) {
       final raw = r.body['dateOfBirth'];
       final year = _s.d.now.year;
       if (!HoursParser.validDate(raw, minYear: 1900, maxYear: year) ||
@@ -154,9 +195,20 @@ class PatientService {
         );
       } else {
         dob = raw as String;
+        dobEstimated = false;
+      }
+    } else if (hasAge) {
+      final age = r.integer('ageYears', min: 0, max: 125);
+      if (age != null) {
+        dob = estimatedBirthDate(age, _s.d.now);
+        dobEstimated = true;
       }
     } else if (!partial) {
-      r.addIssue('dateOfBirth', 'required', 'dateOfBirth is required.');
+      r.addIssue(
+        'dateOfBirth',
+        'required',
+        'Enter the date of birth, or the age if it is not known.',
+      );
     }
     final gender = r.enumOf<String>('gender', patientGenders, (v) => v);
     final blood = r.enumOf<String>(
@@ -165,9 +217,17 @@ class PatientService {
       (v) => v,
       required: false,
     );
-    final phone = r.phone('phone');
-    final alt = r.phone('alternatePhone', required: false);
+    final phone = r.phone('phone', required: false, country: country);
+    final alt = r.phone('alternatePhone', required: false, country: country);
     final email = r.email('email', required: false);
+    bool blank(String f) => '${r.body[f] ?? ''}'.trim().isEmpty;
+    if (!partial && blank('phone') && blank('email')) {
+      r.addIssue(
+        'phone',
+        'contact_required',
+        'Enter a phone number or an email address.',
+      );
+    }
     final language = r.str(
       'preferredLanguage',
       min: 2,
@@ -182,8 +242,10 @@ class PatientService {
     );
     final occupation = r.str('occupation', max: 80, required: false);
     final notes = r.str('restrictedNotes', max: 1000, required: false);
+    // The address is optional (walk-ins often cannot give one); whatever
+    // parts are given are validated. An empty object means "not provided".
     Map<String, Object?>? address;
-    final a = r.object('address');
+    final a = r.object('address', required: false);
     if (a != null) {
       a.rejectUnknown({
         'line1',
@@ -193,10 +255,10 @@ class PatientService {
         'country',
         'postalCode',
       });
-      final country = a.str('country', min: 2, max: 60);
-      final postal = a.str('postalCode', min: 3, max: 10);
+      final addressCountry = a.str('country', min: 2, max: 60, required: false);
+      final postal = a.str('postalCode', min: 3, max: 10, required: false);
       if (postal != null &&
-          (country ?? 'india').toLowerCase() == 'india' &&
+          (addressCountry ?? 'india').toLowerCase() == 'india' &&
           !RegExp(r'^[1-9][0-9]{5}$').hasMatch(postal)) {
         a.addIssue(
           'postalCode',
@@ -206,11 +268,11 @@ class PatientService {
       }
       address = {
         for (final e in {
-          'line1': a.str('line1', min: 3, max: 120),
+          'line1': a.str('line1', min: 3, max: 120, required: false),
           'line2': a.str('line2', max: 120, required: false),
-          'city': a.str('city', min: 2, max: 60),
-          'state': a.str('state', min: 2, max: 60),
-          'country': country,
+          'city': a.str('city', min: 2, max: 60, required: false),
+          'state': a.str('state', min: 2, max: 60, required: false),
+          'country': addressCountry,
           'postalCode': postal,
         }.entries)
           if (e.value != null) e.key: e.value,
@@ -220,6 +282,7 @@ class PatientService {
       'fullName': ?name,
       'preferredName': ?preferred,
       'dateOfBirth': ?dob,
+      'dateOfBirthEstimated': ?dobEstimated,
       'gender': ?gender,
       'bloodGroup': ?blood,
       'phone': ?phone,
@@ -243,13 +306,14 @@ class PatientService {
     BodyReader r,
     TenantContext t, {
     Map<String, Object?>? existing,
+    required String? country,
   }) {
     final g = r.object('guardian', required: false);
     if (g == null) return null;
     g.rejectUnknown({'name', 'relationship', 'phone', 'verificationMethod'});
     final name = g.str('name', min: 2, max: 100);
     final rel = g.str('relationship', min: 2, max: 40);
-    final phone = g.phone('phone');
+    final phone = g.phone('phone', country: country);
     final method = g.enumOf<String>(
       'verificationMethod',
       const [
@@ -272,7 +336,9 @@ class PatientService {
         existing != null &&
         existing['name'] == name &&
         existing['relationship'] == rel &&
-        existing['phone'] == phone;
+        // records from before E.164 storage hold local numbers
+        phone != null &&
+        normalizePhone('${existing['phone'] ?? ''}') == normalizePhone(phone);
     final verified = method != null || (same && existing['verified'] == true);
     return {
       'name': ?name,
@@ -292,12 +358,25 @@ class PatientService {
 
   // ------------------------------------------------------------- duplicates
 
+  /// Possible duplicates of a person, strongest first. The one set of rules
+  /// used by the duplicate-check endpoint, registration (which refuses to
+  /// create while unreviewed matches exist) and a record's duplicate list:
+  ///
+  /// * **high**: same name and same exact date of birth; or same phone and
+  ///   same address; or same phone/email and a very similar name.
+  /// * **medium**: any phone match (family members often share one); an
+  ///   email match; or a similar name with the same date of birth.
+  ///
+  /// An estimated date of birth (age given instead) never counts as a date
+  /// match. Every match requires review; nothing is merged automatically.
   Future<List<Map<String, Object?>>> findDuplicates(
     TenantContext t, {
     required String fullName,
-    required String dateOfBirth,
+    String? dateOfBirth,
+    bool dateOfBirthEstimated = false,
     String? phone,
     String? email,
+    Object? address,
     String? excludePatientId,
   }) async {
     final found = <String, StoredDoc>{};
@@ -314,10 +393,13 @@ class PatientService {
       }
     }
 
-    await gather('dateOfBirth', dateOfBirth);
+    final exactDob = dateOfBirthEstimated ? null : dateOfBirth;
+    if (exactDob != null) await gather('dateOfBirth', exactDob);
     if (phone != null && phone.isNotEmpty) {
       await gather('phoneNorm', normalizePhone(phone));
+      await gather('alternatePhoneNorm', normalizePhone(phone));
     }
+    final addr = addressKey(address);
     if (email != null && email.isNotEmpty) {
       await gather('emailNorm', email.toLowerCase());
     }
@@ -330,7 +412,10 @@ class PatientService {
         continue;
       }
       final sim = nameSimilarity(fullName, '${p['fullName']}');
-      final dobEq = p['dateOfBirth'] == dateOfBirth;
+      final dobEq =
+          exactDob != null &&
+          p['dateOfBirthEstimated'] != true &&
+          p['dateOfBirth'] == exactDob;
       final phoneEq =
           phone != null &&
           phone.isNotEmpty &&
@@ -340,25 +425,27 @@ class PatientService {
           email != null &&
           email.isNotEmpty &&
           p['emailNorm'] == email.toLowerCase();
+      final addressEq = addr != null && addressKey(p['address']) == addr;
       final reasons = <String>[
         if (dobEq && sim >= 0.6) 'name_and_birth_date',
-        if (phoneEq) 'phone',
+        if (phoneEq && addressEq) 'phone_and_address' else if (phoneEq) 'phone',
         if (emailEq) 'email',
       ];
-      String? level;
-      if ((dobEq || phoneEq || emailEq) && sim >= 0.85) {
+      final String level;
+      if ((dobEq || phoneEq || emailEq) && sim >= 0.85 ||
+          phoneEq && addressEq) {
         level = 'high';
-      } else if ((dobEq || phoneEq) && sim >= 0.6 || emailEq) {
+      } else if (phoneEq || emailEq || dobEq && sim >= 0.6) {
         level = 'medium';
-      } else if (phoneEq) {
-        level = 'low';
+      } else {
+        continue;
       }
-      if (level == null) continue;
       out.add({
         'patientId': p['patientId'],
         'mrn': p['mrn'],
         'fullName': p['fullName'],
         'dateOfBirth': p['dateOfBirth'],
+        'dateOfBirthEstimated': p['dateOfBirthEstimated'] == true,
         'maskedPhone': maskPhone(p['phone']),
         'status': p['status'],
         'branchId': p['branchId'],
@@ -379,22 +466,37 @@ class PatientService {
   ) async {
     t.require(ClinicPermission.patientsDuplicates);
     final r = BodyReader(body)
-      ..rejectUnknown({'fullName', 'dateOfBirth', 'phone', 'email'});
+      ..rejectUnknown({
+        'fullName',
+        'dateOfBirth',
+        'ageYears',
+        'phone',
+        'email',
+        'address',
+      });
     final name = r.str('fullName', min: 2, max: 100);
-    final dob = r.str('dateOfBirth', max: 10);
+    final dob = r.str('dateOfBirth', max: 10, required: false);
     if (dob != null &&
         !HoursParser.validDate(dob, minYear: 1900, maxYear: _s.d.now.year)) {
       r.addIssue('dateOfBirth', 'invalid_date', 'Enter a valid date.');
     }
-    final phone = r.phone('phone', required: false);
+    // the age only matters for registration; a match never relies on it
+    r.integer('ageYears', min: 0, max: 125, required: false);
+    final country = await _s.d.countryCode(t);
+    final phone = r.phone('phone', required: false, country: country);
     final email = r.email('email', required: false);
+    final address = r.body['address'];
+    if (address != null && address is! Map) {
+      r.addIssue('address', 'invalid_type', 'Must be an object.');
+    }
     r.throwIfInvalid();
     final matches = await findDuplicates(
       t,
       fullName: name!,
-      dateOfBirth: dob!,
+      dateOfBirth: dob,
       phone: phone,
       email: email,
+      address: address,
     );
     return {
       'matches': matches,
@@ -413,9 +515,11 @@ class PatientService {
     final matches = await findDuplicates(
       t,
       fullName: '${p['fullName']}',
-      dateOfBirth: '${p['dateOfBirth']}',
+      dateOfBirth: p['dateOfBirth'] as String?,
+      dateOfBirthEstimated: p['dateOfBirthEstimated'] == true,
       phone: p['phone'] as String?,
       email: p['email'] as String?,
+      address: p['address'],
       excludePatientId: id,
     );
     return {'matches': matches};
@@ -427,14 +531,22 @@ class PatientService {
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    String? idempotencyKey,
   }) async {
     t.require(ClinicPermission.patientsCreate);
+    // A retry of a registration that already succeeded (the response was
+    // lost to a timeout or a dropped connection) returns that patient: no
+    // second record, no second MRN.
+    final key = _s.d.idempotency(t, idempotencyKey, 'patient.create', body);
+    final earlier = await key?.priorId(_s.d.store);
+    if (earlier != null) return _replay(t, earlier);
+    final country = await _s.d.countryCode(t);
     final r = BodyReader(body)..rejectUnknown(_createFields);
     final branchId = r.str('branchId', max: 40);
-    final demo = _demographics(r, partial: false);
-    final guardian = _guardian(r, t);
+    final demo = _demographics(r, partial: false, country: country);
+    final guardian = _guardian(r, t, country: country);
     final contacts = r.has('emergencyContacts')
-        ? EmergencyContacts.parse(r, 'emergencyContacts')
+        ? EmergencyContacts.parse(r, 'emergencyContacts', country: country)
         : null;
     final c = r.object('consent');
     final ConsentPurpose? purpose = ConsentCatalog.byType(
@@ -527,8 +639,10 @@ class PatientService {
       t,
       fullName: demo['fullName']! as String,
       dateOfBirth: dob,
+      dateOfBirthEstimated: demo['dateOfBirthEstimated'] == true,
       phone: demo['phone'] as String?,
       email: demo['emailNorm'] as String?,
+      address: demo['address'],
     );
     final blocking = matches
         .where((m) => m['level'] != 'low')
@@ -559,6 +673,9 @@ class PatientService {
       limit: t.entitlements.limits[LimitKey.maxPatients],
       entityId: id,
       build: (tx, slot) async {
+        // a concurrent retry with the same key may have committed first
+        final raced = await key?.priorIdIn(tx);
+        if (raced != null) return (await _replay(t, raced), const <WriteOp>[]);
         final counter = await tx.get(counterPath);
         final next = ((counter?['next'] as int?) ?? 0) + 1;
         final mrn = 'MRN-${next.toString().padLeft(6, '0')}';
@@ -582,6 +699,7 @@ class PatientService {
         return (
           present(doc, t),
           [
+            ?key?.record('patient', id, now),
             counter == null
                 ? CreateOp(counterPath, {'next': next})
                 : UpdateOp(counterPath, {'next': next}),
@@ -653,6 +771,12 @@ class PatientService {
     );
   }
 
+  /// The patient an earlier request with the same key registered.
+  Future<Map<String, Object?>> _replay(TenantContext t, String id) async {
+    final p = await _s.load(t, id);
+    return {...present(p, t), 'idempotentReplay': true};
+  }
+
   Grantor _grantorAtRegistration(
     BodyReader consent, {
     required bool minor,
@@ -700,13 +824,15 @@ class PatientService {
     String? requestId,
   }) async {
     t.require(ClinicPermission.patientsUpdate);
+    final country = await _s.d.countryCode(t);
     final r = BodyReader(body, partial: true)..rejectUnknown(_updateFields);
-    final changes = _demographics(r, partial: true);
+    final changes = _demographics(r, partial: true, country: country);
     final guardianCur = (await _s.load(t, id))['guardian'];
     final guardian = _guardian(
       r,
       t,
       existing: guardianCur is Map ? guardianCur.cast<String, Object?>() : null,
+      country: country,
     );
     r.throwIfInvalid();
     if (guardian != null) changes['guardian'] = guardian;
@@ -841,8 +967,21 @@ class PatientService {
             ),
           )
         : const <StoredDoc>[];
+    // Resolved here (not copied onto the patient) so a renamed branch shows
+    // its current name, and the page never depends on a separate list call.
+    final branch = await _s.d.store.get(
+      _s.d.path(t, 'branches', '${p['branchId']}'),
+    );
+    if (branch == null) {
+      // The page shows "Unknown branch"; this is the signal to investigate.
+      _s.d.logger.warning('patient_branch_missing', {
+        'tenantId': t.tenantId,
+        'branchId': '${p['branchId']}',
+      });
+    }
     return {
       ...present(p, t),
+      'branchName': branch?['name'],
       'alerts': [
         for (final a in alerts)
           if (canClinical ||
@@ -984,6 +1123,7 @@ class PatientService {
     'fullName': p['fullName'],
     'preferredName': p['preferredName'],
     'dateOfBirth': p['dateOfBirth'],
+    'dateOfBirthEstimated': p['dateOfBirthEstimated'] == true,
     'gender': p['gender'],
     'maskedPhone': maskPhone(p['phone']),
     'maskedEmail': maskEmail(p['email']),
@@ -1011,7 +1151,11 @@ const Set<String> clinicalAlertCategories = {'medical', 'allergy'};
 
 /// Emergency contact list shared by registration and the contacts endpoint.
 abstract final class EmergencyContacts {
-  static List<Map<String, Object?>>? parse(BodyReader r, String field) {
+  static List<Map<String, Object?>>? parse(
+    BodyReader r,
+    String field, {
+    String? country,
+  }) {
     final raw = r.body[field];
     if (raw is! List || raw.isEmpty || raw.length > 5) {
       r.addIssue(field, 'invalid_value', 'Provide 1 to 5 emergency contacts.');
@@ -1036,8 +1180,8 @@ abstract final class EmergencyContacts {
         });
       final name = c.str('name', min: 2, max: 100);
       final rel = c.str('relationship', min: 2, max: 40);
-      final phone = c.phone('phone');
-      final alt = c.phone('alternatePhone', required: false);
+      final phone = c.phone('phone', country: country);
+      final alt = c.phone('alternatePhone', required: false, country: country);
       final address = c.str('address', max: 200, required: false);
       final pref = c.boolean('preferred') ?? false;
       if (pref) preferred++;

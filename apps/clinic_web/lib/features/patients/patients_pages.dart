@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:api_contracts/api_contracts.dart' show ApiErrorCode;
 import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
@@ -10,6 +13,7 @@ import '../clinic_admin/form_kit.dart';
 import '../clinic_admin/providers.dart';
 import '../control_plane/data/control_plane_repository.dart';
 import '../shared/async_body.dart';
+import '../shared/idempotency.dart';
 import '../shared/paged_list.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
@@ -72,7 +76,7 @@ class PatientsPage extends ConsumerWidget {
       rowBuilder: (context, p) => RowCard(
         title: '${p['fullName']}',
         subtitle:
-            '${p['mrn']} · ${p['dateOfBirth']} · ${p['maskedPhone']}${p['linked'] == true ? ' · App linked' : ''}',
+            '${p['mrn']} · ${birthLabel(p)} · ${p['maskedPhone']}${p['linked'] == true ? ' · App linked' : ''}',
         status: p['status'],
         onTap: () => context.go('/clinic/patients/${p['patientId']}'),
       ),
@@ -98,6 +102,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
     'fullName',
     'preferredName',
     'dob',
+    'age',
     'phone',
     'alternatePhone',
     'email',
@@ -126,14 +131,29 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   bool _saving = false;
   String? _error;
 
+  /// True when only an age is known (walk-ins); the backend stores an
+  /// estimated date of birth flagged as estimated.
+  bool _ageOnly = false;
+
+  /// Age shown when an estimated record was opened for editing; unchanged,
+  /// it is not sent (re-estimating would shift the stored date).
+  String? _initialAge;
+
+  /// One key per registration attempt, re-sent on retry: a retry after a
+  /// timeout returns the patient already created instead of a second one.
+  String _submitKey = newIdempotencyKey();
+
   bool get _editing => widget.patientId != null;
 
   @override
   void initState() {
     super.initState();
     _loaded = !_editing;
-    if (!_editing) _f.set('country', 'India');
+    if (!_editing) _f.set('country', RegionalDisplay.countryName);
     _f['dob'].addListener(() => setState(() {}));
+    _f['age'].addListener(() => setState(() {}));
+    // phone becomes optional once an e-mail is given
+    _f['email'].addListener(() => setState(() {}));
   }
 
   @override
@@ -164,6 +184,12 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
       ..set('gName', g['name'])
       ..set('gRelationship', g['relationship'])
       ..set('gPhone', g['phone']);
+    if (p['dateOfBirthEstimated'] == true) {
+      final dob = DateTime.tryParse('${p['dateOfBirth']}');
+      _ageOnly = true;
+      _initialAge = dob == null ? null : '${_ageOn(dob)}';
+      _f.set('age', _initialAge);
+    }
     _gender = p['gender'] as String?;
     _blood = p['bloodGroup'] as String?;
     _method = p['preferredContactMethod'] as String?;
@@ -173,35 +199,64 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   /// A hint to show the guardian section; the backend decides with the
   /// clinic's own minor-age setting.
   bool get _likelyMinor {
+    if (_ageOnly) {
+      final age = int.tryParse(_f.text('age'));
+      return age != null && age < 18;
+    }
     final d = DateTime.tryParse(_f.text('dob'));
-    if (d == null) return false;
+    return d != null && _ageOn(d) < 18;
+  }
+
+  /// Empty is fine (the address is optional); a value must be long enough.
+  static String? _optionalText(String? v, int min, String label) {
+    final t = (v ?? '').trim();
+    return t.isEmpty || t.length >= min
+        ? null
+        : '$label must be at least $min characters.';
+  }
+
+  static int _ageOn(DateTime d) {
     final now = DateTime.now();
     var age = now.year - d.year;
     if (now.month < d.month || (now.month == d.month && now.day < d.day)) age--;
-    return age < 18;
+    return age;
+  }
+
+  /// Date of birth, or the age when only that is known. When editing an
+  /// estimated record whose age was not changed, nothing is sent.
+  Map<String, Object?> _birth() {
+    if (!_ageOnly) return {'dateOfBirth': _f.text('dob')};
+    if (_editing && _f.text('age') == _initialAge) return const {};
+    return {'ageYears': int.parse(_f.text('age'))};
+  }
+
+  /// The address parts that were filled in, or null for "not provided".
+  Map<String, Object?>? _address() {
+    final parts = {
+      'line1': ?_f.opt('line1'),
+      'line2': ?_f.opt('line2'),
+      'city': ?_f.opt('city'),
+      'state': ?_f.opt('state'),
+      'postalCode': ?_f.opt('postalCode'),
+    };
+    if (parts.isEmpty) return null;
+    return {...parts, 'country': ?_f.opt('country')};
   }
 
   Map<String, Object?> _demographics() => {
     'fullName': _f.text('fullName'),
     'preferredName': ?_f.opt('preferredName'),
-    'dateOfBirth': _f.text('dob'),
+    ..._birth(),
     'gender': _gender,
     'bloodGroup': ?_blood,
-    'phone': _f.text('phone'),
+    'phone': ?_f.opt('phone'),
     'alternatePhone': ?_f.opt('alternatePhone'),
     'email': ?_f.opt('email'),
     'preferredLanguage': ?_f.opt('language'),
     'preferredContactMethod': ?_method,
     'occupation': ?_f.opt('occupation'),
     'restrictedNotes': ?_f.opt('notes'),
-    'address': {
-      'line1': _f.text('line1'),
-      'line2': ?_f.opt('line2'),
-      'city': _f.text('city'),
-      'state': _f.text('state'),
-      'country': _f.text('country'),
-      'postalCode': _f.text('postalCode'),
-    },
+    'address': ?_address(),
     if (_f.opt('gName') != null)
       'guardian': {
         'name': _f.text('gName'),
@@ -236,53 +291,134 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
         if (mounted) context.go('/clinic/patients/${widget.patientId}');
         return;
       }
-      Map<String, Object?>? review;
-      final check = await repo.sendMap('POST', '/patients/duplicate-check', {
-        'fullName': _f.text('fullName'),
-        'dateOfBirth': _f.text('dob'),
-        'phone': _f.text('phone'),
-        'email': ?_f.opt('email'),
-      });
-      final matches = ((check['matches'] as List?) ?? const [])
-          .cast<Map<String, Object?>>();
-      if (check['requiresReview'] == true) {
-        if (!mounted) return;
-        final reason = await _reviewDuplicates(matches);
-        if (reason == null) {
-          setState(() => _saving = false);
+      // The backend applies the same duplicate rules again on registration;
+      // if it still finds unreviewed matches (e.g. one registered meanwhile)
+      // the review dialog is shown once more.
+      // The last attempt got no answer (timeout / connection lost); it may
+      // have been saved. Resend exactly the same request with the same key:
+      // the backend answers with the patient it created, if it did.
+      final unconfirmed = _unconfirmed;
+      if (unconfirmed != null) {
+        if (_sameForm(unconfirmed)) {
+          final saved = await _send(repo, unconfirmed);
+          ref.invalidate(pagedListProvider);
+          if (mounted) context.go('/clinic/patients/${saved['patientId']}');
           return;
         }
-        review = {
-          'decision': 'confirmed_distinct',
-          'reason': reason,
-          'reviewedPatientIds': [
-            for (final m in matches)
-              if (m['level'] != 'low') m['patientId'],
-          ],
-        };
+        // edited since: a new registration attempt
+        _unconfirmed = null;
+        _submitKey = newIdempotencyKey();
       }
-      final minor = _f.opt('gName') != null;
-      final saved = await repo.sendMap('POST', '/patients', {
-        'branchId': _branch,
-        ..._demographics(),
-        'consent': {
-          'granted': true,
-          'textVersion': '1.0',
-          'collectionMethod': _consentMethod,
-          'evidenceRef': ?_f.opt('evidence'),
-          if (minor) 'grantedBy': {'type': 'guardian'},
-        },
-        'duplicateReview': ?review,
-      });
-      ref.invalidate(pagedListProvider);
-      if (mounted) context.go('/clinic/patients/${saved['patientId']}');
+      Map<String, Object?>? review;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        if (review == null) {
+          final outcome = await _duplicateReview(repo);
+          if (outcome == _Review.cancelled) {
+            if (mounted) setState(() => _saving = false);
+            return;
+          }
+          review = outcome is Map<String, Object?> ? outcome : null;
+        }
+        try {
+          final saved = await _register(repo, review);
+          ref.invalidate(pagedListProvider);
+          if (mounted) context.go('/clinic/patients/${saved['patientId']}');
+          return;
+        } on ApiFailure catch (e) {
+          final dupes = e.issues.any(
+            (i) => i.code == 'duplicate_review_required',
+          );
+          if (!dupes || attempt == 1) rethrow;
+          review = null;
+        }
+      }
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error =
+              e.code == ApiErrorCode.conflict &&
+                  e.message.contains('Idempotency-Key')
+              // the form changed after a registration that did go through
+              ? 'This registration may already have been saved. Check the '
+                    'patient list before registering again.'
+              : failureText(e);
         });
       }
+    }
+  }
+
+  /// Runs the duplicate check. Returns the review to send, null when there
+  /// is nothing to review, or [_Review.cancelled].
+  Future<Object?> _duplicateReview(ControlPlaneRepository repo) async {
+    final birth = _birth();
+    final check = await repo.sendMap('POST', '/patients/duplicate-check', {
+      'fullName': _f.text('fullName'),
+      ...birth,
+      'phone': ?_f.opt('phone'),
+      'email': ?_f.opt('email'),
+      'address': ?_address(),
+    });
+    final matches = ((check['matches'] as List?) ?? const [])
+        .cast<Map<String, Object?>>();
+    if (check['requiresReview'] != true) return null;
+    if (!mounted) return _Review.cancelled;
+    final reason = await _reviewDuplicates(matches);
+    if (reason == null) return _Review.cancelled;
+    return <String, Object?>{
+      'decision': 'confirmed_distinct',
+      'reason': reason,
+      'reviewedPatientIds': [
+        for (final m in matches)
+          if (m['level'] != 'low') m['patientId'],
+      ],
+    };
+  }
+
+  /// Body of a registration whose answer never arrived, or null.
+  Map<String, Object?>? _unconfirmed;
+
+  Map<String, Object?> _registrationBody(Map<String, Object?>? review) {
+    final minor = _f.opt('gName') != null;
+    return {
+      'branchId': _branch,
+      ..._demographics(),
+      'consent': {
+        'granted': true,
+        'textVersion': '1.0',
+        'collectionMethod': _consentMethod,
+        'evidenceRef': ?_f.opt('evidence'),
+        if (minor) 'grantedBy': {'type': 'guardian'},
+      },
+      'duplicateReview': ?review,
+    };
+  }
+
+  /// Whether the form still says what [body] said (review aside).
+  bool _sameForm(Map<String, Object?> body) {
+    String canon(Map<String, Object?> b) =>
+        jsonEncode({...b}..remove('duplicateReview'));
+    return canon(_registrationBody(null)) == canon(body);
+  }
+
+  Future<Json> _register(
+    ControlPlaneRepository repo,
+    Map<String, Object?>? review,
+  ) => _send(repo, _registrationBody(review));
+
+  Future<Json> _send(
+    ControlPlaneRepository repo,
+    Map<String, Object?> body,
+  ) async {
+    try {
+      final saved = await repo.sendMap('POST', '/patients', body, {
+        'Idempotency-Key': _submitKey,
+      });
+      _unconfirmed = null;
+      return saved;
+    } on ApiFailure catch (e) {
+      _unconfirmed = e.isNetwork ? body : null;
+      rethrow;
     }
   }
 
@@ -368,15 +504,61 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                       controller: _f['preferredName'],
                       maxLength: 60,
                     ),
-                    TextRow(
-                      label: 'Date of birth (YYYY-MM-DD)',
-                      controller: _f['dob'],
-                      maxLength: 10,
-                      validator: (v) =>
-                          DateTime.tryParse((v ?? '').trim()) == null ||
-                              (v ?? '').trim().length != 10
-                          ? 'Use the format YYYY-MM-DD.'
-                          : null,
+                    SizedBox(
+                      width: 300,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: EcSpacing.sm,
+                            children: [
+                              ChoiceChip(
+                                key: const Key('dob-exact'),
+                                label: const Text('Date of birth'),
+                                selected: !_ageOnly,
+                                onSelected: (_) =>
+                                    setState(() => _ageOnly = false),
+                              ),
+                              ChoiceChip(
+                                key: const Key('dob-age'),
+                                label: const Text('Age only'),
+                                selected: _ageOnly,
+                                onSelected: (_) =>
+                                    setState(() => _ageOnly = true),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: EcSpacing.sm),
+                          if (_ageOnly)
+                            EcTextField(
+                              key: const Key('age-field'),
+                              label: 'Age in years',
+                              controller: _f['age'],
+                              keyboardType: TextInputType.number,
+                              helperText:
+                                  'Saved as an estimated date of birth.',
+                              validator: (v) {
+                                final n = int.tryParse((v ?? '').trim());
+                                return n == null || n < 0 || n > 125
+                                    ? 'Enter the age in whole years (0-125).'
+                                    : null;
+                              },
+                            )
+                          else
+                            EcTextField(
+                              key: const Key('dob-field'),
+                              label: 'Date of birth (YYYY-MM-DD)',
+                              controller: _f['dob'],
+                              maxLength: 10,
+                              validator: (v) =>
+                                  DateTime.tryParse((v ?? '').trim()) == null ||
+                                      (v ?? '').trim().length != 10
+                                  ? 'Use the format YYYY-MM-DD, or choose '
+                                        '"Age only".'
+                                  : null,
+                            ),
+                        ],
+                      ),
                     ),
                     SizedBox(
                       width: 300,
@@ -415,14 +597,16 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                     TextRow(
                       label: 'Phone',
                       controller: _f['phone'],
-                      validator: (v) => Validators.indianMobile(v)?.message,
+                      // at least one way to reach the patient
+                      validator: (v) =>
+                          (v ?? '').trim().isEmpty && _f.opt('email') == null
+                          ? 'Enter a phone number or an email address.'
+                          : phoneFieldError(v, required: false),
                     ),
                     TextRow(
                       label: 'Alternate phone',
                       controller: _f['alternatePhone'],
-                      validator: (v) => (v ?? '').trim().isEmpty
-                          ? null
-                          : Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v, required: false),
                     ),
                     TextRow(
                       label: 'Email',
@@ -450,7 +634,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                 ),
               ),
               Section(
-                title: 'Address',
+                title: 'Address (optional)',
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
@@ -458,8 +642,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                     TextRow(
                       label: 'Address line 1',
                       controller: _f['line1'],
-                      validator: (v) =>
-                          requiredText(v, min: 3, label: 'Address'),
+                      validator: (v) => _optionalText(v, 3, 'Address'),
                       maxLength: 120,
                     ),
                     TextRow(
@@ -470,24 +653,23 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                     TextRow(
                       label: 'City',
                       controller: _f['city'],
-                      validator: (v) => requiredText(v, min: 2, label: 'City'),
+                      validator: (v) => _optionalText(v, 2, 'City'),
                     ),
                     TextRow(
                       label: 'State',
                       controller: _f['state'],
-                      validator: (v) => requiredText(v, min: 2, label: 'State'),
+                      validator: (v) => _optionalText(v, 2, 'State'),
                     ),
                     TextRow(
                       label: 'Country',
                       controller: _f['country'],
-                      validator: (v) =>
-                          requiredText(v, min: 2, label: 'Country'),
+                      validator: (v) => _optionalText(v, 2, 'Country'),
                     ),
                     TextRow(
                       label: 'PIN / postal code',
                       controller: _f['postalCode'],
                       maxLength: 10,
-                      validator: (v) => requiredText(v, min: 3, label: 'PIN'),
+                      validator: (v) => _optionalText(v, 3, 'PIN'),
                     ),
                   ],
                 ),
@@ -521,9 +703,8 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                           TextRow(
                             label: 'Guardian phone',
                             controller: _f['gPhone'],
-                            validator: (v) => (v ?? '').trim().isEmpty
-                                ? null
-                                : Validators.indianMobile(v)?.message,
+                            validator: (v) =>
+                                phoneFieldError(v, required: false),
                           ),
                           if (canVerifyGuardian)
                             SizedBox(
@@ -643,6 +824,9 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   }
 }
 
+/// The staff member closed the duplicate review without continuing.
+enum _Review { cancelled }
+
 class _DuplicateDialog extends StatefulWidget {
   const _DuplicateDialog(this.matches);
 
@@ -682,7 +866,7 @@ class _DuplicateDialogState extends State<_DuplicateDialog> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('${m['fullName']} · ${m['mrn']}'),
                 subtitle: Text(
-                  '${m['dateOfBirth']} · ${m['maskedPhone']} · ${Fmt.humanize(m['level'])} match (${((m['reasons'] as List?) ?? const []).map(Fmt.humanize).join(', ')})',
+                  '${birthLabel(m)} · ${m['maskedPhone']} · ${Fmt.humanize(m['level'])} match (${((m['reasons'] as List?) ?? const []).map(Fmt.humanize).join(', ')})',
                 ),
               ),
             const SizedBox(height: EcSpacing.md),

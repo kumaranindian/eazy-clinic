@@ -419,14 +419,12 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
                     TextRow(
                       label: 'Phone',
                       controller: _f['phone'],
-                      validator: (v) => Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v),
                     ),
                     TextRow(
                       label: 'Alternate phone',
                       controller: _f['alternatePhone'],
-                      validator: (v) => (v ?? '').trim().isEmpty
-                          ? null
-                          : Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v, required: false),
                     ),
                   ],
                 ),

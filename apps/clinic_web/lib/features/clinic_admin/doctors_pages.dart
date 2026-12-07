@@ -543,7 +543,7 @@ class _DoctorFormState extends ConsumerState<DoctorFormPage> {
                     TextRow(
                       label: 'Phone',
                       controller: _f['phone'],
-                      validator: (v) => Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v),
                     ),
                     TextRow(
                       label: 'Designation',

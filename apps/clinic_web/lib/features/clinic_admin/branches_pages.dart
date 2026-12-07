@@ -8,6 +8,7 @@ import 'package:validation/validation.dart';
 
 import '../control_plane/data/control_plane_repository.dart';
 import '../shared/async_body.dart';
+import '../shared/idempotency.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 import 'form_kit.dart';
@@ -243,6 +244,10 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
   Map<String, Object?> _weekly = {};
   Map<String, Object?>? _initialWeekly;
   bool _loaded = false;
+
+  /// Re-sent with every retry of this form, so a retry after a lost answer
+  /// returns the branch already created instead of a duplicate.
+  final String _createKey = newIdempotencyKey();
   bool _saving = false;
   String? _error;
 
@@ -314,7 +319,9 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
     try {
       final saved = _editing
           ? await repo.sendMap('PATCH', '/branches/${widget.branchId}', body)
-          : await repo.sendMap('POST', '/branches', body);
+          : await repo.sendMap('POST', '/branches', body, {
+              'Idempotency-Key': _createKey,
+            });
       ref.invalidate(branchChoicesProvider);
       ref.invalidate(clinicAccessProvider);
       ref.invalidate(branchDetailProvider('${saved['branchId']}'));
@@ -402,9 +409,7 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
                     TextRow(
                       label: 'Phone',
                       controller: _f['phone'],
-                      validator: (v) => (v ?? '').trim().isEmpty
-                          ? null
-                          : Validators.indianMobile(v)?.message,
+                      validator: (v) => phoneFieldError(v, required: false),
                     ),
                   ],
                 ),

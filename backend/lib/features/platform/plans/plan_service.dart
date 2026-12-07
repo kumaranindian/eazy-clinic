@@ -2,6 +2,7 @@ import 'package:common_models/common_models.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../../core/data/document_store.dart';
+import '../../../core/data/idempotency.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/ids.dart';
 import '../audit/audit_service.dart';
@@ -162,7 +163,10 @@ class PlanService {
     PlanInput input,
     Actor actor, {
     String? requestId,
+    IdempotencyKey? key,
   }) async {
+    final earlier = await key?.priorId(_store);
+    if (earlier != null) return _replay(earlier);
     final now = _clock().toUtc();
     final id = 'plan_${newId(length: 12)}';
     final doc = <String, Object?>{
@@ -184,7 +188,34 @@ class PlanService {
       'createdBy': actor.uid,
       'updatedBy': actor.uid,
     };
+    try {
+      await _commitNew(id, doc, now, input, actor, requestId, key);
+    } on AlreadyExistsException {
+      // a concurrent retry with the same key committed first
+      final raced = await key?.priorId(_store);
+      if (raced != null) return _replay(raced);
+      rethrow;
+    }
+    return doc;
+  }
+
+  Future<Map<String, Object?>> _replay(String planId) async {
+    final plan = await find(planId);
+    if (plan == null) throw const ApiException.notFound('Plan not found.');
+    return {...plan, 'idempotentReplay': true};
+  }
+
+  Future<void> _commitNew(
+    String id,
+    Map<String, Object?> doc,
+    DateTime now,
+    PlanInput input,
+    Actor actor,
+    String? requestId,
+    IdempotencyKey? key,
+  ) async {
     await _store.commit([
+      ?key?.record('subscription_plan', id, now),
       CreateOp('$collection/$id', doc),
       CreateOp('$collection/$id/versions/1', {...doc, 'snapshotAt': now}),
       _audit.op(
@@ -202,7 +233,6 @@ class PlanService {
         ),
       ),
     ]);
-    return doc;
   }
 
   Future<Map<String, Object?>> update(

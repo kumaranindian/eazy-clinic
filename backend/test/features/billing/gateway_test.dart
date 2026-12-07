@@ -325,12 +325,16 @@ void main() {
         'a clinic whose currency the provider does not accept is refused',
         () async {
           await setup(configure: false);
-          await h.createClinic(
+          final ae = await h.createClinic(
             'ownerAE',
             name: 'Dubai',
             countryCode: 'AE',
             billing: true,
           );
+          // A UAE clinic bills in AED by default; this one was set to INR.
+          h.store.docs['tenants/$ae/clinic_settings/operations'] = {
+            'currency': 'INR',
+          };
           expect(
             await h.status(
               'PUT',
@@ -344,6 +348,21 @@ void main() {
             ),
             409,
             reason: 'the clinic bills in INR, the AE entry accepts AED',
+          );
+          h.store.docs.remove('tenants/$ae/clinic_settings/operations');
+          expect(
+            await h.status(
+              'PUT',
+              '/billing/gateway/config',
+              uid: 'ownerAE',
+              body: {
+                'provider': 'sandbox',
+                'mode': 'test',
+                'credentialRef': 'TEST_ACME_1',
+              },
+            ),
+            isNot(409),
+            reason: 'by default it bills in AED, which the AE entry accepts',
           );
         },
       );

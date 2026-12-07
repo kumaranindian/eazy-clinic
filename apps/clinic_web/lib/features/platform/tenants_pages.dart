@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../control_plane/data/control_plane_repository.dart';
 import '../control_plane/providers.dart';
 import '../shared/async_body.dart';
+import '../shared/idempotency.dart';
 import '../shared/reason_dialog.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
@@ -275,7 +276,12 @@ class TenantDetailPage extends ConsumerWidget {
       builder: (_) => const _AssignDialog(),
     );
     if (choice == null || !context.mounted) return;
-    await runAction(
+    // Retrying the same assignment (after a timeout) re-sends the same key,
+    // so it returns the subscription already created instead of failing
+    // with "already has a live subscription".
+    final attempt = '$tenantId|${choice.$1}|${choice.$2}';
+    final key = _assignKeys.putIfAbsent(attempt, newIdempotencyKey);
+    final done = await runAction(
       context,
       action: () => ref
           .read(controlPlaneRepositoryProvider)
@@ -284,11 +290,16 @@ class TenantDetailPage extends ConsumerWidget {
             planId: choice.$1,
             trial: choice.$2,
             reason: 'Assigned by platform admin',
+            idempotencyKey: key,
           ),
       success: 'Subscription assigned.',
       after: reload,
     );
+    if (done) _assignKeys.remove(attempt);
   }
+
+  /// Keys of assignments not yet confirmed, by tenant, plan and trial.
+  static final Map<String, String> _assignKeys = {};
 }
 
 class _AssignDialog extends ConsumerStatefulWidget {

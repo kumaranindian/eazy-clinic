@@ -94,8 +94,12 @@ class _ButtonContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
+      // Keeps the button's name ("Register patient") while it works, so
+      // screen readers and UI tests can still find it.
       return Semantics(
-        label: EcTexts.of(context).loading,
+        label: label,
+        value: EcTexts.of(context).loading,
+        excludeSemantics: true,
         child: SizedBox(
           width: EcIconSizes.md,
           height: EcIconSizes.md,

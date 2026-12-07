@@ -60,10 +60,15 @@ class BillingSupport {
     }
   }
 
-  /// Currency of the clinic (explicit on every record; INR by default).
+  /// Currency of the clinic (explicit on every record). Same rule as the
+  /// settings screen: the saved currency, else the country's default (AED for
+  /// the UAE), else INR for clinics created before country configuration.
   Future<String> currency(TenantContext t) async {
     final s = await d.store.get(path(t, 'clinic_settings', 'operations'));
-    final c = s?['currency'] as String?;
+    final saved = s?['currency'] as String?;
+    if (saved != null && currencyExponent.containsKey(saved)) return saved;
+    final country = await d.countries.tenantProfile(t.tenantId);
+    final c = country?.defaultCurrency;
     return c != null && currencyExponent.containsKey(c) ? c : 'INR';
   }
 

@@ -54,12 +54,13 @@ class StaffService {
     Map<String, Object?> body, {
     required bool partial,
     Set<String>? allowed,
+    String? country,
   }) {
     final r = BodyReader(body, partial: partial)
       ..rejectUnknown(allowed ?? profileFields);
     final name = r.str('fullName', min: 2, max: 100);
     final email = r.email('email');
-    final phone = r.phone('phone', required: false);
+    final phone = r.phone('phone', required: false, country: country);
     final designation = r.str('designation', max: 80, required: false);
     final department = r.str('department', max: 80, required: false);
     final joining = r.str('joiningDate', max: 10, required: false);
@@ -229,6 +230,7 @@ class StaffService {
       body,
       partial: false,
       allowed: {...createFields, 'invite'},
+      country: await _d.countryCode(t),
     );
     final scope = await validateRoleAndScope(
       t,
@@ -297,7 +299,12 @@ class StaffService {
       ...profileFields,
       if (preInvite) ...{'role', 'allBranches', 'branchIds'},
     };
-    final profile = _parseProfile(body, partial: true, allowed: allowed);
+    final profile = _parseProfile(
+      body,
+      partial: true,
+      allowed: allowed,
+      country: await _d.countryCode(t),
+    );
     var scope = <String, Object?>{};
     if (preInvite &&
         (body.containsKey('role') ||

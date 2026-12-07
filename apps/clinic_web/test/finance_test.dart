@@ -2,6 +2,7 @@ import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_shell_test.dart' show buildApp;
@@ -100,6 +101,13 @@ class Env {
   Env(this.perms);
 
   final List<String> perms;
+  List<Map<String, Object?>> branches = [
+    {'branchId': 'br_1', 'name': 'Main'},
+  ];
+
+  /// Reply to a sendMap; default `{ok: true}`.
+  Map<String, Object?> Function(String method, String path, Object? body)?
+  onSend;
   final List<(String, String, Object?, Map<String, String>?)> sent = [];
   final Map<String, Map<String, Object?>> maps = {};
   final Map<String, List<Map<String, Object?>>> rows = {};
@@ -114,9 +122,7 @@ class Env {
           'tenantId': 'ten_1',
           'role': 'accountant',
           'allBranches': true,
-          'branches': [
-            {'branchId': 'br_1', 'name': 'Main'},
-          ],
+          'branches': branches,
           'accessLevel': 'full',
           'writesAllowed': true,
           'permissions': perms,
@@ -150,7 +156,8 @@ class Env {
         a[2],
         n['headers'] as Map<String, String>?,
       ));
-      return <String, Object?>{'ok': true};
+      return onSend?.call(a[0]! as String, a[1]! as String, a[2]) ??
+          <String, Object?>{'ok': true};
     });
     return r;
   }
@@ -756,6 +763,96 @@ void main() {
       expect(body['taxRuleId'], 'tx_1');
       expect(body['category'], 'procedure');
     });
+
+    testWidgets('QA services 1: the dialog opens after changing branch', (
+      t,
+    ) async {
+      final e = Env(_admin)
+        ..branches = [
+          {'branchId': 'br_1', 'name': 'Main'},
+          {'branchId': 'br_2', 'name': 'Thirunallar'},
+        ];
+      await open(t, _app(e), '/clinic/billing/services');
+      await t.tap(find.byKey(const Key('branch-selector')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Thirunallar').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('New service'));
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      // tax is optional: the explicit exempt choice is the default
+      expect(find.text('No tax (exempt)'), findsOneWidget);
+      await t.tap(find.text('Cancel').last);
+      await t.pumpAndSettle();
+
+      // and after opening the branch menu and pressing Escape
+      await t.tap(find.byKey(const Key('branch-selector')));
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+      await t.tap(find.text('New service'));
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      await t.tap(find.text('Cancel').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tax rules'));
+      await t.pumpAndSettle();
+      expect(find.text('Tax rules'), findsWidgets);
+      expect(find.text('New service'), findsNothing);
+    });
+
+    testWidgets('QA services 2: a saved service is listed without a reload', (
+      t,
+    ) async {
+      final e = Env(_admin);
+      e.rows['/billing/services'] = [];
+      e.onSend = (m, p, b) {
+        final body = b! as Map<String, Object?>;
+        final svc = {
+          'serviceId': 'svc_9',
+          ...body,
+          'currency': 'INR',
+          'status': 'active',
+          'version': 1,
+        };
+        e.rows['/billing/services'] = [svc];
+        return svc;
+      };
+      await open(t, _app(e), '/clinic/billing/services');
+      expect(find.text('No services yet'), findsOneWidget);
+      await t.tap(find.text('New service'));
+      await t.pumpAndSettle();
+      await _type(t, 'Name', 'Dental scaling');
+      await _pick(t, 'Category', 'Procedure');
+      await _type(t, 'Default price', '1250');
+      await t.tap(find.text('Save').last);
+      await t.pumpAndSettle();
+      expect(find.text('Service added.'), findsOneWidget);
+      expect(find.text('Dental scaling'), findsOneWidget);
+      expect(find.text('No services yet'), findsNothing);
+    });
+
+    testWidgets(
+      'QA services 3: text typed straight after opening is kept and saved',
+      (t) async {
+        final e = Env(_admin);
+        await open(t, _app(e), '/clinic/billing/services');
+        await t.tap(find.text('New service'));
+        // no settle: type while the dialog is still opening
+        await t.pump();
+        // keyboard input goes to the focused field: the dialog's Name
+        t.testTextInput.enterText('Dental scaling');
+        await t.pumpAndSettle();
+        expect(find.text('Dental scaling'), findsOneWidget);
+        await _pick(t, 'Category', 'Procedure');
+        await _type(t, 'Default price', '1250');
+        await t.tap(find.text('Save').last);
+        await t.pumpAndSettle();
+        final body = e.sent.single.$3! as Map<String, Object?>;
+        expect(body['name'], 'Dental scaling');
+        expect(body.containsKey('taxRuleId'), isFalse);
+      },
+    );
 
     testWidgets('services cannot be added without the catalogue permission', (
       t,

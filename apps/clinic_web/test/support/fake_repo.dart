@@ -36,7 +36,9 @@ class FakeRepo implements ControlPlaneRepository {
     callNamed.add(named);
     final h = handlers[name];
     if (h == null) throw StateError('FakeRepo: no handler for $name');
-    final r = h(args, named);
+    final raw = h(args, named);
+    // a handler may answer later (a Future) to simulate a slow request
+    final r = raw is Future ? await raw : raw;
     if (r is Map && r is! Map<String, Object?>) {
       return Map<String, Object?>.from(r) as T;
     }
@@ -273,7 +275,8 @@ class FakeRepo implements ControlPlaneRepository {
   Future<Json> plan(String id) => _call<Json>('plan', [id], {});
 
   @override
-  Future<Json> createPlan(Json body) => _call<Json>('createPlan', [body], {});
+  Future<Json> createPlan(Json body, {String? idempotencyKey}) =>
+      _call<Json>('createPlan', [body], {'idempotencyKey': idempotencyKey});
 
   @override
   Future<Json> updatePlan(String id, Json body) =>
@@ -292,7 +295,9 @@ class FakeRepo implements ControlPlaneRepository {
     required String planId,
     required bool trial,
     String? reason,
+    String? idempotencyKey,
   }) => _call<Json>('assignSubscription', [], {
+    'idempotencyKey': idempotencyKey,
     'tenantId': tenantId,
     'planId': planId,
     'trial': trial,

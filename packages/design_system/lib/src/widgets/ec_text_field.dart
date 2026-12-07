@@ -31,6 +31,7 @@ class EcTextField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.textDirection,
+    this.autofocus = false,
     super.key,
   });
 
@@ -59,6 +60,9 @@ class EcTextField extends StatelessWidget {
   /// left-to-right (even inside a right-to-left screen).
   final TextDirection? textDirection;
 
+  /// Focus this field when it first appears (e.g. the first field of a dialog).
+  final bool autofocus;
+
   static bool _isLtrData(TextInputType? type) =>
       type == TextInputType.emailAddress ||
       type == TextInputType.phone ||
@@ -68,6 +72,7 @@ class EcTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextFormField(
+      autofocus: autofocus,
       textDirection:
           textDirection ??
           (_isLtrData(keyboardType) ? TextDirection.ltr : null),

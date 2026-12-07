@@ -239,7 +239,9 @@ class FirestoreDocumentStore implements DocumentStore {
       throw const NotFoundException();
     }
     if (status == 'ABORTED' || r.statusCode == 409) throw _Aborted();
-    throw StoreException('Firestore commit failed (${r.statusCode}).');
+    throw StoreException(
+      'Firestore commit failed (${r.statusCode} ${_errorStatus(r) ?? '-'}).',
+    );
   }
 
   Map<String, Object?> _encodeWrite(WriteOp op) => switch (op) {
@@ -315,26 +317,67 @@ class FirestoreDocumentStore implements DocumentStore {
 
   Future<http.Response> _send(Future<http.Response> Function() call) async {
     try {
-      return await call();
+      final r = await call();
+      // Google's front end occasionally rejects a request on a pooled
+      // connection with an HTML 400 ("malformed or illegal request") before it
+      // reaches Firestore. Nothing was processed, so one retry is safe for
+      // reads and writes alike. Firestore's own errors are JSON and are never
+      // retried here.
+      if (_isFrontEndRejection(r)) return await call();
+      return r;
     } on Object {
       throw const StoreException('Firestore is unreachable.');
     }
   }
 
-  String? _errorStatus(http.Response r) {
+  static bool _isFrontEndRejection(http.Response r) =>
+      r.statusCode == 400 &&
+      (r.headers['content-type'] ?? '').startsWith('text/html');
+
+  /// The Firestore error object. `runQuery` and `runAggregationQuery` stream
+  /// a JSON array, so their error arrives as `[{"error": {...}}]`.
+  Map<String, Object?>? _error(http.Response r) {
     try {
-      return ((jsonDecode(r.body) as Map)['error'] as Map?)?['status']
-          as String?;
+      Object? body = jsonDecode(r.body);
+      if (body is List && body.isNotEmpty) body = body.first;
+      return ((body as Map)['error'] as Map?)?.cast<String, Object?>();
     } on Object {
       return null;
     }
   }
 
+  String? _errorStatus(http.Response r) => _error(r)?['status'] as String?;
+
+  /// For a missing index only: Firestore's message names the collection and
+  /// fields (and a console link), never document content, and it is the one
+  /// thing needed to fix the index file. Other messages are not logged.
+  String _missingIndexHint(http.Response r) {
+    final e = _error(r);
+    final message = e?['message'];
+    if (e?['status'] != 'FAILED_PRECONDITION' || message is! String) {
+      return '';
+    }
+    if (!message.contains('index')) return '';
+    final link = RegExp(r'https://\S+').firstMatch(message)?.group(0);
+    return link == null ? ' missing index' : ' missing index: $link';
+  }
+
   /// Errors never include response bodies (they can echo document content).
   void _ensureOk(http.Response r) {
     if (r.statusCode < 200 || r.statusCode >= 300) {
-      if (_errorStatus(r) == 'ABORTED') throw _Aborted();
-      throw StoreException('Firestore request failed (${r.statusCode}).');
+      final status = _errorStatus(r);
+      if (status == 'ABORTED') throw _Aborted();
+      // Without a Firestore error status the response did not come from
+      // Firestore itself (e.g. a front-end rejection). Record only the
+      // content type and size, never the body.
+      final shape =
+          status ??
+          '- ${r.headers['content-type'] ?? 'no-type'} '
+              '${r.bodyBytes.length}B ${r.request?.method ?? '?'}';
+      throw StoreException(
+        'Firestore request failed (${r.statusCode} $shape)'
+        '${_missingIndexHint(r)}.',
+      );
     }
   }
 }

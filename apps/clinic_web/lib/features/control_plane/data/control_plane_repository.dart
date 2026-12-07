@@ -248,8 +248,15 @@ class ControlPlaneRepository {
   // Platform: plans --------------------------------------------------------
   Future<Json> plan(String id) async =>
       (await _api.get('/platform/subscription-plans/$id')).map;
-  Future<Json> createPlan(Json body) async =>
-      (await _api.post('/platform/subscription-plans', body: body)).map;
+
+  /// The same [idempotencyKey] on a retry returns the plan the first attempt
+  /// created instead of a second plan.
+  Future<Json> createPlan(Json body, {String? idempotencyKey}) async =>
+      (await _api.post(
+        '/platform/subscription-plans',
+        body: body,
+        headers: {'Idempotency-Key': ?idempotencyKey},
+      )).map;
   Future<Json> updatePlan(String id, Json body) async =>
       (await _api.patch('/platform/subscription-plans/$id', body: body)).map;
   Future<Json> setPlanActive(
@@ -267,8 +274,10 @@ class ControlPlaneRepository {
     required String planId,
     required bool trial,
     String? reason,
+    String? idempotencyKey,
   }) async => (await _api.post(
     '/platform/subscriptions',
+    headers: {'Idempotency-Key': ?idempotencyKey},
     body: {
       'tenantId': tenantId,
       'planId': planId,

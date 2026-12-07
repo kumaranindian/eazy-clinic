@@ -96,14 +96,15 @@ void registerPatientRoutes(
   );
   r.post(
     '$_v1/patients',
-    m.secured(
-      (Request req, TenantContext t) async => ok(
-        req,
-        await p.patients.create(t, await m.body(req), requestId: m.rid(req)),
-        status: 201,
-      ),
-      write: true,
-    ),
+    m.secured((Request req, TenantContext t) async {
+      final out = await p.patients.create(
+        t,
+        await m.body(req),
+        requestId: m.rid(req),
+        idempotencyKey: req.headers['idempotency-key'],
+      );
+      return ok(req, out, status: out['idempotentReplay'] == true ? 200 : 201);
+    }, write: true),
   );
   r.post(
     '$_v1/patients/duplicate-check',

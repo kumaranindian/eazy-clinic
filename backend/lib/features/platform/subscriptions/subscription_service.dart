@@ -2,6 +2,7 @@ import 'package:common_models/common_models.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../../core/data/document_store.dart';
+import '../../../core/data/idempotency.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/ids.dart';
 import '../audit/audit_service.dart';
@@ -60,8 +61,56 @@ class SubscriptionService {
     String? reason,
     required Actor actor,
     String? requestId,
+    IdempotencyKey? key,
+  }) async {
+    try {
+      return await _assign(
+        tenantId: tenantId,
+        planId: planId,
+        trial: trial,
+        startDate: startDate,
+        reason: reason,
+        actor: actor,
+        requestId: requestId,
+        key: key,
+      );
+    } on AlreadyExistsException {
+      // a concurrent retry with the same key committed first
+      final raced = await key?.priorId(_store);
+      if (raced != null) return _replay(raced);
+      rethrow;
+    }
+  }
+
+  Future<Map<String, Object?>> _replay(String subId) async {
+    final sub = await find(subId);
+    if (sub == null) {
+      throw const ApiException.notFound('Subscription not found.');
+    }
+    return {...sub, 'idempotentReplay': true};
+  }
+
+  Future<Map<String, Object?>> _assign({
+    required String tenantId,
+    required String planId,
+    required bool trial,
+    DateTime? startDate,
+    String? reason,
+    required Actor actor,
+    String? requestId,
+    IdempotencyKey? key,
   }) {
     return _store.transaction((tx) async {
+      // A retry of an assignment that already succeeded returns it, instead
+      // of "already has a live subscription".
+      final earlier = await key?.priorIdIn(tx);
+      if (earlier != null) {
+        final sub = await tx.get('$collection/$earlier');
+        if (sub == null) {
+          throw const ApiException.notFound('Subscription not found.');
+        }
+        return {...sub, 'idempotentReplay': true};
+      }
       final tenant = await tx.get('tenants/$tenantId');
       if (tenant == null) {
         throw const ApiException.notFound('Tenant not found.');
@@ -120,6 +169,7 @@ class SubscriptionService {
         'previousSubscriptionId': currentId,
       };
       tx.write([
+        ?key?.record('subscription', id, now),
         CreateOp('$collection/$id', doc),
         UpdateOp('tenants/$tenantId', {'subscriptionId': id, 'updatedAt': now}),
         _history(

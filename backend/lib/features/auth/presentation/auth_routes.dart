@@ -1,5 +1,6 @@
 import 'package:api_contracts/api_contracts.dart';
 import 'package:common_models/common_models.dart';
+import 'package:country_config/country_config.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:validation/validation.dart';
@@ -224,7 +225,8 @@ class AuthModule {
     final clearPhone =
         body.containsKey('phoneNumber') && body['phoneNumber'] == null;
     if (body.containsKey('phoneNumber') && !clearPhone) {
-      phone = v.string('phoneNumber', Validators.indianMobile);
+      final raw = v.string('phoneNumber', _contactPhone);
+      phone = PhoneNumbers.normalize(raw, defaultCountry: 'IN').e164 ?? raw;
     }
     String? language;
     final clearLanguage =
@@ -366,4 +368,15 @@ class AuthModule {
       ),
     ]);
   }
+}
+
+/// A personal phone number of any country. The profile has no clinic, so a
+/// number without a `+` country code is read as Indian.
+ValidationFailure? _contactPhone(String? value) {
+  final v = value?.trim() ?? '';
+  if (v.isEmpty) {
+    return const ValidationFailure('required', 'Phone number is required.');
+  }
+  final c = PhoneNumbers.normalize(v, defaultCountry: 'IN');
+  return c.isValid ? null : ValidationFailure(c.failureCode!, c.message);
 }

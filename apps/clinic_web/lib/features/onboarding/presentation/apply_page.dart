@@ -96,15 +96,10 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
   String? _email(String? v) => Validators.email(v)?.message;
   String get _code => '${_country?['code'] ?? ''}';
 
-  /// Quick feedback only; the backend validates the number for the chosen
-  /// country (libphonenumber metadata) and is authoritative.
-  String? _phone(String? v) {
-    if (_code == 'IN') return Validators.indianMobile(v)?.message;
-    final t = (v ?? '').trim();
-    return RegExp(r'^\+?[0-9 ()\-]{7,18}$').hasMatch(t)
-        ? null
-        : 'Enter a valid phone number.';
-  }
+  /// Same rule as the backend: any country's number; a local number is read
+  /// in the chosen country. The backend is authoritative.
+  String? _phone(String? v) =>
+      phoneFieldError(v, country: _code.isEmpty ? null : _code);
 
   /// Uses the selected country's postal rule from the country master.
   String? _pin(String? v) {
@@ -235,6 +230,25 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
           child: const Text(''),
         ),
         data: (list) {
+          // An empty country master (e.g. a new environment before a platform
+          // admin seeds it) must not render a dropdown with nothing in it.
+          if (list.isEmpty) {
+            return InputDecorator(
+              decoration: InputDecoration(
+                labelText: strings.country,
+                errorText:
+                    'Clinic registration is not open in any country yet. '
+                    'Please contact EazyClinic support.',
+                errorMaxLines: 3,
+                suffixIcon: IconButton(
+                  tooltip: 'Retry',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => ref.invalidate(onboardableCountriesProvider),
+                ),
+              ),
+              child: const Text(''),
+            );
+          }
           _country ??= list.cast<Json?>().firstWhere(
             (c) => c!['code'] == 'IN',
             orElse: () => list.isEmpty ? null : list.first,

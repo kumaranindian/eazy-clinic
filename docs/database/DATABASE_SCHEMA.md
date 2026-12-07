@@ -177,3 +177,8 @@ New index: collection group `gateway_exceptions(status, createdAt)`. Details: `d
 
 ## Phase 12 (code gaps): role permissions
 `tenants/{t}/role_permissions/{role}`: `grant[]`, `revoke[]`, `version`, `updatedBy`, `updatedAt` (per-clinic adjustment of a built-in role; absent means defaults). No new collection for PDFs (rendered on demand) or platform administrators (`platform_users.platformRole`).
+
+## QA fixes (7 Dec 2026)
+- `tenants/{t}/request_idempotency/{hash}` and `platform_request_idempotency/{hash}`: `fingerprint` (hash of the request body), `resourceType`, `resourceId`, `createdAt`, `expiresAt` (7 days; meant for a Firestore TTL policy, not yet configured: TD-134). Written in the same commit as the created record; backend-only.
+- `patients`: `dateOfBirthEstimated` (bool; true when only an age was given, and `dateOfBirth` then holds the same calendar day that many years ago). `address` is optional and may be partial. `phone` is optional when `email` is given. New phone numbers are stored in E.164; older records keep their local form (no migration; `phoneNorm` still compares the last 10 digits, TD-135).
+- Patient detail responses add `branchName` (read from the branch at request time, not stored on the patient).

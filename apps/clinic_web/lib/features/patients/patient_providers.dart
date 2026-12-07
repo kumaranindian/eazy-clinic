@@ -62,3 +62,16 @@ final documentPickerProvider = Provider<Future<PickedDocument?> Function()>(
     return PickedDocument(file.name, await file.readAsBytes(), type);
   },
 );
+
+/// Date of birth for display. An estimated one (only the age was known at
+/// registration) is shown as an age so it is never mistaken for a real date.
+String birthLabel(Map<String, Object?> p) {
+  final dob = '${p['dateOfBirth'] ?? ''}';
+  if (p['dateOfBirthEstimated'] != true) return dob.isEmpty ? '—' : dob;
+  final d = DateTime.tryParse(dob);
+  if (d == null) return 'Age estimated';
+  final now = DateTime.now();
+  var age = now.year - d.year;
+  if (now.month < d.month || (now.month == d.month && now.day < d.day)) age--;
+  return 'About $age years (estimated DOB)';
+}
