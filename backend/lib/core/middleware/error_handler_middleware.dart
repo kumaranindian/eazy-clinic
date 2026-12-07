@@ -1,6 +1,7 @@
 import 'package:api_contracts/api_contracts.dart';
 import 'package:shelf/shelf.dart';
 
+import '../data/document_store.dart' show StoreException;
 import '../errors/api_exception.dart';
 import '../logging/app_logger.dart';
 import '../responses/responses.dart';
@@ -23,6 +24,10 @@ Middleware errorHandlerMiddleware(AppLogger logger) {
       logger.error('unhandled_exception', {
         'requestId': requestIdOf(request),
         'exceptionType': e.runtimeType.toString(),
+        // StoreException messages are fixed infrastructure texts that never
+        // contain document content (see document_store.dart), so they are safe
+        // to log and are needed to diagnose data-store failures.
+        if (e is StoreException) 'detail': e.message,
       });
       return failure(
         request,

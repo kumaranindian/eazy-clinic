@@ -310,7 +310,13 @@ class ClinicService {
   Future<Map<String, Object?>> getSettings(TenantContext t) async {
     final stored = await _d.store.get(_settingsPath(t));
     final country = await _d.countries.tenantProfile(t.tenantId);
-    final s = {..._defaultSettings(country), ...?stored};
+    final defaults = _defaultSettings(country);
+    final s = {...defaults, ...?stored};
+    // A stored null (older clinics) must not hide the country's default:
+    // the currency and language always have a value.
+    for (final k in const ['currency', 'language']) {
+      s[k] ??= defaults[k];
+    }
     return {
       'configured': s['timezone'] != null,
       // Read-only: the legal country is set by the platform, never here.

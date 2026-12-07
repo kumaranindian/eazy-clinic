@@ -585,7 +585,7 @@ void main() {
     );
 
     test(
-      'UAE: no postal code needed; UAE numbers accepted; Indian numbers rejected',
+      'UAE: no postal code needed; UAE numbers accepted; a local number is read as a UAE number',
       () async {
         final h = harness();
         h.user('a1');
@@ -627,16 +627,20 @@ void main() {
     test('the phone number never decides the country', () async {
       final h = harness();
       h.user('a1');
-      // UAE phone with country IN is invalid, not "re-detected" as AE
+      // An Indian clinic may give a UAE contact number (any country is
+      // accepted), but the clinic stays Indian: the country comes only from
+      // the selected country, never from the number.
       final b = applicationBody();
-      (b['clinic']! as Map<String, Object?>)['phone'] = '+971501234567';
-      final r = await h.call(
-        'POST',
-        '/clinic-applications',
-        uid: 'a1',
-        body: b,
-      );
-      expect(r.statusCode, 422);
+      (b['clinic']! as Map<String, Object?>)['phone'] = '+971 50 123 4567';
+      final id =
+          (await h.okData(
+                h.call('POST', '/clinic-applications', uid: 'a1', body: b),
+                status: 201,
+              ))['applicationId']!
+              as String;
+      final app = h.store.docs['clinic_applications/$id']!;
+      expect((app['clinic'] as Map<String, Object?>)['phone'], '+971501234567');
+      expect((app['address'] as Map<String, Object?>)['countryCode'], 'IN');
     });
   });
 

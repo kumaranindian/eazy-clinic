@@ -898,5 +898,86 @@ void main() {
         expect(deliveries('email').single['status'], 'sent');
       },
     );
+
+    // BUG-1: SMS/WhatsApp go to an international (E.164) mobile number,
+    // including UAE numbers and records stored before E.164.
+    for (final (label, phone, alternate, expected) in [
+      (
+        'a local Indian number (older record)',
+        '9876500001',
+        null,
+        '+919876500001',
+      ),
+      ('a UAE mobile', '+971501234567', null, '+971501234567'),
+      (
+        'the mobile alternate when the phone is a landline',
+        '+914368222345',
+        '+971501234567',
+        '+971501234567',
+      ),
+    ]) {
+      test('SMS is sent to $label in E.164 form', () async {
+        final sms = MockProvider();
+        await boot(providers: {'sms': sms});
+        await h.okData(
+          h.call(
+            'PUT',
+            '/admin/notification-settings',
+            uid: 'admin',
+            body: {
+              'channels': ['in_app', 'sms'],
+            },
+          ),
+        );
+        final rec = h.store.docs['tenants/${p.tid}/patients/${p.patientId}']!;
+        rec['phone'] = phone;
+        rec['alternatePhone'] = alternate;
+        await emitFor(
+          type: 'appointment_reminder',
+          key: 's-$expected-$phone',
+          patientId: p.patientId,
+          variables: {
+            'clinicName': 'C',
+            'doctorName': 'D',
+            'date': '2026-07-01',
+            'time': '09:00',
+          },
+        );
+        await run();
+        expect(sms.sent.single.address, expected);
+      });
+    }
+
+    test('a landline-only patient gets no SMS', () async {
+      final sms = MockProvider();
+      await boot(providers: {'sms': sms});
+      await h.okData(
+        h.call(
+          'PUT',
+          '/admin/notification-settings',
+          uid: 'admin',
+          body: {
+            'channels': ['in_app', 'sms'],
+          },
+        ),
+      );
+      final rec = h.store.docs['tenants/${p.tid}/patients/${p.patientId}']!;
+      rec['phone'] = '+914368222345';
+      rec.remove('alternatePhone');
+      await emitFor(
+        type: 'appointment_reminder',
+        key: 's-landline',
+        patientId: p.patientId,
+        variables: {
+          'clinicName': 'C',
+          'doctorName': 'D',
+          'date': '2026-07-01',
+          'time': '09:00',
+        },
+      );
+      await run();
+      expect(sms.sent, isEmpty);
+      expect(deliveries('sms').single['error'], 'no_address');
+    });
   });
 }

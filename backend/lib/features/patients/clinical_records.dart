@@ -631,7 +631,11 @@ class ClinicalRecordService {
     final patient = await _s.load(t, patientId);
     _s.requireOpen(patient);
     final r = BodyReader(body)..rejectUnknown({'contacts'});
-    final contacts = EmergencyContacts.parse(r, 'contacts');
+    final contacts = EmergencyContacts.parse(
+      r,
+      'contacts',
+      country: await _s.d.countryCode(t),
+    );
     r.throwIfInvalid();
     final path = _s.d.path(t, 'patient_emergency_contacts', patientId);
     final now = _s.d.now;

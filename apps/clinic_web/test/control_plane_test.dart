@@ -227,7 +227,7 @@ void main() {
       await t.tap(find.text('Submit application'));
       await t.pumpAndSettle();
       expect(find.text('Enter a valid PIN code.'), findsOneWidget);
-      expect(find.text('Enter a valid 10-digit mobile number.'), findsWidgets);
+      expect(find.textContaining('Enter a valid phone number'), findsWidgets);
     });
 
     testWidgets('valid submission sends no status, role or tenant fields', (
@@ -684,6 +684,69 @@ void main() {
       expect((body['limits']! as Map)['max_branches'], 5);
       expect((body['limits']! as Map)['max_doctors'], isNull);
       expect(body.containsKey('status'), isFalse);
+    });
+
+    group('BUG-10: plan create never fails silently', () {
+      Future<void> fill(WidgetTester t, String price) async {
+        await t.enterText(
+          find.widgetWithText(TextFormField, 'Plan name'),
+          'Professional – Yearly',
+        );
+        await t.enterText(
+          find.widgetWithText(TextFormField, 'Price (₹)'),
+          price,
+        );
+      }
+
+      Future<void> create(WidgetTester t) async {
+        await t.ensureVisible(find.text('Create plan'));
+        await t.tap(find.text('Create plan'));
+        await t.pumpAndSettle();
+      }
+
+      testWidgets('an invalid form says so next to the button', (t) async {
+        final repo = adminRepo();
+        await open(t, buildApp(repo: repo), '/platform/plans/new');
+        await create(t);
+        expect(find.byKey(const Key('plan-form-error')), findsOneWidget);
+        expect(repo.calls, isNot(contains('createPlan')));
+      });
+
+      testWidgets('"24,990" is read as 24990 and sent with a key', (t) async {
+        final repo = adminRepo()
+          ..on('createPlan', (a, n) => {'planId': 'plan_9'})
+          ..on('plan', (a, n) => throw const ApiFailure(message: 'later'));
+        await open(t, buildApp(repo: repo), '/platform/plans/new');
+        await fill(t, '24,990');
+        await create(t);
+        final i = repo.calls.indexOf('createPlan');
+        expect((repo.callArgs[i][0]! as Map)['priceMinor'], 2499000);
+        expect(repo.callNamed[i]['idempotencyKey'], isA<String>());
+      });
+
+      testWidgets('an unexpected error is shown and the button comes back', (
+        t,
+      ) async {
+        var attempts = 0;
+        final keys = <Object?>[];
+        final repo = adminRepo()
+          ..on('createPlan', (a, n) {
+            attempts++;
+            keys.add(n['idempotencyKey']);
+            if (attempts == 1) throw StateError('response without planId');
+            throw const ApiFailure(isNetwork: true);
+          });
+        await open(t, buildApp(repo: repo), '/platform/plans/new');
+        await fill(t, '24990');
+        await create(t);
+        expect(find.byKey(const Key('plan-form-error')), findsOneWidget);
+        expect(find.textContaining('could not be saved'), findsOneWidget);
+        // the button is usable again, and a retry re-sends the same key
+        await create(t);
+        expect(attempts, 2);
+        expect(keys[1], keys[0]);
+        expect(find.textContaining('Cannot reach the server'), findsOneWidget);
+      });
     });
 
     testWidgets(

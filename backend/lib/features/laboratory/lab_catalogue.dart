@@ -557,7 +557,11 @@ class LabCatalogueService {
       });
     final name = r.str('name', min: 2, max: 120);
     final contact = r.str('contactPerson', max: 100, required: false);
-    final phone = r.phone('phone', required: false);
+    final phone = r.phone(
+      'phone',
+      required: false,
+      country: await _s.d.countryCode(t),
+    );
     final email = r.email('email', required: false);
     final address = r.str('address', max: 300, required: false);
     final notes = r.str('notes', max: 300, required: false);

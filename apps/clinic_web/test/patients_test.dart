@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsFlag;
 
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
@@ -317,6 +318,278 @@ void main() {
         }
       },
     );
+  });
+
+  // QA pass of 7 Dec 2026.
+  group('registration (QA fixes)', () {
+    /// Records every sendMap as (path, body, headers).
+    FakeRepo recording(
+      List<(String, Map<String, Object?>, Map<String, String>?)> sent, {
+      Object? Function(String path, int nth)? reply,
+    }) {
+      final repo = _repo(_frontDesk);
+      repo.on('sendMap', (a, n) {
+        final path = a[1]! as String;
+        sent.add((
+          path,
+          (a[2] as Map<String, Object?>?) ?? const {},
+          (n['headers'] as Map<String, String>?),
+        ));
+        final nth = sent.where((s) => s.$1 == path).length;
+        final r = reply?.call(path, nth);
+        if (r is Exception) throw r;
+        if (r != null) return r as Map<String, Object?>;
+        return path == '/patients/duplicate-check'
+            ? {'requiresReview': false, 'matches': <Object?>[]}
+            : {'patientId': 'pt_new'};
+      });
+      return repo;
+    }
+
+    Future<void> walkIn(
+      WidgetTester t, {
+      String phone = '+971501234567',
+    }) async {
+      await _pick(t, 'Branch', 'Main');
+      await _type(t, 'Full name', 'Mohammed Farook');
+      await t.ensureVisible(find.byKey(const Key('dob-age')));
+      await t.tap(find.byKey(const Key('dob-age')));
+      await t.pumpAndSettle();
+      await _type(t, 'Age in years', '45');
+      await _pick(t, 'Gender', 'Male');
+      await _type(t, 'Phone', phone);
+      await t.ensureVisible(find.byKey(const Key('consent-check')));
+      await t.tap(find.byKey(const Key('consent-check')));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> submit(WidgetTester t) async {
+      await t.ensureVisible(find.text('Register patient').last);
+      await t.tap(find.text('Register patient').last);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets(
+      'BUG-1/4: a walk-in with a UAE number, age only and no address registers',
+      (t) async {
+        final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+        await open(t, _app(recording(sent)), '/clinic/patients/new');
+        await walkIn(t);
+        await submit(t);
+        final create = sent.singleWhere((s) => s.$1 == '/patients');
+        expect(create.$2['phone'], '+971501234567');
+        expect(create.$2['ageYears'], 45);
+        expect(create.$2.containsKey('dateOfBirth'), isFalse);
+        expect(create.$2.containsKey('address'), isFalse);
+      },
+    );
+
+    testWidgets('BUG-1: an Indian landline is accepted; invalid input is not', (
+      t,
+    ) async {
+      final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+      await open(t, _app(recording(sent)), '/clinic/patients/new');
+      await walkIn(t, phone: '12345');
+      await submit(t);
+      expect(find.textContaining('Enter a valid phone number'), findsWidgets);
+      expect(find.textContaining('10-digit'), findsNothing);
+      expect(sent, isEmpty);
+      await _type(t, 'Phone', '+91 4368 222345');
+      await submit(t);
+      expect(sent.where((s) => s.$1 == '/patients'), hasLength(1));
+    });
+
+    testWidgets('BUG-4: a minor is detected from the age alone', (t) async {
+      await open(t, _app(_repo(_frontDesk)), '/clinic/patients/new');
+      expect(find.text('Guardian (for a minor)'), findsNothing);
+      await t.ensureVisible(find.byKey(const Key('dob-age')));
+      await t.tap(find.byKey(const Key('dob-age')));
+      await t.pumpAndSettle();
+      await _type(t, 'Age in years', '9');
+      await t.pumpAndSettle();
+      expect(find.text('Guardian (for a minor)'), findsOneWidget);
+    });
+
+    testWidgets('BUG-2: the duplicate check includes the address', (t) async {
+      final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+      await open(t, _app(recording(sent)), '/clinic/patients/new');
+      await walkIn(t);
+      await _type(t, 'Address line 1', '5 Lake Road');
+      await _type(t, 'City', 'Karaikal');
+      await submit(t);
+      final check = sent.firstWhere((s) => s.$1 == '/patients/duplicate-check');
+      expect(check.$2['address'], containsPair('line1', '5 Lake Road'));
+      expect(check.$2['phone'], '+971501234567');
+    });
+
+    testWidgets(
+      'BUG-2: duplicates the server still finds are shown for review',
+      (t) async {
+        final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+        final repo = recording(
+          sent,
+          reply: (path, nth) {
+            if (path == '/patients/duplicate-check') {
+              // clean the first time (someone registered meanwhile)
+              return nth == 1
+                  ? {'requiresReview': false, 'matches': <Object?>[]}
+                  : {
+                      'requiresReview': true,
+                      'matches': [
+                        {
+                          'patientId': 'pt_7',
+                          'mrn': 'MRN-000007',
+                          'fullName': 'Mohammed Farook',
+                          'dateOfBirth': '1981-01-01',
+                          'maskedPhone': 'XXXXXXXX4567',
+                          'level': 'medium',
+                          'reasons': ['phone'],
+                        },
+                      ],
+                    };
+            }
+            if (path == '/patients' && nth == 1) {
+              return const ApiFailure(
+                code: ApiErrorCode.conflict,
+                message: 'Possible duplicate patients exist.',
+                issues: [
+                  FieldIssue(
+                    field: 'duplicateReview',
+                    code: 'duplicate_review_required',
+                    message: 'Review the possible duplicates.',
+                  ),
+                ],
+              );
+            }
+            return null;
+          },
+        );
+        await open(t, _app(repo), '/clinic/patients/new');
+        await walkIn(t);
+        await t.ensureVisible(find.text('Register patient').last);
+        await t.tap(find.text('Register patient').last);
+        // the save button spins under the dialog: pump, don't settle
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 600));
+        expect(find.text('Possible duplicate patients'), findsOneWidget);
+        await t.enterText(
+          find.widgetWithText(TextField, 'Why is this a different person?'),
+          'Brother, shares the family phone',
+        );
+        await t.tap(find.text('Different person, continue'));
+        await t.pumpAndSettle();
+        final creates = sent.where((s) => s.$1 == '/patients').toList();
+        expect(creates, hasLength(2));
+        expect(
+          (creates.last.$2['duplicateReview']! as Map)['reason'],
+          'Brother, shares the family phone',
+        );
+      },
+    );
+
+    testWidgets(
+      'BUG-3: a retry after a lost answer resends the same request and key',
+      (t) async {
+        final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+        final repo = recording(
+          sent,
+          reply: (path, nth) => path == '/patients' && nth == 1
+              ? const ApiFailure(isNetwork: true)
+              : null,
+        );
+        await open(t, _app(repo), '/clinic/patients/new');
+        await walkIn(t);
+        await submit(t);
+        expect(find.textContaining('Cannot reach the server'), findsOneWidget);
+        await submit(t); // the receptionist clicks Register again
+        final creates = sent.where((s) => s.$1 == '/patients').toList();
+        expect(creates, hasLength(2));
+        expect(creates[1].$2, creates[0].$2);
+        final key = creates[0].$3!['Idempotency-Key'];
+        expect(key, isNotNull);
+        expect(creates[1].$3!['Idempotency-Key'], key);
+        // the retry does not run the duplicate check again
+        expect(
+          sent.where((s) => s.$1 == '/patients/duplicate-check'),
+          hasLength(1),
+        );
+      },
+    );
+
+    testWidgets('BUG-3: Register is disabled while saving', (t) async {
+      final sent = <(String, Map<String, Object?>, Map<String, String>?)>[];
+      await open(t, _app(recording(sent)), '/clinic/patients/new');
+      await walkIn(t);
+      await t.ensureVisible(find.text('Register patient').last);
+      await t.tap(find.text('Register patient').last);
+      await t.pump();
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      await t.pumpAndSettle();
+      expect(sent.where((s) => s.$1 == '/patients'), hasLength(1));
+    });
+  });
+
+  group('accessibility (QA BUG-11)', () {
+    testWidgets('form fields and buttons are named in the semantics tree', (
+      t,
+    ) async {
+      final handle = t.ensureSemantics();
+      await open(t, _app(_repo(_frontDesk)), '/clinic/patients/new');
+      for (final label in ['Full name', 'Phone', 'Branch']) {
+        expect(
+          find.bySemanticsLabel(RegExp('^$label')),
+          findsWidgets,
+          reason: label,
+        );
+      }
+      final button = find.bySemanticsLabel('Register patient');
+      expect(button, findsWidgets);
+      expect(
+        t
+            .getSemantics(button.last)
+            .getSemanticsData()
+            .hasFlag(SemanticsFlag.isButton),
+        isTrue,
+      );
+      handle.dispose();
+    });
+  });
+
+  group('patient record (QA fixes)', () {
+    testWidgets(
+      'BUG-5: the branch name comes with the record, never the raw id',
+      (t) async {
+        final repo = _repo(
+          _clinical,
+          role: 'doctor',
+          patient: {
+            ..._patient(),
+            'branchId': 'br_RZPO1RvxFVLM',
+            'branchName': 'Test Care Clinic - Thirunallar',
+          },
+        );
+        await open(t, _app(repo), '/clinic/patients/pt_1');
+        expect(find.text('Test Care Clinic - Thirunallar'), findsOneWidget);
+        expect(find.textContaining('br_RZPO1RvxFVLM'), findsNothing);
+      },
+    );
+
+    testWidgets('BUG-4: an estimated date of birth is shown as an age', (
+      t,
+    ) async {
+      final repo = _repo(
+        _clinical,
+        role: 'doctor',
+        patient: {
+          ..._patient(),
+          'dateOfBirth': '1981-12-07',
+          'dateOfBirthEstimated': true,
+        },
+      );
+      await open(t, _app(repo), '/clinic/patients/pt_1');
+      expect(find.textContaining('(estimated DOB)'), findsOneWidget);
+      expect(find.textContaining('1981-12-07'), findsNothing);
+    });
   });
 
   group('patient record', () {

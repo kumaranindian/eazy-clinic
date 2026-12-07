@@ -1,5 +1,7 @@
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
+import 'package:clinic_web/features/clinic_admin/form_kit.dart'
+    show weekdayNames;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -176,6 +178,124 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('This invitation is not valid.'), findsOneWidget);
       expect(routerOf(t), isNotNull);
+    });
+  });
+
+  group('clinic settings', () {
+    FakeRepo settingsRepo({
+      String currency = 'AED',
+      bool canEdit = true,
+      List<Map<String, Object?>> holidays = const [
+        {'date': '2027-01-26', 'name': 'Republic Day'},
+      ],
+    }) {
+      final r = _repo([
+        ..._ownerPerms.where((p) => canEdit || p != 'clinic.settings.manage'),
+        if (canEdit) 'clinic.settings.manage',
+      ]);
+      final base = r.handlers['getMap']!;
+      r.on('getMap', (a, n) {
+        if (a[0] == '/clinics/current/settings') {
+          return {
+            'timezone': 'Asia/Dubai',
+            'currency': currency,
+            'language': 'en',
+            'appointmentDurationMinutes': 15,
+            'consultationDurationMinutes': 15,
+            'doctorRegistrationRequired': true,
+            'weeklyHours': {
+              '1': {'open': true, 'from': '09:00', 'to': '17:00'},
+              '7': {'open': false},
+            },
+            'holidays': holidays,
+            'specialDays': <Object?>[],
+          };
+        }
+        return base(a, n);
+      });
+      r.on('sendMap', (a, n) => <String, Object?>{});
+      return r;
+    }
+
+    Future<void> openSettings(WidgetTester t, FakeRepo repo) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1400, 2400);
+      addTearDown(t.view.reset);
+      await open(t, _app(repo), '/clinic/settings');
+    }
+
+    Future<Map<String, Object?>> save(WidgetTester t, FakeRepo repo) async {
+      await t.ensureVisible(find.text('Save settings'));
+      await t.tap(find.text('Save settings'));
+      await t.pumpAndSettle();
+      final i = repo.calls.lastIndexOf('sendMap');
+      expect(i, isNot(-1), reason: 'settings were saved');
+      return repo.callArgs[i][2]! as Map<String, Object?>;
+    }
+
+    testWidgets('shows the country currency and never sends one', (t) async {
+      final repo = settingsRepo();
+      await openSettings(t, repo);
+      expect(find.textContaining('AED'), findsOneWidget);
+      expect(find.text("Set by the clinic's country."), findsOneWidget);
+      final body = await save(t, repo);
+      expect(body.containsKey('currency'), isFalse);
+    });
+
+    testWidgets('holidays show a readable date and an editable name', (
+      t,
+    ) async {
+      final repo = settingsRepo();
+      await openSettings(t, repo);
+      expect(find.text('Tue, 26 Jan 2027'), findsOneWidget);
+      expect(find.text('2027-01-26'), findsNothing);
+      await t.enterText(
+        find.widgetWithText(TextFormField, 'Holiday name'),
+        'Republic Day (India)',
+      );
+      final body = await save(t, repo);
+      expect(body['holidays'], [
+        {'date': '2027-01-26', 'name': 'Republic Day (India)'},
+      ]);
+    });
+
+    testWidgets('closed days line up with open days', (t) async {
+      await openSettings(t, settingsRepo());
+      final monday = t.getTopLeft(find.text(weekdayNames[0]));
+      final sunday = t.getTopLeft(find.text(weekdayNames[6]));
+      expect(find.text('Closed'), findsWidgets);
+      expect(sunday.dx, monday.dx);
+    });
+
+    testWidgets('BUG-9: long day names stay on one line', (t) async {
+      await openSettings(t, settingsRepo());
+      final oneLine = t.getSize(find.text(weekdayNames[0])).height;
+      for (final day in weekdayNames) {
+        expect(t.getSize(find.text(day)).height, oneLine, reason: day);
+      }
+    });
+
+    testWidgets('BUG-7: holidays read "date · name", sorted by date', (
+      t,
+    ) async {
+      final repo = settingsRepo(
+        canEdit: false,
+        holidays: [
+          {'date': '2027-08-15', 'name': 'Independence Day'},
+          {'date': '2027-01-26', 'name': 'Republic Day'},
+          {'date': '2027-03-01', 'name': ''},
+        ],
+      );
+      await openSettings(t, repo);
+      final republic = find.text('Tue, 26 Jan 2027 · Republic Day');
+      final unnamed = find.text('Mon, 1 Mar 2027');
+      final independence = find.text('Sun, 15 Aug 2027 · Independence Day');
+      for (final f in [republic, unnamed, independence]) {
+        expect(f, findsOneWidget);
+      }
+      expect(t.getTopLeft(republic).dy, lessThan(t.getTopLeft(unnamed).dy));
+      expect(t.getTopLeft(unnamed).dy, lessThan(t.getTopLeft(independence).dy));
+      expect(find.text('2027-01-26'), findsNothing);
     });
   });
 }

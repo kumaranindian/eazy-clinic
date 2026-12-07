@@ -182,6 +182,54 @@ void main() {
     });
   });
 
+  group('contact numbers (any country, default from the clinic)', () {
+    String? e164(String v, String cc, {bool mobile = false}) =>
+        PhoneNumbers.normalize(v, defaultCountry: cc, mobileOnly: mobile).e164;
+
+    test('Indian mobile, local and international', () {
+      expect(e164('9876543210', 'IN'), '+919876543210');
+      expect(e164('+91 98765-43210', 'IN'), '+919876543210');
+      expect(e164('098765 43210', 'IN'), '+919876543210');
+    });
+
+    test('Indian landline is accepted unless a mobile is required', () {
+      expect(e164('+914368222345', 'IN'), '+914368222345');
+      expect(e164('04368 222345', 'IN'), '+914368222345');
+      final c = PhoneNumbers.normalize(
+        '+914368222345',
+        defaultCountry: 'IN',
+        mobileOnly: true,
+      );
+      expect(c.failureCode, 'not_mobile');
+      expect(c.message, contains('mobile'));
+    });
+
+    test('UAE mobile works for an Indian clinic and a UAE clinic', () {
+      expect(e164('+971501234567', 'IN'), '+971501234567');
+      expect(e164('+971 50 123 4567', 'IN', mobile: true), '+971501234567');
+      expect(e164('050-123-4567', 'AE'), '+971501234567');
+      expect(e164('00971 50 123 4567', 'IN'), '+971501234567');
+    });
+
+    test('a local number is read in the clinic country', () {
+      // a UAE local number is not a valid Indian number
+      expect(e164('050 123 4567', 'IN'), isNull);
+      expect(e164('050 123 4567', 'AE'), '+971501234567');
+    });
+
+    test('invalid input is refused with a helpful message', () {
+      for (final v in ['', '12345', 'abc', '+91 98765', '98765 43210 9']) {
+        final c = PhoneNumbers.normalize(v, defaultCountry: 'IN');
+        expect(c.failureCode, 'invalid_phone', reason: v);
+        expect(c.message, contains('+971'), reason: v);
+      }
+      expect(
+        PhoneNumbers.normalize('98765', defaultCountry: 'ZZ').failureCode,
+        'unsupported_country',
+      );
+    });
+  });
+
   group('locale resolution', () {
     const supported = ['en', 'ar', 'hi'];
 

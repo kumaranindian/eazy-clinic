@@ -143,6 +143,39 @@ void main() {
         expect(repo.calls, isNot(contains('submitApplication')));
       },
     );
+
+    testWidgets(
+      'if no country is open for registration, the form says so and sends '
+      'nothing',
+      (t) async {
+        final repo = FakeRepo()
+          ..on('onboardableCountries', (a, n) => <Map<String, Object?>>[]);
+        await openApply(t, repo);
+        expect(
+          find.textContaining('not open in any country yet'),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Country'),
+          findsNothing,
+        );
+        expect(find.byTooltip('Retry'), findsOneWidget);
+        await t.ensureVisible(find.text('Submit application'));
+        await t.tap(find.text('Submit application'));
+        await t.pumpAndSettle();
+        expect(repo.calls, isNot(contains('submitApplication')));
+
+        // Retry fetches again and the selector appears once countries exist.
+        repo.on('onboardableCountries', (a, n) => [countryDto('IN')]);
+        await t.ensureVisible(find.byTooltip('Retry'));
+        await t.tap(find.byTooltip('Retry'));
+        await t.pumpAndSettle();
+        expect(
+          find.widgetWithText(DropdownButtonFormField<String>, 'Country'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('platform country administration', () {

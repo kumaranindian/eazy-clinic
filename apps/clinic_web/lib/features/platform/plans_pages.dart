@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../control_plane/data/control_plane_repository.dart';
 import '../control_plane/providers.dart';
 import '../shared/async_body.dart';
+import '../shared/idempotency.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 
@@ -201,6 +202,10 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
   };
   BillingInterval _interval = BillingInterval.monthly;
   bool _loaded = false;
+
+  /// Re-sent with every retry of this form, so a retry after a lost answer
+  /// returns the plan already created instead of a duplicate.
+  final String _createKey = newIdempotencyKey();
   bool _saving = false;
   String? _error;
 
@@ -240,15 +245,26 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
     return n == null || n < 0 ? 'Enter a whole number (0 or more).' : null;
   }
 
+  /// `24,990`, `24990` and `24,990.00` all mean the same amount.
+  static double? _amount(String? v) =>
+      double.tryParse((v ?? '').trim().replaceAll(',', ''));
+
   String? _priceError(String? v) {
-    final n = double.tryParse((v ?? '').trim());
+    final n = _amount(v);
     return n == null || n < 0
         ? 'Enter an amount in rupees, e.g. 999.00.'
         : null;
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.currentState!.validate()) return;
+    if (_saving) return;
+    if (!_form.currentState!.validate()) {
+      // The field messages may be scrolled out of view: say so by the button.
+      setState(
+        () => _error = 'Some fields need attention. Check the form above.',
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -257,7 +273,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
       'name': _name.text.trim(),
       'description': _description.text.trim(),
       'billingInterval': _interval.wireName,
-      'priceMinor': (double.parse(_price.text.trim()) * 100).round(),
+      'priceMinor': (_amount(_price.text)! * 100).round(),
       'currency': 'INR',
       'trialDays': int.parse(_trial.text.trim()),
       'limits': {
@@ -272,7 +288,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
     try {
       final saved = _editing
           ? await repo.updatePlan(widget.planId!, body)
-          : await repo.createPlan(body);
+          : await repo.createPlan(body, idempotencyKey: _createKey);
       if (!mounted) return;
       ref.invalidate(planDetailProvider(saved['planId']! as String));
       context.go('/platform/plans/${saved['planId']}');
@@ -281,6 +297,15 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
         setState(() {
           _saving = false;
           _error = failureText(e);
+        });
+      }
+    } on Object {
+      // Never leave the button spinning with no message (BUG-10).
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error =
+              'The plan could not be saved. Check the plan list before trying again.';
         });
       }
     }
@@ -314,10 +339,6 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_error != null) ...[
-                EcInlineMessage(message: _error!),
-                const SizedBox(height: EcSpacing.lg),
-              ],
               EcTextField(
                 label: 'Plan name',
                 controller: _name,
@@ -416,6 +437,14 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                 ],
               ),
               const SizedBox(height: EcSpacing.xl),
+              // Next to the button, where the user is looking after a click.
+              if (_error != null) ...[
+                EcInlineMessage(
+                  key: const Key('plan-form-error'),
+                  message: _error!,
+                ),
+                const SizedBox(height: EcSpacing.md),
+              ],
               Row(
                 children: [
                   SizedBox(

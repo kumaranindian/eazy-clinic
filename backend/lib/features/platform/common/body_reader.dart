@@ -77,36 +77,31 @@ class BodyReader {
     return v.toLowerCase();
   }
 
-  /// Reads a phone number. With a [country] (ISO 3166-1 alpha-2, from
-  /// trusted configuration, never from the number itself) the number is
-  /// validated for that country and returned in E.164 form. Without one the
-  /// legacy Indian-mobile rule applies (tenants not yet assigned a country).
+  /// Reads a phone number and returns it in E.164 form (`+971501234567`).
+  /// Any valid number of any country is accepted, mobile or landline; a
+  /// number written without a `+` country code is read as a number of
+  /// [country] (the tenant's country, from trusted configuration; India for
+  /// tenants created before country configuration). [mobileOnly] is for
+  /// fields used to send SMS or WhatsApp.
   String? phone(
     String f, {
     bool required = true,
     String prefix = '',
     String? country,
+    bool mobileOnly = false,
   }) {
     final v = str(f, min: 1, max: 25, required: required, prefix: prefix);
     if (v == null) return null;
-    if (country != null) {
-      final check = PhoneNumbers.validate(v, country);
-      if (!check.isValid) {
-        addIssue(
-          '$prefix$f',
-          check.failureCode!,
-          'Enter a valid phone number for the selected country.',
-        );
-        return null;
-      }
-      return check.e164;
-    }
-    final failure = Validators.indianMobile(v);
-    if (failure != null) {
-      addIssue('$prefix$f', failure.code, failure.message);
+    final check = PhoneNumbers.normalize(
+      v,
+      defaultCountry: country ?? 'IN',
+      mobileOnly: mobileOnly,
+    );
+    if (!check.isValid) {
+      addIssue('$prefix$f', check.failureCode!, check.message);
       return null;
     }
-    return v.replaceAll(RegExp(r'[\s\-]'), '');
+    return check.e164;
   }
 
   int? integer(

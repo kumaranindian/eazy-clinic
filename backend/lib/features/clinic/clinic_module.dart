@@ -9,6 +9,7 @@ import 'package:shelf_router/shelf_router.dart';
 
 import '../../core/data/document_store.dart';
 import '../../core/errors/api_exception.dart';
+import '../../core/logging/app_logger.dart';
 import '../../core/responses/responses.dart';
 import '../../core/security/rate_limiter.dart';
 import '../../core/validation/request_validator.dart';
@@ -65,6 +66,7 @@ class ClinicModule {
     Map<String, PaymentProvider>? paymentProviders,
     CredentialResolver? paymentCredentials,
     DateTime Function()? clock,
+    AppLogger? logger,
     String? deploymentRegion,
     RateLimiter? writeLimiter,
     RateLimiter? inviteLimiter,
@@ -77,6 +79,7 @@ class ClinicModule {
          seats: SeatService(store, clock: clock),
          entitlements: EntitlementService(store, clock: clock),
          clock: clock,
+         logger: logger,
        ),
        writes =
            writeLimiter ??
@@ -437,14 +440,19 @@ class ClinicModule {
     );
     r.post(
       '$_v1/branches',
-      secured(
-        (Request req, TenantContext t) async => ok(
+      secured((Request req, TenantContext t) async {
+        final out = await branches.create(
+          t,
+          await body(req),
+          requestId: rid(req),
+          idempotencyKey: req.headers['idempotency-key'],
+        );
+        return ok(
           req,
-          await branches.create(t, await body(req), requestId: rid(req)),
-          status: 201,
-        ),
-        write: true,
-      ),
+          out,
+          status: out['idempotentReplay'] == true ? 200 : 201,
+        );
+      }, write: true),
     );
     r.get(
       '$_v1/branches/<id>',

@@ -737,22 +737,35 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
     }
   }
 
+  /// "Create …" link shown under an empty choice, when the user may create.
+  Widget? _createLink(String permission, String label, String route) =>
+      can(ref, permission)
+      ? Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.go(route),
+            icon: const Icon(Icons.add, size: EcIconSizes.sm),
+            label: Text(label),
+          ),
+        )
+      : null;
+
   @override
   Widget build(BuildContext context) {
+    // Loading and empty choices are shown, never a dropdown that silently
+    // ignores clicks (an empty Material dropdown is disabled).
+    final branchValue = ref.watch(branchChoicesProvider);
     final branches =
-        ref
-            .watch(branchChoicesProvider)
-            .asData
-            ?.value
+        branchValue.asData?.value
             .where((b) => b['status'] == 'active')
             .toList() ??
         const <Json>[];
-    final doctors =
-        ref.watch(doctorChoicesProvider(_branch)).asData?.value ??
-        const <Json>[];
-    final types =
-        ref.watch(appointmentTypeChoicesProvider).asData?.value ??
-        const <Json>[];
+    final doctorValue = _branch == null
+        ? null
+        : ref.watch(doctorChoicesProvider(_branch));
+    final doctors = doctorValue?.asData?.value ?? const <Json>[];
+    final typeValue = ref.watch(appointmentTypeChoicesProvider);
+    final types = typeValue.asData?.value ?? const <Json>[];
     final ready =
         _patient != null && _branch != null && _doctor != null && _type != null;
     final dateOk = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(_date.text.trim());
@@ -797,26 +810,57 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
               SizedBox(
                 width: 260,
                 child: EcDropdown<String>(
+                  key: const Key('book-branch'),
                   label: 'Branch',
                   items: [for (final b in branches) '${b['branchId']}'],
                   value: _branch,
+                  isLoading: branchValue.isLoading && !branchValue.hasValue,
+                  loadingText: 'Loading branches…',
+                  emptyText: branchValue.hasError
+                      ? 'Branches could not be loaded.'
+                      : 'No active branches yet.',
+                  emptyAction: _createLink(
+                    ClinicPermission.branchesCreate,
+                    'Add branch',
+                    '/clinic/branches/new',
+                  ),
                   itemLabel: (id) =>
                       '${branches.firstWhere((b) => b['branchId'] == id)['name']}',
                   onChanged: (v) => setState(() {
+                    if (v == _branch) return;
+                    // the doctor and time belong to the old branch
                     _branch = v;
                     _doctor = null;
                     _slot = null;
+                    _key = newIdempotencyKey();
                   }),
                 ),
               ),
               SizedBox(
                 width: 280,
                 child: EcDropdown<String>(
+                  key: const Key('book-doctor'),
                   label: 'Doctor',
                   items: [for (final d in doctors) '${d['doctorId']}'],
                   value: doctors.any((d) => d['doctorId'] == _doctor)
                       ? _doctor
                       : null,
+                  disabledText: _branch == null
+                      ? 'Choose a branch first.'
+                      : null,
+                  isLoading:
+                      doctorValue != null &&
+                      doctorValue.isLoading &&
+                      !doctorValue.hasValue,
+                  loadingText: 'Loading doctors…',
+                  emptyText: doctorValue?.hasError ?? false
+                      ? 'Doctors could not be loaded.'
+                      : 'No doctors at this branch yet.',
+                  emptyAction: _createLink(
+                    ClinicPermission.doctorsCreate,
+                    'Add doctor',
+                    '/clinic/doctors/new',
+                  ),
                   itemLabel: (id) =>
                       '${doctors.firstWhere((d) => d['doctorId'] == id)['fullName']}',
                   onChanged: (v) => setState(() {
@@ -828,9 +872,20 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
               SizedBox(
                 width: 260,
                 child: EcDropdown<String>(
+                  key: const Key('book-type'),
                   label: 'Appointment type',
                   items: [for (final t in types) '${t['typeId']}'],
                   value: types.any((t) => t['typeId'] == _type) ? _type : null,
+                  isLoading: typeValue.isLoading && !typeValue.hasValue,
+                  loadingText: 'Loading appointment types…',
+                  emptyText: typeValue.hasError
+                      ? 'Appointment types could not be loaded.'
+                      : 'No appointment types yet.',
+                  emptyAction: _createLink(
+                    ClinicPermission.appointmentTypesManage,
+                    'Create appointment type',
+                    '/clinic/appointment-types',
+                  ),
                   itemLabel: (id) =>
                       '${types.firstWhere((t) => t['typeId'] == id)['name']} (${types.firstWhere((t) => t['typeId'] == id)['durationMinutes']} min)',
                   onChanged: (v) => setState(() {

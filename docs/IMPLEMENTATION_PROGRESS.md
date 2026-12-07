@@ -308,3 +308,19 @@ Verified by in-memory/API tests; emulator not run. **No real provider, no live m
 | Clinic-configurable role permissions | Implemented, tested; built-in roles only (TD-133) | `backend/lib/features/clinic/roles/`, Roles tab editor |
 
 Production readiness is unchanged: **not ready** (`docs/phase-11/`).
+
+## QA fixes, 7 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Bug | Status | Evidence |
+|---|---|---|
+| BUG-1 Phone numbers of any country (E.164, landlines, UAE, SMS/WhatsApp destination) | Fixed, tested | `packages/country_config` phone tests, `backend/test/features/patients/patient_registration_qa_test.dart`, SMS tests in `notification_test.dart`, `apps/clinic_web/test/patients_test.dart` |
+| BUG-2 Duplicate check: a phone match is always reviewed; phone + address and name + exact DOB are high | Fixed, tested | duplicate detection group in `patient_management_test.dart`; `docs/phase-4/DUPLICATE_DETECTION.md` |
+| BUG-3 Lost-answer retries: idempotent patient, branch, plan and subscription creation | Fixed, tested | `patient_registration_qa_test.dart`, `patients_test.dart` |
+| BUG-4 Walk-in registration (age instead of DOB, optional address) | Fixed, tested | as above |
+| BUG-5 Patient record shows the branch name | Fixed, tested | as above |
+| BUG-6 Currency always shown; follows the country (settings and billing) | Fixed, tested | `clinic_config_test.dart` (currency group), `gateway_test.dart`, `clinic_admin_test.dart` |
+| BUG-7 Holiday names; "Tue, 26 Jan 2027 · Republic Day", sorted | Fixed, tested; no yearly repeat (TD-137) | `clinic_admin_test.dart` |
+| BUG-8 Scrollable sidebar (clinic and platform portals share `EcNavScaffold`) | Fixed, tested | `packages/design_system/test/widgets_test.dart` |
+| BUG-9 Weekly hours: closed days aligned, day names on one line | Fixed, tested | `clinic_admin_test.dart` |
+| BUG-10 Plan form: errors shown by the button, unexpected errors caught, "24,990" accepted, idempotent | Fixed, tested | `control_plane_test.dart` |
+| BUG-11 Accessibility tree on web (semantics always on; loading buttons keep their name) | Fixed, tested | `patients_test.dart` (accessibility) |

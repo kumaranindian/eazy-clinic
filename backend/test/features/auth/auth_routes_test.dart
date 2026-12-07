@@ -240,7 +240,7 @@ void main() {
       expect(r.statusCode, 200);
       final u = h.store.users['user-1']!;
       expect(u.displayName, 'New Name');
-      expect(u.phoneNumber, '9876543210');
+      expect(u.phoneNumber, '+919876543210'); // stored in E.164
       expect(h.store.audit.any((e) => e['event'] == 'profile_updated'), isTrue);
     });
 

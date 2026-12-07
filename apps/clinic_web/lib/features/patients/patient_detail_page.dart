@@ -114,7 +114,7 @@ class _Header extends ConsumerWidget {
     return PageHeader(
       title: '${patient['fullName']}',
       subtitle:
-          '${patient['mrn']} · ${patient['dateOfBirth']} · ${Fmt.humanize(patient['gender'])}',
+          '${patient['mrn']} · ${birthLabel(patient)} · ${Fmt.humanize(patient['gender'])}',
       actions: [
         statusChip(status),
         if (can(ref, ClinicPermission.billingView))
@@ -249,7 +249,12 @@ class _Overview extends ConsumerWidget {
             ('Preferred name', patient['preferredName']),
             ('Blood group', patient['bloodGroup']),
             ('Occupation', patient['occupation']),
-            ('Branch', names['${patient['branchId']}'] ?? patient['branchId']),
+            (
+              'Branch',
+              patient['branchName'] ??
+                  names['${patient['branchId']}'] ??
+                  'Unknown branch',
+            ),
             ('Clinic ID', patient['patientId']),
             (
               'Mobile app',

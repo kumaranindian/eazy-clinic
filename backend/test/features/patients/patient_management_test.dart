@@ -644,32 +644,111 @@ void main() {
       },
     );
 
+    // BUG-2: the same rules for the check endpoint and for registration.
+    Future<Map<String, Object?>> check(Map<String, Object?> body) => h.okData(
+      h.call('POST', '/patients/duplicate-check', uid: 'recep', body: body),
+    );
+
+    test('phone only: a different name with the same phone is a medium match '
+        'that must be reviewed (never merged)', () async {
+      final c = await check({
+        'fullName': 'Kavitha Rajesh',
+        'dateOfBirth': '1960-01-01',
+        'phone': '+91 98765 00001',
+      });
+      final m = (c['matches']! as List).single as Map;
+      expect(m['level'], 'medium');
+      expect(m['reasons'], ['phone']);
+      expect(c['requiresReview'], true);
+      final blocked = await h.call(
+        'POST',
+        '/patients',
+        uid: 'recep',
+        body: patientBody(br, name: 'Kavitha Rajesh', dob: '1960-01-01'),
+      );
+      expect(blocked.statusCode, 409);
+      expect(
+        await blocked.readAsString(),
+        contains('duplicate_review_required'),
+      );
+      expect(await h.status('GET', '/patients/$id', uid: 'recep'), 200);
+    });
+
+    test('phone and the same address is a high match', () async {
+      final c = await check({
+        'fullName': 'Kavitha Rajesh',
+        'phone': '9876500001',
+        'address': {'line1': '5, Lake Road', 'city': 'pune'},
+      });
+      final m = (c['matches']! as List).single as Map;
+      expect(m['level'], 'high');
+      expect(m['reasons'], ['phone_and_address']);
+    });
+
+    test('name and exact birth date is a high match', () async {
+      final c = await check({
+        'fullName': 'Asha Patil',
+        'dateOfBirth': '1990-05-14',
+        'phone': '9876500077',
+      });
+      final m = (c['matches']! as List).single as Map;
+      expect(m['level'], 'high');
+      expect(m['reasons'], ['name_and_birth_date']);
+    });
+
+    test('no match: different name, birth date, phone and email', () async {
+      final c = await check({
+        'fullName': 'Mohammed Farook',
+        'dateOfBirth': '1985-02-02',
+        'phone': '+971501234567',
+        'email': 'farook@example.com',
+      });
+      expect(c['matches'], isEmpty);
+      expect(c['requiresReview'], false);
+    });
+
+    test('an estimated birth date never counts as a date match', () async {
+      final c = await check({
+        'fullName': 'Asha Patil',
+        'ageYears': 36,
+        'phone': '9876500077',
+      });
+      expect(c['matches'], isEmpty);
+    });
+
     test(
-      'a shared phone alone is a low match and never blocks or merges',
+      'the reason for "different person, continue" is saved to the audit log',
       () async {
-        final check = await h.okData(
+        final ok = await h.okData(
           h.call(
-            'POST',
-            '/patients/duplicate-check',
-            uid: 'recep',
-            body: {
-              'fullName': 'Totally Different',
-              'dateOfBirth': '1960-01-01',
-              'phone': '9876500001',
-            },
-          ),
-        );
-        final matches = check['matches']! as List;
-        expect((matches.single as Map)['level'], 'low');
-        expect(check['requiresReview'], false);
-        expect(
-          await h.status(
             'POST',
             '/patients',
             uid: 'recep',
-            body: patientBody(br, name: 'Totally Different', dob: '1960-01-01'),
+            body: patientBody(
+              br,
+              name: 'Kavitha Rajesh',
+              dob: '1960-01-01',
+              extra: {
+                'duplicateReview': {
+                  'decision': 'confirmed_distinct',
+                  'reason': 'Wife of the existing patient, shares his phone',
+                  'reviewedPatientIds': [id],
+                },
+              },
+            ),
           ),
-          201,
+          status: 201,
+        );
+        final audit = h
+            .docsOf('patient_audit_logs')
+            .firstWhere(
+              (d) =>
+                  d['patientId'] == ok['patientId'] &&
+                  d['action'] == 'patient.duplicate_reviewed',
+            );
+        expect(
+          audit['reason'],
+          'Wife of the existing patient, shares his phone',
         );
       },
     );

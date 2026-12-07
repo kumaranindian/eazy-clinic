@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -9,14 +10,18 @@ import '../control_plane/data/control_plane_repository.dart';
 import '../patients/dialogs.dart';
 import '../scheduling/scheduling_providers.dart';
 import '../shared/async_body.dart';
+import '../shared/paged_list.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 import 'finance_kit.dart';
 
+/// After a finance change. List screens (`ListScreen`) read
+/// [pagedListProvider]; without it a saved service was never refetched.
 void _refresh(WidgetRef ref) {
   ref
     ..invalidate(mapProvider)
-    ..invalidate(listProvider);
+    ..invalidate(listProvider)
+    ..invalidate(pagedListProvider);
 }
 
 // ---------------------------------------------------------------- dashboard
@@ -304,107 +309,274 @@ Future<void> _serviceDialog(
   }
 }
 
+/// Opens the service editor at once. Tax rules load inside the dialog, so
+/// nothing is awaited before it shows: no stale `context` can cancel it, and
+/// text typed straight away lands in the dialog, not the page behind it.
 Future<void> _editService(
   BuildContext context,
   WidgetRef ref, {
   Map<String, Object?>? existing,
 }) async {
-  final repo = ref.read(controlPlaneRepositoryProvider);
-  final rules = (await repo.getList(
-    '/billing/tax-rules',
-  )).where((r) => r['status'] == 'active').toList();
-  if (!context.mounted) return;
-  String? ruleName(Object? id) {
-    for (final r in rules) {
-      if (r['taxRuleId'] == id) return '${r['name']}';
-    }
-    return null;
+  final messenger = ScaffoldMessenger.of(context);
+  final saved = await showDialog<bool>(
+    context: context,
+    useRootNavigator: true,
+    barrierDismissible: false,
+    builder: (_) => ServiceDialog(existing: existing),
+  );
+  if (saved == true) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(existing == null ? 'Service added.' : 'Service updated.'),
+      ),
+    );
+  }
+}
+
+const _categories = [
+  'consultation',
+  'follow_up_consultation',
+  'registration',
+  'procedure',
+  'diagnostic',
+  'laboratory',
+  'custom',
+];
+
+/// Active tax rules for the service editor.
+final _activeTaxRulesProvider = FutureProvider.autoDispose<List<Json>>(
+  (ref) async =>
+      (await ref
+              .watch(controlPlaneRepositoryProvider)
+              .getList('/billing/tax-rules'))
+          .where((r) => r['status'] == 'active')
+          .toList(),
+);
+
+/// Sentinel for the explicit "No tax (exempt)" choice.
+const _noTax = '';
+
+/// New or edit service. Saves itself (Save is disabled while saving) and
+/// refreshes the services list before closing with `true`.
+class ServiceDialog extends ConsumerStatefulWidget {
+  const ServiceDialog({this.existing, super.key});
+
+  final Map<String, Object?>? existing;
+
+  @override
+  ConsumerState<ServiceDialog> createState() => _ServiceDialogState();
+}
+
+class _ServiceDialogState extends ConsumerState<ServiceDialog> {
+  final _form = GlobalKey<FormState>();
+  // Created once: loading the tax rules never recreates them.
+  late final TextEditingController _name;
+  late final TextEditingController _amount;
+  late final TextEditingController _description;
+  String? _category;
+  String _taxRule = _noTax;
+  String? _status;
+  bool _saving = false;
+  String? _error;
+
+  Map<String, Object?>? get _existing => widget.existing;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = _existing;
+    _name = TextEditingController(text: e == null ? '' : '${e['name'] ?? ''}');
+    _amount = TextEditingController(
+      text: e == null ? '' : minorToInput(e['amountMinor']),
+    );
+    _description = TextEditingController(
+      text: e == null ? '' : '${e['description'] ?? ''}',
+    );
+    _category = e?['category'] as String?;
+    _taxRule = (e?['taxRuleId'] as String?) ?? _noTax;
+    _status = e?['status'] as String?;
   }
 
-  final v = await showRecordDialog(
-    context,
-    title: existing == null ? 'New service' : 'Edit service',
-    note:
-        'Tax rates are your clinic\'s configuration. Have your accountant confirm them.',
-    initial: {
-      if (existing != null) ...{
-        'name': existing['name'],
-        'category': existing['category'],
-        'amount': minorToInput(existing['amountMinor']),
-        'description': existing['description'],
-        'taxRule': ruleName(existing['taxRuleId']),
-        'status': existing['status'],
-      },
-    },
-    fields: [
-      const FieldSpec('name', 'Name', required: true, maxLength: 120),
-      const FieldSpec(
-        'category',
-        'Category',
-        kind: FieldKind.choice,
-        options: [
-          'consultation',
-          'follow_up_consultation',
-          'registration',
-          'procedure',
-          'diagnostic',
-          'laboratory',
-          'custom',
-        ],
-        required: true,
-      ),
-      const FieldSpec(
-        'amount',
-        'Default price',
-        kind: FieldKind.money,
-        required: true,
-        maxLength: 12,
-      ),
-      FieldSpec(
-        'taxRule',
-        'Tax rule',
-        kind: FieldKind.choice,
-        options: [for (final r in rules) '${r['name']}'],
-      ),
-      const FieldSpec(
-        'description',
-        'Description',
-        kind: FieldKind.multiline,
-        maxLength: 500,
-      ),
-      if (existing != null)
-        const FieldSpec(
-          'status',
-          'Status',
-          kind: FieldKind.choice,
-          options: ['active', 'inactive'],
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    final amount = parseMinor(_amount.text)!;
+    final e = _existing;
+    final body = <String, Object?>{
+      'name': _name.text.trim(),
+      'category': _category,
+      'amountMinor': amount,
+      if (_description.text.trim().isNotEmpty)
+        'description': _description.text.trim(),
+      if (_taxRule != _noTax) 'taxRuleId': _taxRule,
+      if (e != null && _status != null) 'status': _status,
+    };
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(controlPlaneRepositoryProvider)
+          .sendMap(
+            e == null ? 'POST' : 'PATCH',
+            e == null
+                ? '/billing/services'
+                : '/billing/services/${e['serviceId']}',
+            body,
+          );
+      // Refetches the list from the first page with the same search and
+      // status filters (server order A–Z), so "Load more" starts afresh.
+      _refresh(ref);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiFailure catch (err) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = failureText(err);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rules = ref.watch(_activeTaxRulesProvider);
+    final ruleItems = [
+      _noTax,
+      for (final r in rules.asData?.value ?? const <Json>[])
+        '${r['taxRuleId']}',
+      // keep a rule that is no longer active visible on an existing service
+      if (_taxRule != _noTax &&
+          !(rules.asData?.value ?? const <Json>[]).any(
+            (r) => r['taxRuleId'] == _taxRule,
+          ))
+        _taxRule,
+    ];
+    String ruleLabel(String id) {
+      if (id == _noTax) return 'No tax (exempt)';
+      for (final r in rules.asData?.value ?? const <Json>[]) {
+        if (r['taxRuleId'] == id) return '${r['name']}';
+      }
+      return 'Current rule';
+    }
+
+    return AlertDialog(
+      title: Text(_existing == null ? 'New service' : 'Edit service'),
+      content: SizedBox(
+        width: 460,
+        child: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Tax rates are your clinic's configuration. Have your accountant confirm them.",
+                  style: EcTypography.helper,
+                ),
+                const SizedBox(height: EcSpacing.md),
+                if (_error != null) ...[
+                  EcInlineMessage(message: _error!),
+                  const SizedBox(height: EcSpacing.md),
+                ],
+                EcTextField(
+                  label: 'Name',
+                  controller: _name,
+                  autofocus: true,
+                  maxLength: 120,
+                  enabled: !_saving,
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? 'Name is required.' : null,
+                ),
+                const SizedBox(height: EcSpacing.sm),
+                EcDropdown<String>(
+                  label: 'Category',
+                  items: _categories,
+                  value: _category,
+                  itemLabel: Fmt.humanize,
+                  validator: (v) => v == null ? 'Category is required.' : null,
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => _category = v),
+                ),
+                const SizedBox(height: EcSpacing.md),
+                EcTextField(
+                  label: 'Default price',
+                  controller: _amount,
+                  maxLength: 12,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (v) => parseMinor(v) == null
+                      ? 'Enter an amount, e.g. 500 or 1250.50.'
+                      : null,
+                ),
+                const SizedBox(height: EcSpacing.sm),
+                EcDropdown<String>(
+                  label: 'Tax rule',
+                  items: ruleItems,
+                  value: _taxRule,
+                  itemLabel: ruleLabel,
+                  isLoading: rules.isLoading && !rules.hasValue,
+                  loadingText: 'Loading tax rules…',
+                  helperText: rules.hasError
+                      ? 'Tax rules could not be loaded; the service can be saved without tax.'
+                      : null,
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => _taxRule = v ?? _noTax),
+                ),
+                const SizedBox(height: EcSpacing.md),
+                EcTextField(
+                  label: 'Description',
+                  controller: _description,
+                  maxLines: 3,
+                  maxLength: 500,
+                  enabled: !_saving,
+                ),
+                if (_existing != null) ...[
+                  const SizedBox(height: EcSpacing.sm),
+                  EcDropdown<String>(
+                    label: 'Status',
+                    items: const ['active', 'inactive'],
+                    value: _status,
+                    itemLabel: Fmt.humanize,
+                    onChanged: _saving
+                        ? null
+                        : (v) => setState(() => _status = v),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
-    ],
-  );
-  if (v == null || !context.mounted) return;
-  final amount = parseMinor('${v['amount']}');
-  if (amount == null) return;
-  final rule = rules.where((r) => r['name'] == v['taxRule']);
-  final body = <String, Object?>{
-    'name': v['name'],
-    'category': v['category'],
-    'amountMinor': amount,
-    'description': ?v['description'],
-    if (rule.isNotEmpty) 'taxRuleId': rule.first['taxRuleId'],
-    if (existing != null && v['status'] != null) 'status': v['status'],
-  };
-  await runAction(
-    context,
-    action: () async => repo.sendMap(
-      existing == null ? 'POST' : 'PATCH',
-      existing == null
-          ? '/billing/services'
-          : '/billing/services/${existing['serviceId']}',
-      body,
-    ),
-    success: existing == null ? 'Service added.' : 'Service updated.',
-    after: () => _refresh(ref),
-  );
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        SizedBox(
+          width: 140,
+          child: EcPrimaryButton(
+            label: 'Save',
+            isLoading: _saving,
+            onPressed: _save,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class TaxRulesPage extends ConsumerWidget {

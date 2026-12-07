@@ -75,6 +75,10 @@ Failure:
 
 `Idempotency-Key` header (client UUID) is **required** for payment creation/verification, refunds, and appointment booking. The backend stores key → request hash → response; replays return the original response; same key + different body → 409 `idempotency_conflict`.
 
+It is **accepted (optional)** on record creation where a lost answer would otherwise create a duplicate: `POST /patients`, `POST /branches`, `POST /platform/subscription-plans` and `POST /platform/subscriptions` (`backend/lib/core/data/idempotency.dart`). The key (8-64 of `A-Za-z0-9_-`) is scoped to the caller and the operation and bound to the body. It is recorded in the same commit as the new record, so a retry (even one racing the original) returns the original record with `200` and `idempotentReplay: true`; for patients no second MRN is used. A failed request records nothing. Clinic Web sends one key per form submission.
+
+**Phone numbers** (all contact fields): any valid number of any country, mobile or landline, stored in E.164 (`+971501234567`). A number without `+` is read in the tenant's country (India for tenants without one). Validation uses `PhoneNumbers.normalize` (country_config, libphonenumber metadata) on the backend and the same rule in Clinic Web (`phoneFieldError`, app_core). SMS/WhatsApp delivery converts the stored number to E.164 and requires a mobile (the alternate number is used when the main one is a landline).
+
 ## 8. Authentication and authorization (Phase 1+)
 
 `Authorization: Bearer <Firebase ID token>` → verify → resolve tenant context → authorize per route (policy name in route registration) → audit. See SECURITY_ARCHITECTURE.

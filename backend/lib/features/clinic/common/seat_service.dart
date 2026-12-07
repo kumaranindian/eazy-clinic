@@ -91,7 +91,8 @@ class SeatService {
   /// Claims a seat (when the plan has a limit) and commits [build]'s writes
   /// together with it inside one transaction, retrying when another request
   /// takes the same slot. [build] runs inside the transaction and may read
-  /// through `tx` to validate the entity's current state.
+  /// through `tx` to validate the entity's current state; when it returns no
+  /// writes nothing is committed and no seat is taken.
   Future<T> withSeat<T>({
     required String tenantId,
     required SeatKind kind,
@@ -108,7 +109,8 @@ class SeatService {
       try {
         return await _store.transaction((tx) async {
           final (result, ops) = await build(tx, claimed?.slot);
-          tx.write([...ops, ?claimed?.op]);
+          // A build that writes nothing (an idempotent replay) takes no seat.
+          if (ops.isNotEmpty) tx.write([...ops, ?claimed?.op]);
           return result;
         });
       } on AlreadyExistsException {

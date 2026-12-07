@@ -117,13 +117,22 @@ class _SideNav extends StatelessWidget {
                 ),
               ),
             ),
-            for (var i = 0; i < destinations.length; i++)
-              _SideNavItem(
-                destination: destinations[i],
-                selected: i == selectedIndex,
-                collapsed: collapsed,
-                onTap: () => onSelected(i),
+            // The logo stays put; the destinations scroll when they do not fit
+            // (many roles see 15+ sections, and laptop screens are short).
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    _SideNavItem(
+                      destination: destinations[i],
+                      selected: i == selectedIndex,
+                      collapsed: collapsed,
+                      onTap: () => onSelected(i),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),

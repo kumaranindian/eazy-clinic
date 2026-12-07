@@ -25,6 +25,7 @@ export 'src/regional/l10n_context.dart';
 export 'src/regional/language_selector.dart';
 export 'src/regional/locale_providers.dart';
 export 'src/regional/localized_app_scope.dart';
+export 'src/regional/phone_validation.dart';
 export 'src/regional/regional_config.dart';
 export 'src/regional/regional_display.dart';
 export 'src/regional/status_labels.dart';

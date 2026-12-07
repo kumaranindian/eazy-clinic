@@ -48,6 +48,9 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
   final _form = GlobalKey<FormState>();
   final _f = FormFields(['appt', 'consult']);
   String? _zone;
+
+  /// Set by the backend from the clinic's legal country; shown, never sent.
+  String? _currency;
   String _language = 'en';
   bool _regRequired = true;
   Map<String, Object?> _weekly = {};
@@ -59,14 +62,27 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
   String? _error;
   String? _ok;
 
+  /// One name field per holiday, keyed by its ISO date.
+  final Map<String, TextEditingController> _holidayNames = {};
+
+  TextEditingController _nameFor(Map<String, Object?> h) =>
+      _holidayNames.putIfAbsent(
+        '${h['date']}',
+        () => TextEditingController(text: '${h['name'] ?? ''}'),
+      );
+
   @override
   void dispose() {
     _f.dispose();
+    for (final c in _holidayNames.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   void _fill(Json s) {
     _zone = s['timezone'] as String?;
+    _currency = s['currency'] as String?;
     _language = (s['language'] as String?) ?? 'en';
     _regRequired = s['doctorRegistrationRequired'] != false;
     _f
@@ -79,7 +95,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
           in ((s['holidays'] as List?) ?? const [])
               .cast<Map<String, Object?>>())
         {...h},
-    ];
+    ]..sort((a, b) => '${a['date']}'.compareTo('${b['date']}'));
     _special = [
       for (final h
           in ((s['specialDays'] as List?) ?? const [])
@@ -101,19 +117,28 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
       _ok = null;
     });
     try {
-      await ref
-          .read(controlPlaneRepositoryProvider)
-          .sendMap('PATCH', '/clinics/current/settings', {
-            'timezone': _zone,
-            'currency': 'INR',
-            'language': _language,
-            'appointmentDurationMinutes': int.parse(_f.text('appt')),
-            'consultationDurationMinutes': int.parse(_f.text('consult')),
-            'doctorRegistrationRequired': _regRequired,
-            'weeklyHours': _weekly,
-            'holidays': _holidays,
-            'specialDays': _special,
-          });
+      await ref.read(controlPlaneRepositoryProvider).sendMap(
+        'PATCH',
+        '/clinics/current/settings',
+        {
+          'timezone': _zone,
+          // No currency: it follows the clinic's country on the backend.
+          'language': _language,
+          'appointmentDurationMinutes': int.parse(_f.text('appt')),
+          'consultationDurationMinutes': int.parse(_f.text('consult')),
+          'doctorRegistrationRequired': _regRequired,
+          'weeklyHours': _weekly,
+          'holidays': [
+            for (final h in _holidays)
+              {
+                'date': h['date'],
+                if (_nameFor(h).text.trim().isNotEmpty)
+                  'name': _nameFor(h).text.trim(),
+              },
+          ],
+          'specialDays': _special,
+        },
+      );
       ref.invalidate(clinicSettingsProvider);
       if (mounted) {
         setState(() {
@@ -153,10 +178,11 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
           },
         ];
       } else {
+        if (_holidays.any((h) => h['date'] == date)) return;
         _holidays = [
           ..._holidays,
           {'date': date, 'name': ''},
-        ];
+        ]..sort((a, b) => '${a['date']}'.compareTo('${b['date']}'));
       }
     });
   }
@@ -230,11 +256,18 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                     ),
                     SizedBox(
                       width: 300,
-                      child: EcTextField(
-                        label: 'Currency',
-                        enabled: false,
-                        hint:
-                            '${RegionalDisplay.currency} (${RegionalDisplay.currencyLabel()})',
+                      // Read-only value, not a disabled field: a disabled
+                      // field with a label hides its hint and looks empty.
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Currency',
+                          helperText: "Set by the clinic's country.",
+                        ),
+                        child: Text(
+                          _currency == null
+                              ? '—'
+                              : '$_currency (${RegionalDisplay.currencyLabel(_currency)})',
+                        ),
                       ),
                     ),
                     SizedBox(
@@ -303,23 +336,64 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                     : Column(
                         children: [
                           for (final h in _holidays)
-                            ListTile(
-                              dense: true,
-                              title: Text('${h['date']}'),
-                              subtitle: Text('${h['name'] ?? ''}'),
-                              trailing: canEdit
-                                  ? IconButton(
+                            Padding(
+                              key: ValueKey('holiday-${h['date']}'),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: EcSpacing.xs,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 200,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: EcSpacing.md,
+                                      ),
+                                      child: Text(
+                                        canEdit
+                                            ? _readableDate(h['date'])
+                                            : _holidayLabel(h),
+                                        style: EcTypography.bodyStrong,
+                                      ),
+                                    ),
+                                  ),
+                                  if (canEdit)
+                                    Flexible(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 360,
+                                        ),
+                                        child: EcTextField(
+                                          label: 'Holiday name',
+                                          hint: 'e.g. Republic Day',
+                                          controller: _nameFor(h),
+                                          maxLength: 80,
+                                        ),
+                                      ),
+                                    ),
+                                  if (canEdit)
+                                    IconButton(
                                       tooltip: 'Remove holiday',
                                       icon: const Icon(Icons.delete_outline),
-                                      onPressed: () => setState(
-                                        () => _holidays = _holidays
+                                      onPressed: () => setState(() {
+                                        final c = _holidayNames.remove(
+                                          '${h['date']}',
+                                        );
+                                        // Still attached this frame.
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback(
+                                              (_) => c?.dispose(),
+                                            );
+                                        _holidays = _holidays
                                             .where(
                                               (x) => x['date'] != h['date'],
                                             )
-                                            .toList(),
-                                      ),
-                                    )
-                                  : null,
+                                            .toList();
+                                      }),
+                                    ),
+                                ],
+                              ),
                             ),
                         ],
                       ),
@@ -342,7 +416,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                           for (final h in _special)
                             ListTile(
                               dense: true,
-                              title: Text('${h['date']}'),
+                              title: Text(_readableDate(h['date'])),
                               subtitle: Text('${h['from']}–${h['to']}'),
                               trailing: canEdit
                                   ? IconButton(
@@ -376,4 +450,15 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
       ],
     );
   }
+}
+
+/// `2027-01-26` → `Tue, 26 Jan 2027` in the clinic's locale. A calendar
+/// date: never shifted by a time zone.
+String _readableDate(Object? iso) => RegionalDisplay.calendarDate(iso);
+
+/// `Tue, 26 Jan 2027 · Republic Day` (the name only when there is one).
+String _holidayLabel(Map<String, Object?> h) {
+  final name = '${h['name'] ?? ''}'.trim();
+  final date = _readableDate(h['date']);
+  return name.isEmpty ? date : '$date · $name';
 }

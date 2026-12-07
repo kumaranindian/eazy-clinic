@@ -170,6 +170,7 @@ class BranchService {
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    String? idempotencyKey,
   }) async {
     t.require(ClinicPermission.branchesCreate);
     if (!t.scope.allBranches) {
@@ -179,6 +180,11 @@ class BranchService {
     }
     final rules = CountryRules(await _d.countries.tenantProfile(t.tenantId));
     final input = _parse(body, partial: false, rules: rules);
+    // A retry of a request that already succeeded returns that branch. This
+    // runs before the code check, which the earlier success would now fail.
+    final key = _d.idempotency(t, idempotencyKey, 'branch.create', body);
+    final earlier = await key?.priorId(_d.store);
+    if (earlier != null) return _replay(t, earlier);
     final code = input['code']! as String;
     if (await _d.store.get(_d.path(t, 'branch_codes', code)) != null) {
       throw const ApiException.conflict('That branch code is already in use.');
@@ -208,28 +214,39 @@ class BranchService {
       kind: SeatKind.branches,
       limit: t.entitlements.limits[LimitKey.maxBranches],
       entityId: id,
-      build: (tx, slot) async => (
-        present(doc),
-        [
-          CreateOp(_d.path(t, collection, id), {...doc, 'seatSlot': slot}),
-          CreateOp(_d.path(t, 'branch_codes', code), {
-            'branchId': id,
-            'createdAt': now,
-          }),
-          _d.audit.op(
-            AuditEntry(
-              actor: _d.actorOf(t),
-              action: 'branch.created',
-              targetType: 'branch',
-              targetId: id,
-              tenantId: t.tenantId,
-              requestId: requestId,
-              after: {'name': input['name'], 'code': code},
+      build: (tx, slot) async {
+        final raced = await key?.priorIdIn(tx);
+        if (raced != null) return (await _replay(t, raced), const <WriteOp>[]);
+        return (
+          present(doc),
+          [
+            ?key?.record('branch', id, now),
+            CreateOp(_d.path(t, collection, id), {...doc, 'seatSlot': slot}),
+            CreateOp(_d.path(t, 'branch_codes', code), {
+              'branchId': id,
+              'createdAt': now,
+            }),
+            _d.audit.op(
+              AuditEntry(
+                actor: _d.actorOf(t),
+                action: 'branch.created',
+                targetType: 'branch',
+                targetId: id,
+                tenantId: t.tenantId,
+                requestId: requestId,
+                after: {'name': input['name'], 'code': code},
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
+  }
+
+  Future<Map<String, Object?>> _replay(TenantContext t, String id) async {
+    final d = await find(t, id);
+    if (d == null) throw const ApiException.notFound('Branch not found.');
+    return {...present(d), 'idempotentReplay': true};
   }
 
   // ----------------------------------------------------------------- update

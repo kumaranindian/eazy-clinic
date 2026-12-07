@@ -144,6 +144,58 @@ void main() {
     );
   });
 
+  group('currency follows the country (QA BUG-6)', () {
+    test('a stored null currency still shows the country default', () async {
+      h.store.docs['tenants/$tid/clinic_settings/operations'] = {
+        'timezone': 'Asia/Kolkata',
+        'currency': null,
+      };
+      final s = await h.okData(
+        h.call('GET', '/clinics/current/settings', uid: 'owner'),
+      );
+      expect(s['currency'], 'INR');
+      expect(s['language'], isNotNull);
+    });
+
+    test('a UAE clinic gets AED in settings and billing', () async {
+      final ae = await h.createClinic(
+        'owner_ae',
+        name: 'Gulf Care Clinic',
+        city: 'Dubai',
+        pin: '00000',
+        countryCode: 'AE',
+      );
+      expect(ae, isNot(tid));
+      final s = await h.okData(
+        h.call('GET', '/clinics/current/settings', uid: 'owner_ae'),
+      );
+      expect(s['currency'], 'AED');
+      final b = await h.okData(
+        h.call('GET', '/billing/settings', uid: 'owner_ae'),
+      );
+      expect(b['currency'], 'AED');
+    });
+
+    test('holiday names are kept', () async {
+      final s = await h.okData(
+        h.call(
+          'PATCH',
+          '/clinics/current/settings',
+          uid: 'owner',
+          body: {
+            'holidays': [
+              {'date': '2027-01-26', 'name': 'Republic Day'},
+            ],
+          },
+        ),
+      );
+      expect((s['holidays']! as List).single, {
+        'date': '2027-01-26',
+        'name': 'Republic Day',
+      });
+    });
+  });
+
   group('settings and operating hours', () {
     test(
       'unconfigured by default: no assumed time zone, all days closed',

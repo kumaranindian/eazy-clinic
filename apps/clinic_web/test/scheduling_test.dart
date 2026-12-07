@@ -202,6 +202,15 @@ Widget _app(Env e) => buildApp(
   ),
 );
 
+Widget _withRepo(FakeRepo repo) => buildApp(
+  repo: repo,
+  session: sessionWith(
+    memberships: [
+      const MembershipSummaryDto(tenantId: 'ten_1', role: 'receptionist'),
+    ],
+  ),
+);
+
 Future<void> _type(WidgetTester t, String label, String text) async {
   final f = find.byWidgetPredicate(
     (w) => w is TextField && w.decoration?.labelText == label,
@@ -386,6 +395,80 @@ void main() {
         'breaks': <Object?>[],
       });
       expect(body['branchId'], 'br_1');
+    });
+
+    testWidgets('QA: a saved schedule shows at once, without a reload', (
+      t,
+    ) async {
+      final e = Env(_admin); // no schedule yet
+      final repo = e.repo();
+      final listed = <String>[];
+      final base = repo.handlers['getList']!;
+      repo.on('getList', (a, n) {
+        listed.add(a[0]! as String);
+        return base(a, n);
+      });
+      repo.on('sendMap', (a, n) {
+        e.schedules = [
+          {
+            'scheduleId': 'sch_new',
+            'branchId': 'br_1',
+            'status': 'active',
+            'effectiveFrom': '2026-12-08',
+            'defaultDurationMinutes': 15,
+            'bufferMinutes': 0,
+            'maxPerSlot': 1,
+            'timezone': 'Asia/Kolkata',
+            'weeklyHours': {
+              '1': {
+                'sessions': [
+                  {'from': '09:00', 'to': '13:00'},
+                ],
+                'breaks': <Object?>[],
+              },
+            },
+          },
+        ];
+        return {'scheduleId': 'sch_new'};
+      });
+      await open(
+        t,
+        buildApp(
+          repo: repo,
+          session: sessionWith(
+            memberships: [
+              const MembershipSummaryDto(
+                tenantId: 'ten_1',
+                role: 'receptionist',
+              ),
+            ],
+          ),
+        ),
+        '/clinic/availability',
+      );
+      await _pick(t, 'Doctor', 'Dr Rao');
+      expect(find.textContaining('No schedule yet'), findsOneWidget);
+      final before = listed.where((p) => p.endsWith('/availability')).length;
+      await t.tap(find.text('New schedule'));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find
+            .byWidgetPredicate(
+              (w) => w is TextField && w.decoration?.labelText == 'Sessions',
+            )
+            .first,
+        '09:00-13:00',
+      );
+      await t.tap(find.text('Save schedule'));
+      await t.pumpAndSettle();
+      expect(find.text('Schedule saved.'), findsOneWidget);
+      expect(
+        listed.where((p) => p.endsWith('/availability')).length,
+        greaterThan(before),
+        reason: 'schedules are fetched again after the save',
+      );
+      expect(find.textContaining('No schedule yet'), findsNothing);
+      expect(find.textContaining('Monday: 09:00-13:00'), findsOneWidget);
     });
 
     testWidgets(
@@ -599,7 +682,12 @@ void main() {
         await t.pumpAndSettle();
         final s = e.sent.single;
         expect(s.$2, '/appointments');
-        expect(s.$4!['Idempotency-Key'], matches(RegExp(r'^ui-\d+-\d+$')));
+        // same shape the backend accepts: 8-64 of [A-Za-z0-9_-]
+        expect(
+          s.$4!['Idempotency-Key'],
+          matches(RegExp(r'^ui-\d+-[0-9a-z]+$')),
+        );
+        expect(s.$4!['Idempotency-Key']!.length, lessThan(65));
         final body = s.$3! as Map<String, Object?>;
         expect(body['patientId'], 'pt_1');
         expect(body['startTime'], '09:30');
@@ -615,6 +703,126 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'QA booking 1: no appointment types says so and links to create one',
+      (t) async {
+        final e = env();
+        final repo = e.repo();
+        final base = repo.handlers['getList']!;
+        repo.on('getList', (a, n) {
+          if (a[0] == '/appointment-types') return <Map<String, Object?>>[];
+          return base(a, n);
+        });
+        await open(t, _withRepo(repo), '/clinic/appointments/new');
+        expect(find.text('No appointment types yet.'), findsOneWidget);
+        // the receptionist may not create types: no link for them
+        expect(find.text('Create appointment type'), findsNothing);
+        expect(find.text('Choose a branch first.'), findsOneWidget);
+      },
+    );
+
+    testWidgets('QA booking 1: an admin gets the create links', (t) async {
+      final e = Env(_admin);
+      final repo = e.repo();
+      final base = repo.handlers['getList']!;
+      repo.on('getList', (a, n) {
+        if (a[0] == '/appointment-types' || a[0] == '/doctors') {
+          return <Map<String, Object?>>[];
+        }
+        return base(a, n);
+      });
+      await open(t, _withRepo(repo), '/clinic/appointments/new');
+      await _pick(t, 'Branch', 'Main');
+      expect(find.text('No doctors at this branch yet.'), findsOneWidget);
+      expect(find.text('Create appointment type'), findsOneWidget);
+      await t.ensureVisible(find.text('Create appointment type'));
+      await t.tap(find.text('Create appointment type'));
+      await t.pumpAndSettle();
+      expect(find.text('Appointment types'), findsWidgets);
+    });
+
+    testWidgets('QA booking 3: once doctors arrive, one click opens the list', (
+      t,
+    ) async {
+      final e = env();
+      final repo = e.repo();
+      final base = repo.handlers['getList']!;
+      repo.on('getList', (a, n) {
+        if (a[0] == '/doctors') {
+          return Future<Object?>.delayed(
+            const Duration(milliseconds: 500),
+            () => base(a, n),
+          );
+        }
+        return base(a, n);
+      });
+      await open(t, _withRepo(repo), '/clinic/appointments/new');
+      await _pick(t, 'Branch', 'Main'); // settles after the slow load
+      expect(find.text('Loading doctors…'), findsNothing);
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) =>
+              w is DropdownButtonFormField &&
+              w.decoration.labelText == 'Doctor',
+        ),
+      );
+      await t.pumpAndSettle();
+      // one click opens the list
+      expect(find.text('Dr Rao'), findsWidgets);
+      await t.tap(find.text('Dr Rao').last);
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('QA booking 3: while doctors load the field says so', (
+      t,
+    ) async {
+      final e = env();
+      final repo = e.repo();
+      final base = repo.handlers['getList']!;
+      repo.on('getList', (a, n) {
+        if (a[0] == '/doctors') {
+          return Future<Object?>.delayed(
+            const Duration(seconds: 2),
+            () => base(a, n),
+          );
+        }
+        return base(a, n);
+      });
+      await open(t, _withRepo(repo), '/clinic/appointments/new');
+      final branch = find.byWidgetPredicate(
+        (w) =>
+            w is DropdownButtonFormField && w.decoration.labelText == 'Branch',
+      );
+      await t.ensureVisible(branch);
+      await t.tap(branch);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Main').last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Loading doctors…'), findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text('Loading doctors…'), findsNothing);
+      await _pick(t, 'Doctor', 'Dr Rao');
+    });
+
+    testWidgets('QA booking 4: fields and time slots have accessible names', (
+      t,
+    ) async {
+      final handle = t.ensureSemantics();
+      await open(t, _app(env()), '/clinic/appointments/new');
+      await fill(t);
+      for (final label in ['Branch', 'Doctor', 'Appointment type']) {
+        expect(
+          find.bySemanticsLabel(RegExp('^$label')),
+          findsWidgets,
+          reason: label,
+        );
+      }
+      expect(find.bySemanticsLabel(RegExp('09:30')), findsWidgets);
+      handle.dispose();
+    });
 
     testWidgets('confirm stays disabled until a slot is chosen', (t) async {
       final e = env();

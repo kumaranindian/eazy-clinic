@@ -44,6 +44,10 @@ abstract final class Validators {
   }
 
   /// Indian mobile number: 10 digits starting 6-9, with optional +91 / 91 / 0.
+  ///
+  /// Not for contact fields: those accept any country's number (see
+  /// `PhoneNumbers.normalize` in country_config and `phoneFieldError` in
+  /// app_core). Kept only for callers that genuinely need an Indian mobile.
   static final RegExp _indianMobile = RegExp(r'^(?:\+?91|0)?[6-9]\d{9}$');
 
   static ValidationFailure? indianMobile(String? value) {

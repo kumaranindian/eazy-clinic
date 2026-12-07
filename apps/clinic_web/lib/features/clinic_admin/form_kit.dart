@@ -189,6 +189,9 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
   @override
   Widget build(BuildContext context) {
     return Column(
+      // Start-aligned so closed days line up with open ones (a centred column
+      // shifts the short "Closed" rows to the middle).
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var d = 1; d <= 7; d++)
           Padding(
@@ -200,14 +203,20 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: EcSpacing.md,
                   children: [
+                    // Wide enough for "Wednesday" next to the switch, so
+                    // every row starts its times in the same column.
                     SizedBox(
-                      width: 130,
+                      width: 180,
                       child: SwitchListTile(
+                        key: ValueKey('day-$d'),
                         contentPadding: EdgeInsets.zero,
                         dense: true,
                         title: Text(
                           weekdayNames[d - 1],
                           style: EcTypography.bodyStrong,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         value: _days[d]!.open,
                         onChanged: widget.enabled
