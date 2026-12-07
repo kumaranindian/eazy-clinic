@@ -42,6 +42,7 @@ final List<(String, String, Object?)> platformEndpoints = [
   ),
   ('POST', '/platform/tenants/ten_abc123/retry-provisioning', null),
   ('GET', '/platform/subscription-plans', null),
+  ('GET', '/platform/subscription-plans/summary', null),
   ('POST', '/platform/subscription-plans', {}),
   ('GET', '/platform/subscription-plans/plan_abc123', null),
   ('PATCH', '/platform/subscription-plans/plan_abc123', {'name': 'Renamed'}),

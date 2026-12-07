@@ -9,30 +9,148 @@ import '../control_plane/data/control_plane_repository.dart';
 import '../control_plane/providers.dart';
 import '../shared/async_body.dart';
 import '../shared/reason_dialog.dart';
+import '../shared/table_list_screen.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 
-class SubscriptionsPage extends StatelessWidget {
+/// Statuses under which a passed end date matters (renewal is overdue).
+const _running = {'trial', 'active', 'past_due'};
+
+/// Every clinic subscription, filterable by status, plan, clinic and by the
+/// date it was created or ends (renewals due).
+class SubscriptionsPage extends ConsumerWidget {
   const SubscriptionsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ListScreen(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final can = ref.watch(platformPermissionsProvider);
+    final counts = can.contains(Permission.readDashboard)
+        ? (ref.watch(dashboardProvider).value?['subscriptions'] as Map?)
+        : null;
+    final plans = ref.watch(allPlansProvider).value ?? const <Json>[];
+    return TableListScreen(
       title: 'Subscriptions',
-      subtitle: 'Admin-managed. No online payments are connected yet.',
+      subtitle:
+          'Each clinic\'s plan, term and status. Admin-managed; no online payments are connected yet.',
       path: '/platform/subscriptions',
-      statusOptions: [for (final s in SubscriptionStatus.values) s.wireName],
+      noun: 'subscriptions',
+      nounOne: 'subscription',
+      summary: counts == null
+          ? null
+          : SummaryStrip([
+              ('Active', counts['active']),
+              ('On trial', counts['trial']),
+              ('Past due', counts['pastDue']),
+              ('Expired', counts['expired']),
+              ('Suspended', counts['suspended']),
+            ]),
+      dateFilter: const DateFilter(
+        label: 'Date range',
+        fields: [('created', 'Created'), ('ends', 'Ends')],
+      ),
+      filters: [
+        ChoiceFilter(
+          'Status',
+          'status',
+          allLabel: 'All statuses',
+          options: [
+            for (final s in SubscriptionStatus.values)
+              (s.wireName, Fmt.humanize(s.wireName)),
+          ],
+        ),
+        ChoiceFilter(
+          'Plan',
+          'planId',
+          allLabel: 'All plans',
+          options: [for (final p in plans) ('${p['planId']}', '${p['name']}')],
+        ),
+        const TextFilter('Tenant ID', 'tenantId', hint: 'ten_…'),
+      ],
       emptyTitle: 'No subscriptions yet',
       emptyMessage:
           'Assign a plan to an approved clinic to create a subscription.',
-      rowBuilder: (context, s) => RowCard(
-        title: '${s['name']} · ${s['tenantId']}',
-        subtitle:
-            '${Fmt.money(s['priceMinor'], s['currency'])} / ${s['billingInterval']} · ends ${Fmt.date(s['endDate'])}',
-        status: s['status'],
-        onTap: () =>
-            context.go('/platform/subscriptions/${s['subscriptionId']}'),
-      ),
+      onRowTap: (s) =>
+          context.go('/platform/subscriptions/${s['subscriptionId']}'),
+      rowSemanticLabel: (s) =>
+          'Subscription of ${s['clinicName'] ?? s['tenantId']}, ${s['effectiveStatus'] ?? s['status']}',
+      minTableWidth: 1100,
+      columns: [
+        EcTableColumn(
+          label: 'Clinic',
+          flex: 3,
+          cell: (s) => EcTableText(
+            orDash(s['clinicName'] ?? s['tenantId']),
+            strong: true,
+            secondary: '${s['tenantId']}',
+          ),
+        ),
+        EcTableColumn(
+          label: 'Plan',
+          flex: 2,
+          cell: (s) => EcTableText(
+            orDash(s['name']),
+            secondary: 'Version ${s['planVersion'] ?? '—'}',
+          ),
+        ),
+        EcTableColumn(
+          label: 'Price',
+          flex: 2,
+          numeric: true,
+          cell: (s) => EcTableText(
+            Fmt.money(s['priceMinor'], s['currency']),
+            secondary: Fmt.humanize(s['billingInterval']),
+          ),
+        ),
+        EcTableColumn(
+          label: 'Started',
+          flex: 2,
+          cell: (s) => EcTableText(Fmt.date(s['startDate'])),
+        ),
+        EcTableColumn(
+          label: 'Ends',
+          flex: 2,
+          cell: (s) {
+            final end = DateTime.tryParse('${s['endDate'] ?? ''}');
+            final overdue =
+                end != null &&
+                end.isBefore(DateTime.now()) &&
+                _running.contains(s['status']);
+            return EcTableText(
+              Fmt.date(s['endDate']),
+              secondary: s['endDate'] == null
+                  ? null
+                  : overdue
+                  ? 'Lapsed ${relativeDays(s['endDate'])}'
+                  : relativeDays(s['endDate']),
+              secondaryTone: overdue ? EcColors.warning : null,
+            );
+          },
+        ),
+        EcTableColumn(
+          label: 'Status',
+          width: 150,
+          cell: (s) {
+            final effective = s['effectiveStatus'] ?? s['status'];
+            if (effective == s['status']) return statusChip(effective);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                statusChip(effective),
+                Text(
+                  'Recorded: ${Fmt.humanize(s['status'])}',
+                  style: EcTypography.helper,
+                ),
+              ],
+            );
+          },
+        ),
+        EcTableColumn(
+          label: 'Created',
+          flex: 2,
+          cell: (s) => EcTableText(Fmt.date(s['createdAt'])),
+        ),
+      ],
     );
   }
 }

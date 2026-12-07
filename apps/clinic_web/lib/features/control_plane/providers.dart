@@ -43,6 +43,26 @@ final entitlementsProvider = FutureProvider.autoDispose<Json>(
   (ref) => ref.watch(controlPlaneRepositoryProvider).entitlements(),
 );
 
+/// Plan catalogue totals for the plans page header.
+final planSummaryProvider = FutureProvider.autoDispose<Json>(
+  retry: noRetry,
+  (ref) => ref
+      .watch(controlPlaneRepositoryProvider)
+      .getMap('/platform/subscription-plans/summary'),
+);
+
+/// Every plan (active or not), for list filters. The catalogue is small.
+final allPlansProvider = FutureProvider.autoDispose<List<Json>>(
+  retry: noRetry,
+  (ref) async {
+    final r = await ref.watch(controlPlaneRepositoryProvider).list(
+      '/platform/subscription-plans',
+      {'limit': '100'},
+    );
+    return r.list;
+  },
+);
+
 /// Active plans, for pickers (approval, subscription assignment).
 final activePlansProvider = FutureProvider.autoDispose<List<Json>>(
   retry: noRetry,

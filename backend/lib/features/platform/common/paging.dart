@@ -88,3 +88,105 @@ Object? jsonSafe(Object? v) {
   if (v is List) return v.map(jsonSafe).toList();
   return v;
 }
+
+/// A half-open time window `[from, to)` read from `?from=&to=`.
+///
+/// Both ends are optional ISO-8601 values. A bare date (`2026-12-01`) means
+/// midnight UTC; clients that want local calendar days send instants with an
+/// offset (`2026-12-01T00:00:00+05:30`). `to` is exclusive, so "1–7 Dec" is
+/// `from=<1 Dec 00:00>&to=<8 Dec 00:00>`.
+class DateRange {
+  const DateRange({this.from, this.to});
+
+  final DateTime? from;
+  final DateTime? to;
+
+  bool get isOpen => from == null && to == null;
+
+  /// Range filters on [field]; the query must also order by [field].
+  List<QueryFilter> filters(String field) => [
+    if (from != null) QueryFilter(field, FilterOp.gte, from),
+    if (to != null) QueryFilter(field, FilterOp.lt, to),
+  ];
+
+  bool contains(Object? value) {
+    if (isOpen) return true;
+    if (value is! DateTime) return false;
+    if (from != null && value.isBefore(from!)) return false;
+    if (to != null && !value.isBefore(to!)) return false;
+    return true;
+  }
+}
+
+/// Reads and validates `?from=&to=`; malformed or inverted ranges are a 400.
+DateRange readDateRange(Request request) {
+  DateTime? read(String name) {
+    final raw = request.url.queryParameters[name]?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final parsed = raw.length > 40 ? null : DateTime.tryParse(raw);
+    if (parsed == null) {
+      throw ApiException.badRequest('$name must be an ISO-8601 date or time.');
+    }
+    return parsed.isUtc
+        ? parsed
+        // No offset given: read it as UTC, never as the server's local zone.
+        : DateTime.utc(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+            parsed.millisecond,
+          );
+  }
+
+  final range = DateRange(from: read('from'), to: read('to'));
+  if (range.from != null &&
+      range.to != null &&
+      !range.from!.isBefore(range.to!)) {
+    throw const ApiException.badRequest('from must be earlier than to.');
+  }
+  return range;
+}
+
+/// Cursor pagination over rows already loaded and filtered in memory, for
+/// small, bounded sets (for example one clinic's subscription history). The
+/// cursor format is the same as [runPaged]'s, so clients cannot tell the
+/// difference. [rows] are sorted here by [order] with the id as tie-breaker.
+Paged pageInMemory(List<StoredDoc> rows, OrderBy order, Request request) {
+  final limit = readLimit(request);
+  final cursor = decodeCursor(request.url.queryParameters['cursor']);
+  int compare(StoredDoc a, Object? value, String id) {
+    final av = a.data[order.field];
+    var c = switch ((av, value)) {
+      (final DateTime x, final DateTime y) => x.compareTo(y),
+      (final num x, final num y) => x.compareTo(y),
+      (final String x, final String y) => x.compareTo(y),
+      (null, null) => 0,
+      (null, _) => -1,
+      _ => value == null ? 1 : 0,
+    };
+    if (c == 0) c = a.id.compareTo(id);
+    return order.descending ? -c : c;
+  }
+
+  final sorted = [...rows]
+    ..sort((a, b) => compare(a, b.data[order.field], b.id));
+  final remaining = cursor == null
+      ? sorted
+      : sorted.where((d) => compare(d, cursor.orderValue, cursor.docId) > 0);
+  final window = remaining.take(limit + 1).toList();
+  final hasMore = window.length > limit;
+  final page = hasMore ? window.sublist(0, limit) : window;
+  return Paged(
+    page,
+    PageMeta(
+      limit: limit,
+      hasMore: hasMore,
+      nextCursor: hasMore
+          ? encodeCursor(PageCursor(page.last.data[order.field], page.last.id))
+          : null,
+    ),
+  );
+}

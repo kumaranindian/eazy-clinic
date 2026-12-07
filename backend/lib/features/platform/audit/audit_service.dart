@@ -1,6 +1,7 @@
 import 'package:shelf/shelf.dart';
 
 import '../../../core/data/document_store.dart';
+import '../../../core/errors/api_exception.dart';
 import '../../../core/ids.dart';
 import '../common/paging.dart';
 
@@ -70,29 +71,60 @@ class AuditService {
   /// Standalone append (failures that have no accompanying state change).
   Future<void> record(AuditEntry e) => _store.commit([op(e)]);
 
-  /// Newest first. Optional exact-match filters (each needs an index
-  /// combination listed in firestore.indexes.json).
+  /// Newest first, optionally within [range] (on `timestamp`).
+  ///
+  /// The exact-match filters combine freely, except [action] with
+  /// [targetType]: an action already names its target type, so that pair is
+  /// refused rather than indexed. Every combination has a
+  /// `<filters…>, timestamp DESC` composite index in
+  /// firebase/firestore.indexes.json ([indexedFilterSets]; a test keeps the
+  /// two in step).
   Future<Paged> list(
     Request request, {
     String? tenantId,
     String? action,
     String? targetType,
     String? actorUid,
-  }) => runPaged(
-    _store,
-    DocQuery(
-      collection,
-      filters: [
-        if (tenantId != null) QueryFilter('tenantId', FilterOp.eq, tenantId),
-        if (action != null) QueryFilter('action', FilterOp.eq, action),
-        if (targetType != null)
-          QueryFilter('targetType', FilterOp.eq, targetType),
-        if (actorUid != null) QueryFilter('actorUid', FilterOp.eq, actorUid),
-      ],
-      orderBy: const OrderBy('timestamp', descending: true),
-    ),
-    request,
-  );
+    DateRange range = const DateRange(),
+  }) {
+    if (action != null && targetType != null) {
+      throw const ApiException.badRequest(
+        'Filter by an action or by a category, not both.',
+      );
+    }
+    return runPaged(
+      _store,
+      DocQuery(
+        collection,
+        filters: [
+          if (tenantId != null) QueryFilter('tenantId', FilterOp.eq, tenantId),
+          if (actorUid != null) QueryFilter('actorUid', FilterOp.eq, actorUid),
+          if (action != null) QueryFilter('action', FilterOp.eq, action),
+          if (targetType != null)
+            QueryFilter('targetType', FilterOp.eq, targetType),
+          ...range.filters('timestamp'),
+        ],
+        orderBy: const OrderBy('timestamp', descending: true),
+      ),
+      request,
+    );
+  }
+
+  /// Equality-filter sets [list] can send (besides none), each backed by a
+  /// `<fields…>, timestamp DESC` composite index.
+  static const List<Set<String>> indexedFilterSets = [
+    {'tenantId'},
+    {'actorUid'},
+    {'action'},
+    {'targetType'},
+    {'tenantId', 'actorUid'},
+    {'tenantId', 'action'},
+    {'tenantId', 'targetType'},
+    {'actorUid', 'action'},
+    {'actorUid', 'targetType'},
+    {'tenantId', 'actorUid', 'action'},
+    {'tenantId', 'actorUid', 'targetType'},
+  ];
 
   Future<List<Map<String, Object?>>> recent(int n, {String? tenantId}) async {
     final rows = await _store.query(
