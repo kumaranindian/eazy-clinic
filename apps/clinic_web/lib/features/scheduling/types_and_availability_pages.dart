@@ -201,9 +201,8 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
             .where((b) => b['status'] == 'active')
             .toList() ??
         const <Json>[];
-    final doctors =
-        ref.watch(doctorChoicesProvider(_branch)).asData?.value ??
-        const <Json>[];
+    final doctorValue = ref.watch(doctorChoicesProvider(_branch));
+    final doctors = doctorValue.asData?.value ?? const <Json>[];
     final manage =
         can(ref, ClinicPermission.availabilityManage) ||
         can(ref, ClinicPermission.availabilityManageOwn);
@@ -227,10 +226,23 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
 
     // After any schedule, leave or holiday change: this page's schedule and
     // exception lists, and any booking times already loaded, are stale.
-    void reload() {
+    // QA saw the card keep "No schedule yet" after a save although the new
+    // list had arrived (re-selecting the doctor showed it), so the page does
+    // not rely on change notifications alone: it waits for this doctor's and
+    // branch's fresh lists and then rebuilds itself.
+    Future<void> reload() async {
       ref
         ..invalidate(listProvider)
         ..invalidate(slotsProvider);
+      for (final q in [schedQ, excQ, holidayQ]) {
+        if (q == null) continue;
+        try {
+          await ref.read(listProvider(q).future);
+        } on Object {
+          // the card shows the error and a retry button
+        }
+      }
+      if (mounted) setState(() {});
     }
 
     Future<void> editSchedule(Json? existing) async {
@@ -347,7 +359,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
               : '/doctors/$_doctor/schedule-exceptions',
           body,
         );
-        reload();
+        await reload();
         final affected = (out['affectedAppointments'] as List?) ?? const [];
         if (affected.isNotEmpty && context.mounted) {
           await showDialog<void>(
@@ -427,11 +439,20 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
             SizedBox(
               width: 280,
               child: EcDropdown<String>(
+                key: const Key('availability-doctor'),
                 label: 'Doctor',
                 items: [for (final d in doctors) '${d['doctorId']}'],
                 value: doctors.any((d) => d['doctorId'] == _doctor)
                     ? _doctor
                     : null,
+                // a field with no items ignores clicks: say why instead
+                isLoading: doctorValue.isLoading && !doctorValue.hasValue,
+                loadingText: 'Loading doctors…',
+                emptyText: doctorValue.hasError
+                    ? 'Doctors could not be loaded.'
+                    : _branch == null
+                    ? 'No doctors yet.'
+                    : 'No doctors at this branch yet.',
                 itemLabel: (id) =>
                     '${doctors.firstWhere((d) => d['doctorId'] == id)['fullName']}',
                 onChanged: (v) => setState(() => _doctor = v),

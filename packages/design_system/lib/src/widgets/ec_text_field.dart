@@ -71,40 +71,47 @@ class EcTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      autofocus: autofocus,
-      textDirection:
-          textDirection ??
-          (_isLtrData(keyboardType) ? TextDirection.ltr : null),
-      controller: controller,
-      enabled: enabled,
-      readOnly: readOnly,
-      onTap: onTap,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      inputFormatters: inputFormatters,
-      autofillHints: autofillHints,
-      maxLines: obscureText ? 1 : maxLines,
-      maxLength: maxLength,
-      validator: validator,
-      onChanged: onChanged,
-      onFieldSubmitted: onSubmitted,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: helperText,
-        counterText: '',
-        floatingLabelBehavior: FloatingLabelBehavior.auto,
-        prefixIcon: prefixIcon == null
-            ? null
-            : Icon(
-                prefixIcon,
-                size: EcIconSizes.md,
-                color: EcColors.textSecondary,
-              ),
-        suffixIcon: suffix,
+    // Its own accessibility node: otherwise the field merged with the card
+    // around it ("1. Patient / Find patient ...") and, on the web, its input
+    // element covered the whole card and could not be found by its label
+    // (QA, 7 Dec 2026: "Find patient" did not take typed text).
+    return Semantics(
+      container: true,
+      child: TextFormField(
+        autofocus: autofocus,
+        textDirection:
+            textDirection ??
+            (_isLtrData(keyboardType) ? TextDirection.ltr : null),
+        controller: controller,
+        enabled: enabled,
+        readOnly: readOnly,
+        onTap: onTap,
+        obscureText: obscureText,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        inputFormatters: inputFormatters,
+        autofillHints: autofillHints,
+        maxLines: obscureText ? 1 : maxLines,
+        maxLength: maxLength,
+        validator: validator,
+        onChanged: onChanged,
+        onFieldSubmitted: onSubmitted,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          helperText: helperText,
+          counterText: '',
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
+          prefixIcon: prefixIcon == null
+              ? null
+              : Icon(
+                  prefixIcon,
+                  size: EcIconSizes.md,
+                  color: EcColors.textSecondary,
+                ),
+          suffixIcon: suffix,
+        ),
       ),
     );
   }
@@ -191,29 +198,36 @@ class _EcSearchFieldState extends State<EcSearchField> {
   @override
   Widget build(BuildContext context) {
     final texts = EcTexts.of(context);
-    return TextField(
-      controller: _controller,
-      onChanged: widget.onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: widget.hint ?? texts.search,
-        prefixIcon: const Icon(
-          Icons.search,
-          size: EcIconSizes.md,
-          color: EcColors.textSecondary,
-        ),
-        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: _controller,
-          builder: (context, value, _) => value.text.isEmpty
-              ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: texts.clearSearch,
-                  icon: const Icon(Icons.close, size: EcIconSizes.md),
-                  onPressed: () {
-                    _controller.clear();
-                    widget.onChanged?.call('');
-                  },
-                ),
+    // its own accessibility node, as EcTextField
+    return Semantics(
+      container: true,
+      child: TextField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          // A label, not only a hint, so screen readers name the field; it
+          // never floats, so it looks and behaves like a placeholder.
+          labelText: widget.hint ?? texts.search,
+          floatingLabelBehavior: FloatingLabelBehavior.never,
+          prefixIcon: const Icon(
+            Icons.search,
+            size: EcIconSizes.md,
+            color: EcColors.textSecondary,
+          ),
+          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (context, value, _) => value.text.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: texts.clearSearch,
+                    icon: const Icon(Icons.close, size: EcIconSizes.md),
+                    onPressed: () {
+                      _controller.clear();
+                      widget.onChanged?.call('');
+                    },
+                  ),
+          ),
         ),
       ),
     );

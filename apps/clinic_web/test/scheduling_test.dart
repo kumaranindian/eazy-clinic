@@ -1,9 +1,12 @@
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
+import 'package:clinic_web/features/scheduling/scheduling_providers.dart'
+    show isoDate;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'app_shell_test.dart' show buildApp;
+import 'app_shell_test.dart' show buildApp, routerOf;
 import 'control_plane_test.dart' show open;
 import 'support/fake_auth.dart';
 import 'support/fake_repo.dart';
@@ -146,7 +149,12 @@ class Env {
       final path = a[0]! as String;
       if (path == '/branches') {
         return [
-          {'branchId': 'br_1', 'name': 'Main', 'status': 'active'},
+          {
+            'branchId': 'br_1',
+            'name': 'Main',
+            'status': 'active',
+            'timezone': 'Asia/Kolkata',
+          },
         ];
       }
       if (path == '/doctors') {
@@ -231,6 +239,27 @@ Future<void> _pick(WidgetTester t, String label, String item) async {
   await t.tap(find.text(item).last);
   await t.pumpAndSettle();
 }
+
+/// A repo whose doctor list arrives after [delay].
+FakeRepo _slowDoctors(Env e, {Duration delay = const Duration(seconds: 2)}) {
+  final repo = e.repo();
+  final base = repo.handlers['getList']!;
+  repo.on('getList', (a, n) {
+    if (a[0] == '/doctors') {
+      return Future<Object?>.delayed(delay, () => base(a, n));
+    }
+    return base(a, n);
+  });
+  return repo;
+}
+
+Finder _doctorField() => find.byWidgetPredicate(
+  (w) => w is DropdownButtonFormField && w.decoration.labelText == 'Doctor',
+);
+
+Finder _openMenu() => find.byWidgetPredicate(
+  (w) => w.runtimeType.toString().startsWith('_DropdownMenu<'),
+);
 
 void main() {
   group('navigation', () {
@@ -395,6 +424,124 @@ void main() {
         'breaks': <Object?>[],
       });
       expect(body['branchId'], 'br_1');
+    });
+
+    testWidgets('QA retest: availability says "Loading doctors…" then opens', (
+      t,
+    ) async {
+      final e = Env(_admin);
+      final repo = e.repo();
+      final base = repo.handlers['getList']!;
+      repo.on('getList', (a, n) {
+        if (a[0] == '/doctors') {
+          return Future<Object?>.delayed(
+            const Duration(seconds: 2),
+            () => base(a, n),
+          );
+        }
+        return base(a, n);
+      });
+      await open(t, _withRepo(repo), '/clinic');
+      // step through frames: settling would wait out the slow load
+      routerOf(t).go('/clinic/availability');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Loading doctors…'), findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text('Loading doctors…'), findsNothing);
+      await _pick(t, 'Doctor', 'Dr Rao'); // opens on the first click
+      expect(find.textContaining('No schedule yet'), findsOneWidget);
+    });
+
+    testWidgets('a Doctor click made while loading opens the menu when the '
+        'doctors arrive', (t) async {
+      final repo = _slowDoctors(Env(_admin));
+      await open(t, _withRepo(repo), '/clinic');
+      routerOf(t).go('/clinic/availability');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Loading doctors…'), findsOneWidget);
+      await t.tap(_doctorField()); // while the spinner shows
+      await t.pump();
+      expect(_openMenu(), findsNothing);
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(_openMenu(), findsOneWidget);
+      await t.tap(find.text('Dr Rao').last);
+      await t.pumpAndSettle();
+      expect(find.textContaining('No schedule yet'), findsOneWidget);
+    });
+
+    testWidgets('QA retest: with network delays the saved schedule shows', (
+      t,
+    ) async {
+      final e = Env(_admin)..perms.length; // no schedule yet
+      final repo = e.repo();
+      final base = repo.handlers['getList']!;
+      repo.on(
+        'getList',
+        (a, n) => Future<Object?>.delayed(
+          const Duration(milliseconds: 1200),
+          () => base(a, n),
+        ),
+      );
+      repo.on(
+        'sendMap',
+        (a, n) =>
+            Future<Object?>.delayed(const Duration(milliseconds: 1500), () {
+              e.schedules = [
+                {
+                  'scheduleId': 'sch_new',
+                  'branchId': 'br_1',
+                  'status': 'active',
+                  'effectiveFrom': '2026-12-08',
+                  'defaultDurationMinutes': 15,
+                  'bufferMinutes': 0,
+                  'maxPerSlot': 1,
+                  'timezone': 'Asia/Kolkata',
+                  'weeklyHours': {
+                    '1': {
+                      'sessions': [
+                        {'from': '08:00', 'to': '14:00'},
+                      ],
+                      'breaks': <Object?>[],
+                    },
+                  },
+                },
+              ];
+              return {'scheduleId': 'sch_new'};
+            }),
+      );
+      // let the slow requests finish (timers do not count as "settling")
+      Future<void> wait() async {
+        for (var k = 0; k < 4; k++) {
+          await t.pump(const Duration(seconds: 1));
+        }
+        await t.pumpAndSettle();
+      }
+
+      await open(t, _withRepo(repo), '/clinic/availability');
+      await wait();
+      await _pick(t, 'Doctor', 'Dr Rao');
+      await wait();
+      expect(find.textContaining('No schedule yet'), findsOneWidget);
+      await t.tap(find.text('New schedule'));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find
+            .byWidgetPredicate(
+              (w) => w is TextField && w.decoration?.labelText == 'Sessions',
+            )
+            .first,
+        '08:00-14:00',
+      );
+      await t.tap(find.text('Save schedule'));
+      await t.pump(const Duration(milliseconds: 1600)); // the POST
+      expect(find.text('Schedule saved.'), findsOneWidget);
+      await wait(); // the refetch
+      expect(find.textContaining('No schedule yet'), findsNothing);
+      expect(find.textContaining('Monday: 08:00-14:00'), findsOneWidget);
     });
 
     testWidgets('QA: a saved schedule shows at once, without a reload', (
@@ -645,6 +792,56 @@ void main() {
   });
 
   group('booking', () {
+    testWidgets(
+      'QA 7 Dec 2026: "Find patient" is its own labelled textbox and takes '
+      'typing while the page is still loading',
+      (t) async {
+        final handle = t.ensureSemantics();
+        final repo = Env(_front).repo();
+        final base = repo.handlers['getList']!;
+        repo.on(
+          'getList',
+          (a, n) => Future<Object?>.delayed(
+            const Duration(milliseconds: 1500),
+            () => base(a, n),
+          ),
+        );
+        await open(t, _withRepo(repo), '/clinic');
+        routerOf(t).go('/clinic/appointments/new');
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 100));
+        // found by its exact name, not "1. Patient / Find patient ..."
+        final node = find.semantics.byLabel(
+          'Find patient (name, MRN or phone)',
+        );
+        expect(node, findsOne);
+        final n = node.evaluate().single;
+        expect(n.getSemanticsData().hasFlag(SemanticsFlag.isTextField), isTrue);
+        // the input is the field, not the whole card
+        expect(n.rect.height, lessThan(80));
+        final field = find.byWidgetPredicate(
+          (w) =>
+              w is TextField &&
+              w.decoration?.labelText == 'Find patient (name, MRN or phone)',
+        );
+        await t.tap(field);
+        await t.pump();
+        t.testTextInput.enterText('asha');
+        await t.pump();
+        for (var i = 0; i < 4; i++) {
+          await t.pump(const Duration(seconds: 1));
+        }
+        await t.pumpAndSettle();
+        final typed = find.descendant(
+          of: field,
+          matching: find.byType(EditableText),
+        );
+        expect(t.widget<EditableText>(typed).controller.text, 'asha');
+        expect(find.textContaining('No patient found'), findsOneWidget);
+        handle.dispose();
+      },
+    );
+
     Future<void> fill(WidgetTester t) async {
       await _type(t, 'Find patient (name, MRN or phone)', 'asha');
       await t.pumpAndSettle();
@@ -665,6 +862,91 @@ void main() {
           'maskedPhone': 'XXXXXX0001',
         },
       ];
+
+    testWidgets('a Doctor click made while loading opens the menu once the '
+        "branch's doctors arrive", (t) async {
+      final repo = _slowDoctors(env());
+      await open(t, _withRepo(repo), '/clinic/appointments/new');
+      Future<void> chooseBranch() async {
+        final b = find.byWidgetPredicate(
+          (w) =>
+              w is DropdownButtonFormField &&
+              w.decoration.labelText == 'Branch',
+        );
+        await t.ensureVisible(b);
+        await t.tap(b);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Main').last);
+        // no settling: the doctor spinner keeps animating
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 300));
+      }
+
+      await chooseBranch();
+      expect(find.text('Loading doctors…'), findsOneWidget);
+      await t.tap(_doctorField());
+      await t.pump();
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(_openMenu(), findsOneWidget);
+      expect(find.text('Dr Rao'), findsWidgets);
+      await t.tap(find.text('Dr Rao').last);
+      await t.pumpAndSettle();
+      expect(_openMenu(), findsNothing);
+    });
+
+    group('date default (QA 7 Dec 2026)', () {
+      final today = RegionalDisplay.today(timezone: 'Asia/Kolkata');
+      final tomorrow = isoDate(
+        DateTime.parse(today).add(const Duration(days: 1)),
+      );
+      String dateText(WidgetTester t) => t
+          .widget<TextField>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is TextField &&
+                  w.decoration?.labelText == 'Date (YYYY-MM-DD)',
+            ),
+          )
+          .controller!
+          .text;
+
+      testWidgets("starts on today in the branch's zone while today has "
+          'free times', (t) async {
+        final e = env();
+        await open(t, _app(e), '/clinic/appointments/new');
+        expect(dateText(t), today);
+        await fill(t);
+        expect(dateText(t), today);
+        expect(e.slotRequests.last, startsWith(today));
+        expect(find.byKey(const Key('book-date-note')), findsNothing);
+        expect(find.text('09:30'), findsOneWidget);
+      });
+
+      testWidgets('moves to tomorrow, with a note, when today is full', (
+        t,
+      ) async {
+        final e = env()..slots = [];
+        await open(t, _app(e), '/clinic/appointments/new');
+        await fill(t);
+        expect(dateText(t), tomorrow);
+        expect(find.byKey(const Key('book-date-note')), findsOneWidget);
+        expect(e.slotRequests.map((r) => r.split('|').first), [
+          today,
+          tomorrow,
+        ]);
+      });
+
+      testWidgets('never moves a date the user typed', (t) async {
+        final e = env()..slots = [];
+        await open(t, _app(e), '/clinic/appointments/new');
+        await _type(t, 'Date (YYYY-MM-DD)', today);
+        await fill(t);
+        expect(dateText(t), today);
+        expect(find.byKey(const Key('book-date-note')), findsNothing);
+        expect(find.text('No free times on this date.'), findsOneWidget);
+      });
+    });
 
     testWidgets(
       'slots come from the server; confirming sends an idempotency key and no trusted fields',

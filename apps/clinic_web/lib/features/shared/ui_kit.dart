@@ -103,30 +103,49 @@ class KeyValues extends StatelessWidget {
         for (final (label, value) in rows)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: EcSpacing.xs),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 170,
-                  child: Text(label, style: EcTypography.bodySecondary),
-                ),
-                Expanded(
-                  child: value is Widget
-                      ? Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: value,
-                        )
-                      : SelectableText(
-                          '${value ?? '—'}',
-                          style: EcTypography.body,
-                        ),
-                ),
-              ],
+            // A SelectableText value is a read-only text field underneath, so
+            // screen readers listed every row as a disabled, unlabelled
+            // textbox. Plain values read as one node, "Phone: +91…"; the text
+            // stays selectable with the mouse. Widget values keep their own
+            // semantics (chips, buttons).
+            child: _rowSemantics(
+              label,
+              value,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 170,
+                    child: Text(label, style: EcTypography.bodySecondary),
+                  ),
+                  Expanded(
+                    child: value is Widget
+                        ? Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: value,
+                          )
+                        : SelectableText(
+                            '${value ?? '—'}',
+                            style: EcTypography.body,
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
     );
   }
+
+  static Widget _rowSemantics(String label, Object? value, Widget row) =>
+      value is Widget
+      ? row
+      : Semantics(
+          container: true,
+          label: '$label: ${value ?? '—'}',
+          excludeSemantics: true,
+          child: row,
+        );
 }
 
 Widget statusChip(Object? status) => Builder(

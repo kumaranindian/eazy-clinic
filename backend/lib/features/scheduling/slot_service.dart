@@ -144,7 +144,15 @@ class SlotService {
     }
     final occ = await occupancy(t, doctorId, date, tx: tx);
     final slots = <Slot>[];
-    final step = duration + buffer;
+    // Start times follow the doctor's schedule grid (slot length + the
+    // schedule's buffer), whatever the type: a 15-minute type with a 5-minute
+    // buffer on a 15-minute schedule used to step every 20 minutes, offering
+    // 09:00, 09:20, 09:40 and never 12:45 (QA, 7 Dec 2026). The type's
+    // duration and buffer still decide how long a booking holds the doctor
+    // (the lane check below), so a buffer can still make the next grid time
+    // unavailable. A slot may end exactly at the end of its session; its
+    // buffer may run past it.
+    final step = slotStep(plan);
     for (final s in plan.sessions) {
       for (var start = s.from; start + duration <= s.to; start += step) {
         final end = start + duration;
@@ -167,6 +175,13 @@ class SlotService {
       duration: duration,
       buffer: buffer,
     );
+  }
+
+  /// Minutes between candidate start times: the schedule's slot length plus
+  /// its buffer (at least one reservation cell).
+  static int slotStep(DayPlan plan) {
+    final step = plan.defaultDuration + plan.defaultBuffer;
+    return step < cellMinutes ? cellMinutes : step;
   }
 
   /// `GET /appointments/available-slots`.

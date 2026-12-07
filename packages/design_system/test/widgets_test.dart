@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _host(Widget child, {Size size = const Size(400, 800)}) {
@@ -160,6 +161,148 @@ void main() {
       expect(find.text('Patients'), findsOneWidget);
     },
   );
+
+  testWidgets('side nav items are named, tappable buttons for assistive tech', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(tester.view.reset);
+    var tapped = -1;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: EcTheme.light(),
+        home: EcNavScaffold(
+          destinations: const [
+            EcNavDestination(label: 'Overview', icon: Icons.home_outlined),
+            EcNavDestination(label: 'Appointments', icon: Icons.event),
+          ],
+          selectedIndex: 0,
+          onSelected: (i) => tapped = i,
+          body: const Text('body'),
+        ),
+      ),
+    );
+    final item = find.bySemanticsLabel('Appointments');
+    expect(item, findsOneWidget);
+    final data = tester.getSemantics(item).getSemanticsData();
+    expect(data.hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.label, 'Appointments'); // not "Appointments Appointments"
+    tester.semantics.tap(find.semantics.byLabel('Appointments'));
+    expect(tapped, 1);
+    handle.dispose();
+  });
+
+  group('a dropdown clicked while loading', () {
+    // loads after [after]; [result] is the list that arrives
+    Future<void> pumpHost(
+      WidgetTester tester, {
+      required List<String> result,
+    }) async {
+      var loading = true;
+      late StateSetter set;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: EcTheme.light(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, s) {
+                set = s;
+                return Column(
+                  children: [
+                    const TextField(
+                      decoration: InputDecoration(labelText: 'Other'),
+                    ),
+                    SizedBox(
+                      width: 300,
+                      child: EcDropdown<String>(
+                        label: 'Doctor',
+                        items: loading ? const [] : result,
+                        isLoading: loading,
+                        loadingText: 'Loading doctors…',
+                        emptyText: 'No doctors at this branch yet.',
+                        onChanged: (_) {},
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      // the list arrives later
+      Future<void>.delayed(const Duration(seconds: 1), () {
+        set(() => loading = false);
+      });
+    }
+
+    testWidgets('opens by itself when the doctors arrive', (tester) async {
+      await pumpHost(tester, result: ['Dr Rao', 'Dr Iyer']);
+      expect(find.text('Loading doctors…'), findsOneWidget);
+      await tester.tap(find.text('Doctor'));
+      await tester.pump();
+      expect(find.text('Dr Rao'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Dr Rao'), findsWidgets); // the open menu
+      expect(find.text('Dr Iyer'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString().startsWith('_DropdownMenu<'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Dr Iyer').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Dr Iyer'), findsOneWidget); // chosen, menu closed
+    });
+
+    testWidgets('does not open after the user clicked elsewhere', (
+      tester,
+    ) async {
+      await pumpHost(tester, result: ['Dr Rao']);
+      await tester.tap(find.text('Doctor'));
+      await tester.pump();
+      await tester.tap(find.text('Other'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Dr Rao'), findsNothing);
+    });
+
+    testWidgets('shows the empty hint, not a menu, when none arrive', (
+      tester,
+    ) async {
+      await pumpHost(tester, result: const []);
+      await tester.tap(find.text('Doctor'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('No doctors at this branch yet.'), findsOneWidget);
+      // no menu route was opened
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.runtimeType.toString().startsWith('_DropdownMenu<'),
+        ),
+        findsNothing,
+      );
+    });
+  });
+
+  testWidgets('the search field has a label screen readers announce', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: EcTheme.light(),
+        home: const Scaffold(body: EcSearchField(hint: 'Search services')),
+      ),
+    );
+    expect(find.semantics.byLabel('Search services'), findsOne);
+    handle.dispose();
+  });
 
   testWidgets(
     'side nav scrolls instead of overflowing when sections do not fit',

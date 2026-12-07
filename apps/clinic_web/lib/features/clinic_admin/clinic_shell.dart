@@ -283,27 +283,33 @@ class _Frame extends ConsumerWidget {
         if (showSelector)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: EcSpacing.sm),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String?>(
-                key: const Key('branch-selector'),
-                value: branches.any((b) => b['branchId'] == active)
-                    ? active
-                    : null,
-                hint: const Text('Branch'),
-                items: [
-                  if (allBranches)
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('All branches'),
-                    ),
-                  for (final b in branches)
-                    DropdownMenuItem<String?>(
-                      value: b['branchId'] as String?,
-                      child: Text('${b['name']}'),
-                    ),
-                ],
-                onChanged: (v) =>
-                    ref.read(activeBranchProvider.notifier).select(v),
+            // Read as "Branch, All branches", not just the selected value.
+            child: MergeSemantics(
+              child: Semantics(
+                label: 'Branch',
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String?>(
+                    key: const Key('branch-selector'),
+                    value: branches.any((b) => b['branchId'] == active)
+                        ? active
+                        : null,
+                    hint: const Text('Branch'),
+                    items: [
+                      if (allBranches)
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('All branches'),
+                        ),
+                      for (final b in branches)
+                        DropdownMenuItem<String?>(
+                          value: b['branchId'] as String?,
+                          child: Text('${b['name']}'),
+                        ),
+                    ],
+                    onChanged: (v) =>
+                        ref.read(activeBranchProvider.notifier).select(v),
+                  ),
+                ),
               ),
             ),
           ),

@@ -395,22 +395,28 @@ class _OverridesDialogState extends State<_OverridesDialog> {
           child: Column(
             children: [
               for (final k in FeatureKey.all)
-                Row(
-                  children: [
-                    Expanded(child: Text(Fmt.humanize(k))),
-                    DropdownButton<bool?>(
-                      value: _state[k],
-                      items: const [
-                        DropdownMenuItem(
-                          value: null,
-                          child: Text('Plan default'),
-                        ),
-                        DropdownMenuItem(value: true, child: Text('Enabled')),
-                        DropdownMenuItem(value: false, child: Text('Disabled')),
-                      ],
-                      onChanged: (v) => setState(() => _state[k] = v),
-                    ),
-                  ],
+                // one node: "Billing, Plan default"
+                MergeSemantics(
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(Fmt.humanize(k))),
+                      DropdownButton<bool?>(
+                        value: _state[k],
+                        items: const [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text('Plan default'),
+                          ),
+                          DropdownMenuItem(value: true, child: Text('Enabled')),
+                          DropdownMenuItem(
+                            value: false,
+                            child: Text('Disabled'),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => _state[k] = v),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),

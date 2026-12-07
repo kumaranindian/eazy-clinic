@@ -3,6 +3,7 @@ import 'package:app_core/app_core.dart';
 import 'package:clinic_web/features/clinic_admin/form_kit.dart'
     show weekdayNames;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_shell_test.dart' show buildApp, routerOf;
@@ -99,6 +100,32 @@ void main() {
       expect(find.text('Roles & access'), findsNothing);
       expect(find.text('Invitations'), findsNothing);
     });
+  });
+
+  group('accessibility (QA retest)', () {
+    testWidgets(
+      'overview exposes labelled rows, not unlabelled read-only textboxes',
+      (t) async {
+        final handle = t.ensureSemantics();
+        await open(t, _app(_repo(_ownerPerms)), '/clinic');
+        // a laptop screen: the side navigation is shown
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1372, 886);
+        addTearDown(t.view.reset);
+        await t.pumpAndSettle();
+        expect(find.semantics.byFlag(SemanticsFlag.isTextField), findsNothing);
+        // rows read as "Label: value"; sidebar items are named buttons
+        expect(find.semantics.byLabel(RegExp(r'^[A-Z][^:]*: ')), findsAny);
+        expect(find.semantics.byLabel('Doctors'), findsOne);
+        expect(find.semantics.byLabel('Branches'), findsOne);
+        // the branch selector says what it is, not only its value
+        expect(
+          find.semantics.byLabel(RegExp('Branch.*All branches', dotAll: true)),
+          findsAny,
+        );
+        handle.dispose();
+      },
+    );
   });
 
   group('branches', () {

@@ -640,21 +640,65 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
   bool _busy = false;
   String _key = newIdempotencyKey();
 
+  /// True once a date came from the link or the user typed one: the form then
+  /// never moves it. Until then it shows today in the branch's time zone
+  /// (it used to default to tomorrow, even with free times left today), and
+  /// tomorrow only when today has no free time left.
+  late bool _dateChosen = widget.initial['date'] != null;
+  bool _settingDate = false;
+  String? _dateNote;
+
+  void _setDate(String d) {
+    _settingDate = true;
+    _date.text = d;
+    _settingDate = false;
+  }
+
+  /// The selected branch's time zone (else the clinic's).
+  String? _zone(List<Json> branches) {
+    for (final b in branches) {
+      if (b['branchId'] == _branch) return b['timezone'] as String?;
+    }
+    return null;
+  }
+
+  /// No free time left today: show tomorrow instead (once, never over a
+  /// date the user chose).
+  void _maybeTomorrow(String today, Json slotsResponse) {
+    if (_dateChosen || widget.walkIn || _date.text.trim() != today) return;
+    final slots = (slotsResponse['slots'] as List?) ?? const [];
+    if (slots.isNotEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _dateChosen || _date.text.trim() != today) return;
+      setState(() {
+        _setDate(isoDate(DateTime.parse(today).add(const Duration(days: 1))));
+        _dateNote =
+            'No free times are left today, so tomorrow is shown. Change the date to pick another day.';
+      });
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _branch = widget.initial['branchId'];
     _doctor = widget.initial['doctorId'];
     _slot = widget.initial['time'];
-    _date.text =
-        widget.initial['date'] ??
-        isoDate(DateTime.now().add(const Duration(days: 1)));
-    _date.addListener(
-      () => setState(() {
+    _date.text = widget.initial['date'] ?? RegionalDisplay.today();
+    _date.addListener(() {
+      if (_settingDate) {
+        // set by the form itself (it may be building): no rebuild needed
         _slot = null;
         _key = newIdempotencyKey();
-      }),
-    );
+        return;
+      }
+      setState(() {
+        _dateChosen = true;
+        _dateNote = null;
+        _slot = null;
+        _key = newIdempotencyKey();
+      });
+    });
     final pid = widget.initial['patientId'];
     if (pid != null) {
       ref.read(controlPlaneRepositoryProvider).getMap('/patients/$pid').then((
@@ -737,6 +781,13 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
     }
   }
 
+  AsyncValue<Json> _watchSlots(Query q, String today) {
+    final v = ref.watch(slotsProvider(q));
+    final data = v.asData?.value;
+    if (data != null) _maybeTomorrow(today, data);
+    return v;
+  }
+
   /// "Create …" link shown under an empty choice, when the user may create.
   Widget? _createLink(String permission, String label, String route) =>
       can(ref, permission)
@@ -769,6 +820,11 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
     final ready =
         _patient != null && _branch != null && _doctor != null && _type != null;
     final dateOk = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(_date.text.trim());
+    final today = RegionalDisplay.today(timezone: _zone(branches));
+    // until a date is chosen, follow the branch's today
+    if (!_dateChosen && _dateNote == null && _date.text != today) {
+      _setDate(today);
+    }
     final slotsQ = !widget.walkIn && ready && dateOk
         ? Query('/appointments/available-slots', {
             'branchId': _branch!,
@@ -830,6 +886,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                     if (v == _branch) return;
                     // the doctor and time belong to the old branch
                     _branch = v;
+                    if (!_dateChosen) _dateNote = null;
                     _doctor = null;
                     _slot = null;
                     _key = newIdempotencyKey();
@@ -911,6 +968,14 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                     maxLength: 10,
                   ),
                 ),
+                if (_dateNote != null) ...[
+                  const SizedBox(height: EcSpacing.sm),
+                  EcInlineMessage(
+                    key: const Key('book-date-note'),
+                    tone: EcStatusTone.info,
+                    message: _dateNote!,
+                  ),
+                ],
                 const SizedBox(height: EcSpacing.md),
                 if (slotsQ == null)
                   const Text(
@@ -918,7 +983,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                   )
                 else
                   AsyncBody(
-                    value: ref.watch(slotsProvider(slotsQ)),
+                    value: _watchSlots(slotsQ, today),
                     onRetry: () => ref.invalidate(slotsProvider(slotsQ)),
                     builder: (d) {
                       final slots = ((d['slots'] as List?) ?? const [])

@@ -71,7 +71,17 @@ class EcNavScaffold extends StatelessWidget {
             onSelected: onSelected,
             collapsed: !size.isExpandedOrLarger,
           ),
-          Expanded(child: body),
+          // Its own semantics container: the body is usually a nested
+          // navigator, whose route barrier blocks (BlockSemantics) whatever
+          // was painted before it in the same container: the side nav
+          // vanished from the accessibility tree (QA retest, 7 Dec 2026).
+          Expanded(
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: body,
+            ),
+          ),
         ],
       ),
     );
@@ -156,10 +166,17 @@ class _SideNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? EcColors.surface : const Color(0xB3FFFFFF);
+    // One node per item, named exactly as shown ("Appointments"), with its
+    // own tap action: without `container` and `excludeSemantics` the label
+    // merged with the item's text and its parent, so screen readers and
+    // Playwright could not find the items.
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       label: destination.label,
+      onTap: onTap,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         child: Container(
