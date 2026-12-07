@@ -79,6 +79,20 @@ abstract final class RegionalDisplay {
 
   static bool _hasZone(String? tz) => tz != null && Timezones.isValid(tz);
 
+  /// Today's calendar date (`YYYY-MM-DD`) in [timezone] (a branch zone),
+  /// else the clinic zone, else the device: at 22:13 in India a browser in
+  /// another zone (or a UTC test clock) must still say the clinic's date.
+  static String today({String? timezone, DateTime? now}) =>
+      isoDayIn(now ?? DateTime.now(), timezone: timezone);
+
+  /// The calendar date of [instant] in [timezone] (see [today]).
+  static String isoDayIn(DateTime instant, {String? timezone}) {
+    final tz = timezone ?? _timezone;
+    final d = _hasZone(tz) ? Timezones.toZone(instant, tz!) : instant.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year.toString().padLeft(4, '0')}-${two(d.month)}-${two(d.day)}';
+  }
+
   /// `2026-06-01T18:30:00Z` → `2 Jun 2026` in the clinic/branch zone.
   static String date(Object? iso, {String? timezone}) {
     final d = _parse(iso);

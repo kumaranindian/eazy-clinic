@@ -403,4 +403,27 @@ void main() {
       expect(report.argumentsIn('plain'), isEmpty);
     });
   });
+
+  test("today is the branch's date, not the device's or UTC's", () {
+    // 16:43 UTC on 7 Dec 2026 is 22:13 in India: still the 7th there
+    final at = DateTime.utc(2026, 12, 7, 16, 43);
+    expect(
+      RegionalDisplay.isoDayIn(at, timezone: 'Asia/Kolkata'),
+      '2026-12-07',
+    );
+    // 19:00 UTC is already the 8th in India
+    expect(
+      RegionalDisplay.isoDayIn(
+        DateTime.utc(2026, 12, 7, 19),
+        timezone: 'Asia/Kolkata',
+      ),
+      '2026-12-08',
+    );
+    // no branch zone: the clinic's zone applies
+    RegionalDisplay.update(language: 'en', timezone: 'America/New_York');
+    expect(
+      RegionalDisplay.isoDayIn(DateTime.utc(2026, 12, 8, 2)),
+      '2026-12-07',
+    );
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:backend/features/scheduling/time_support.dart';
 import 'package:test/test.dart';
 
 import '../../support/patient_fixtures.dart';
@@ -291,7 +292,8 @@ void main() {
         '17:20',
         '17:40',
       ]);
-      // type duration of 30 minutes
+      // a 30-minute type keeps the doctor's 20-minute grid; only starts whose
+      // 30 minutes fit the session (and miss the break) are offered
       final t30 = await h.freeSlots(
         'recep',
         c.br,
@@ -299,7 +301,116 @@ void main() {
         tuesday,
         typeId: c.type,
       );
-      expect(t30.map((e) => e['startTime']), ['09:00', '17:00', '17:30']);
+      expect(t30.map((e) => e['startTime']), ['09:00', '17:00', '17:20']);
+    });
+
+    group('QA 7 Dec 2026: the grid is the schedule, not type + buffer', () {
+      Future<(String, String)> setup({required int typeBuffer}) async {
+        final doc = await h.newDoctor(
+          'owner',
+          branchIds: [c.br],
+          name: 'Dr Karthik Raja',
+          n: '3',
+        );
+        await h.newSchedule(
+          'owner',
+          doc,
+          c.br,
+          duration: 15,
+          hours: weekly(
+            sessions: [
+              {'from': '09:00', 'to': '13:00'},
+              {'from': '17:00', 'to': '20:00'},
+            ],
+          ),
+        );
+        final type = await h.newType(
+          'owner',
+          name: 'General consultation $typeBuffer',
+          duration: 15,
+          buffer: typeBuffer,
+        );
+        return (doc, type);
+      }
+
+      test('15-minute schedule, 15 + 5 type: every 15 minutes on an empty '
+          'day, up to slots ending exactly at the session end', () async {
+        final (doc, type) = await setup(typeBuffer: 5);
+        final s = await h.freeSlots('recep', c.br, doc, tuesday, typeId: type);
+        final starts = s.map((e) => e['startTime']).toList();
+        expect(starts, [
+          for (var m = 9 * 60; m + 15 <= 13 * 60; m += 15) Hm.format(m),
+          for (var m = 17 * 60; m + 15 <= 20 * 60; m += 15) Hm.format(m),
+        ]);
+        expect(starts, containsAll(['12:45', '19:45']));
+        expect(starts, isNot(contains('13:00')));
+        expect(
+          s.firstWhere((e) => e['startTime'] == '19:45')['endTime'],
+          '20:00',
+        );
+      });
+
+      test('the last slot of a session (ends at the session end) is offered '
+          'after earlier bookings, and can be booked', () async {
+        final (doc, type) = await setup(typeBuffer: 0);
+        for (final (i, start) in ['19:00', '19:15', '19:30'].indexed) {
+          final p = await c.morePatient(i + 1);
+          await h.bookOk(
+            'recep',
+            h.bookBody(
+              patientId: p,
+              doctorId: doc,
+              branchId: c.br,
+              typeId: type,
+              startTime: start,
+            ),
+          );
+        }
+        final starts = (await h.freeSlots(
+          'recep',
+          c.br,
+          doc,
+          tuesday,
+          typeId: type,
+        )).map((e) => e['startTime']).toList();
+        expect(starts.where((t) => '$t'.compareTo('19:00') >= 0), ['19:45']);
+        await h.bookOk(
+          'recep',
+          h.bookBody(
+            patientId: c.patient,
+            doctorId: doc,
+            branchId: c.br,
+            typeId: type,
+            startTime: '19:45',
+          ),
+        );
+      });
+
+      test('a type buffer still keeps the next grid time free', () async {
+        final (doc, type) = await setup(typeBuffer: 5);
+        await h.bookOk(
+          'recep',
+          h.bookBody(
+            patientId: c.patient,
+            doctorId: doc,
+            branchId: c.br,
+            typeId: type,
+            startTime: '19:30',
+          ),
+        );
+        final starts = (await h.freeSlots(
+          'recep',
+          c.br,
+          doc,
+          tuesday,
+          typeId: type,
+        )).map((e) => e['startTime']).toList();
+        // 19:30-19:45 + 5 minutes holds the doctor until 19:50
+        expect(starts, isNot(contains('19:45')));
+        // and 19:15 + 5 minutes would run into the 19:30 booking
+        expect(starts, isNot(contains('19:15')));
+        expect(starts, contains('19:00'));
+      });
     });
 
     test('buffers separate appointments', () async {
