@@ -202,10 +202,25 @@ void main() {
         await open(t, _app(repo), '/clinic/patients');
         expect(find.text('Register patient'), findsNothing);
         expect(find.text('No patients found'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const PageStorageKey<String>('ec-side-panel')),
+            matching: find.text('Patients'),
+          ),
+          findsOneWidget,
+        );
 
         final hidden = _repo(['clinic.view', 'branches.view']);
         await open(t, _app(hidden), '/clinic');
-        expect(find.text('Patients'), findsNothing);
+        // the side navigation (the overview's plan card names patients too)
+        expect(
+          find.descendant(
+            of: find.byKey(const PageStorageKey<String>('ec-side-panel')),
+            matching: find.text('Patients'),
+          ),
+          findsNothing,
+        );
+        expect(find.text('Overview'), findsWidgets);
       },
     );
 

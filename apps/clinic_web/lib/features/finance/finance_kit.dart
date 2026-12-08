@@ -39,6 +39,43 @@ String bpsText(Object? bps) => bps is int
     ? '${(bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : 2)}%'
     : '—';
 
+/// Localized name of a payment method wire value (`cash`, `upi` ...).
+/// Methods a clinic configured itself fall back to a readable form.
+String paymentMethodLabel(AppLocalizations t, Object? method) =>
+    switch ('${method ?? ''}') {
+      'cash' => t.paymentMethodCash,
+      'upi' => t.paymentMethodUpi,
+      'card' => t.paymentMethodCard,
+      'bank_transfer' => t.paymentMethodBankTransfer,
+      'cheque' => t.paymentMethodCheque,
+      'online' => t.paymentMethodOnline,
+      _ => Fmt.humanize(method),
+    };
+
+/// Wire values offered in a record-dialog choice field under localized
+/// labels. The dialog returns the chosen label; [valueOf] maps it back so
+/// requests always carry the wire value.
+class LabeledChoices {
+  LabeledChoices(this.values, this.labelOf);
+
+  final List<String> values;
+  final String Function(String value) labelOf;
+
+  List<String> get options => [for (final v in values) labelOf(v)];
+
+  /// The label to preselect for [value], or null when it is not offered.
+  String? labelFor(Object? value) =>
+      value is String && values.contains(value) ? labelOf(value) : null;
+
+  /// The wire value behind a label the dialog returned.
+  String? valueOf(Object? label) {
+    for (final v in values) {
+      if (labelOf(v) == label) return v;
+    }
+    return null;
+  }
+}
+
 /// Gives a design-system button (which asks for unbounded width) the width of
 /// its own content.
 Widget sized(Widget button, [double minWidth = 0]) => ConstrainedBox(
@@ -119,7 +156,7 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
       );
       if (mounted) setState(() => _rows = rows);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = failureText(e));
+      if (mounted) setState(() => _error = failureText(e, context.l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -127,7 +164,7 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Find patient'),
+    title: Text(context.l10n.finFindPatient),
     content: SizedBox(
       width: 460,
       child: Column(
@@ -138,14 +175,14 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
             children: [
               Expanded(
                 child: EcTextField(
-                  label: 'Name, patient number or phone',
+                  label: context.l10n.finPatientSearchLabel,
                   controller: _q,
                   onSubmitted: (_) => _search(),
                 ),
               ),
               const SizedBox(width: EcSpacing.sm),
               IconButton(
-                tooltip: 'Search',
+                tooltip: context.l10n.actionSearch,
                 onPressed: _busy ? null : _search,
                 icon: const Icon(Icons.search),
               ),
@@ -153,7 +190,8 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
           ),
           if (_error != null)
             EcInlineMessage(tone: EcStatusTone.error, message: _error!),
-          if (_rows != null && _rows!.isEmpty) const Text('No patients found.'),
+          if (_rows != null && _rows!.isEmpty)
+            Text(context.l10n.finNoPatientsFound),
           if (_rows != null)
             Flexible(
               child: ListView(
@@ -163,7 +201,7 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
                     ListTile(
                       key: Key('pick-${p['patientId']}'),
                       title: Text('${p['fullName']}'),
-                      subtitle: Text('${p['mrn'] ?? ''}'),
+                      subtitle: Text(context.ltr(p['mrn'] ?? '')),
                       onTap: () => Navigator.of(context).pop(p),
                     ),
                 ],
@@ -175,7 +213,7 @@ class _PatientPickerState extends ConsumerState<_PatientPicker> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
     ],
   );

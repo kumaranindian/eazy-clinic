@@ -34,6 +34,13 @@ abstract final class EcColors {
   static const Color warningBackground = Color(0xFFFEF3E2);
   static const Color errorBackground = Color(0xFFFDECEE);
 
+  // On the navy side panel (white at reduced opacity).
+  static const Color navOnDarkMuted = Color(0xC7FFFFFF); // entries, 78%
+  static const Color navOnDarkSection = Color(0x99FFFFFF); // group titles
+  static const Color navOnDarkSelected = Color(0x26FFFFFF); // current entry
+  static const Color navOnDarkHover = Color(0x14FFFFFF);
+  static const Color navOnDarkDivider = Color(0x1FFFFFFF);
+
   // Disabled states
   static const Color disabledBackground = Color(0xFFE5E7EB);
   static const Color disabledForeground = Color(0xFF9CA3AF);

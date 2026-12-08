@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:app_core/app_core.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,15 +64,18 @@ final documentPickerProvider = Provider<Future<PickedDocument?> Function()>(
   },
 );
 
-/// Date of birth for display. An estimated one (only the age was known at
-/// registration) is shown as an age so it is never mistaken for a real date.
-String birthLabel(Map<String, Object?> p) {
+/// Date of birth for display, in the user's language. An estimated one (only
+/// the age was known at registration) is shown as an age so it is never
+/// mistaken for a real date.
+String birthLabel(AppLocalizations t, Map<String, Object?> p) {
   final dob = '${p['dateOfBirth'] ?? ''}';
-  if (p['dateOfBirthEstimated'] != true) return dob.isEmpty ? '—' : dob;
+  if (p['dateOfBirthEstimated'] != true) {
+    return dob.isEmpty ? '—' : RegionalDisplay.shortDate(dob);
+  }
   final d = DateTime.tryParse(dob);
-  if (d == null) return 'Age estimated';
+  if (d == null) return t.patientAgeEstimated;
   final now = DateTime.now();
   var age = now.year - d.year;
   if (now.month < d.month || (now.month == d.month && now.day < d.day)) age--;
-  return 'About $age years (estimated DOB)';
+  return t.patientAboutYearsEstimated(age);
 }

@@ -13,6 +13,7 @@ import '../platform/common/paging.dart';
 import 'appointment_service.dart';
 import 'appointment_type_service.dart';
 import 'availability_service.dart';
+import 'front_desk_service.dart';
 import 'queue_service.dart';
 import 'scheduling_support.dart';
 import 'slot_service.dart';
@@ -26,6 +27,7 @@ class SchedulingModule {
     types = AppointmentTypeService(support);
     slots = SlotService(support, availability, types);
     queue = QueueService(support);
+    frontDesk = FrontDeskService(support, availability, slots);
     appointments = AppointmentService(support, slots, types, queue, patients);
   }
 
@@ -61,6 +63,7 @@ class SchedulingModule {
   late final AppointmentTypeService types;
   late final SlotService slots;
   late final QueueService queue;
+  late final FrontDeskService frontDesk;
   late final AppointmentService appointments;
 }
 
@@ -194,7 +197,9 @@ void registerSchedulingRoutes(ClinicModule m, SchedulingModule s, Router r) {
         t,
         req,
         branchId: m.query(req, 'branchId'),
+        doctorId: m.query(req, 'doctorId'),
         from: m.query(req, 'from'),
+        scope: m.query(req, 'scope'),
       );
       return exceptionList(req, p);
     }),
@@ -257,7 +262,12 @@ void registerSchedulingRoutes(ClinicModule m, SchedulingModule s, Router r) {
   r.get(
     '$_v1/appointment-types',
     m.secured((Request req, TenantContext t) async {
-      final p = await s.types.list(t, req, status: m.query(req, 'status'));
+      final p = await s.types.list(
+        t,
+        req,
+        status: m.query(req, 'status'),
+        doctorId: m.query(req, 'doctorId'),
+      );
       return m.list(req, p, (d) => AppointmentTypeService.present(d.data));
     }),
   );
@@ -521,6 +531,47 @@ void registerSchedulingRoutes(ClinicModule m, SchedulingModule s, Router r) {
           branchId: branchId,
           date: m.query(req, 'date'),
           doctorId: m.query(req, 'doctorId'),
+        ),
+      );
+    }),
+  );
+  // clinic overview: today and the week at one branch
+  String branchParam(Request req) =>
+      m.query(req, 'branchId') ??
+      (throw const ApiException.badRequest('branchId is required.'));
+  r.get(
+    '$_v1/front-desk/today',
+    m.secured(
+      (Request req, TenantContext t) async =>
+          ok(req, await s.frontDesk.today(t, branchId: branchParam(req))),
+    ),
+  );
+  r.get(
+    '$_v1/front-desk/week',
+    m.secured((Request req, TenantContext t) async {
+      final days = m.query(req, 'days');
+      final n = days == null ? 8 : int.tryParse(days);
+      if (n == null) {
+        throw const ApiException.badRequest('days must be a number.');
+      }
+      return ok(
+        req,
+        await s.frontDesk.week(t, branchId: branchParam(req), days: n),
+      );
+    }),
+  );
+  r.get(
+    '$_v1/queues/board',
+    m.secured((Request req, TenantContext t) async {
+      s.support.requireFeature(t);
+      return ok(
+        req,
+        await s.queue.board(
+          t,
+          branchId:
+              m.query(req, 'branchId') ??
+              (throw const ApiException.badRequest('branchId is required.')),
+          date: m.query(req, 'date'),
         ),
       );
     }),

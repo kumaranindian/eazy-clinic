@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'ec_texts.dart';
+
 /// The approved EazyClinic logo. Always uses the original artwork; the
 /// aspect ratio is preserved (never stretch). Keep clear space around it of at
 /// least a quarter of its height.
@@ -19,7 +21,7 @@ class EcBrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'EazyClinic. You Care. We Manage.',
+      label: EcTexts.of(context).brandLabel,
       image: true,
       child: ExcludeSemantics(
         child: Image.asset(

@@ -23,7 +23,10 @@ abstract final class Fmt {
     return s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1);
   }
 
-  static String limit(Object? v) => v == null ? 'Unlimited' : '$v';
+  /// A plan limit; `null` is unlimited. Pass [t] (`context.l10n`) for the
+  /// word in the user's language.
+  static String limit(Object? v, [AppLocalizations? t]) =>
+      v == null ? (t?.commonUnlimited ?? 'Unlimited') : '$v';
 
   static EcStatusTone tone(Object? status) => switch ('$status') {
     'active' ||

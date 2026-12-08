@@ -22,7 +22,19 @@ abstract final class RegionalDisplay {
   static String _currency = 'INR';
 
   /// Loads date symbols for all locales. Call once before `runApp`.
-  static Future<void> ensureInitialized() => initializeDateFormatting();
+  static Future<void> ensureInitialized() async {
+    await initializeDateFormatting();
+    _latinDigits();
+  }
+
+  /// Digit policy (see [_safe]): Arabic dates use Western digits even after
+  /// `flutter_localizations` registers its own Arabic date symbols, whose
+  /// zero digit is Arabic-Indic.
+  static void _latinDigits() {
+    for (final l in const ['ar', 'ar_EG', 'ar_SA', 'ar_DZ']) {
+      DateFormat.useNativeDigitsByDefaultFor(l, false);
+    }
+  }
 
   /// Sets the active display settings.
   static void update({
@@ -36,6 +48,7 @@ abstract final class RegionalDisplay {
     _timezone = timezone;
     _currency = currency ?? 'INR';
     Intl.defaultLocale = locale;
+    _latinDigits();
   }
 
   /// Back to the pre-configuration defaults.
@@ -63,8 +76,16 @@ abstract final class RegionalDisplay {
 
   /// Runs [format] with the best locale for which data is available (full
   /// locale, then language, then English).
+  ///
+  /// Digit policy: Arabic always uses Western (Latin) digits, whatever the
+  /// clinic's country, so dates, amounts, MRNs, tokens and phone numbers on
+  /// one screen never mix two digit systems (`ar_EG` data would otherwise
+  /// switch to Arabic-Indic digits).
   static String _safe(String Function(String locale) format) {
-    for (final l in [locale, _language, 'en']) {
+    final candidates = _language == 'ar'
+        ? const ['ar', 'en']
+        : [locale, _language, 'en'];
+    for (final l in candidates) {
       try {
         return format(l);
       } on Object {
@@ -135,10 +156,71 @@ abstract final class RegionalDisplay {
     final d = isoDate is String ? DateTime.tryParse(isoDate) : null;
     if (d == null) return '—';
     final day = DateTime(d.year, d.month, d.day);
+    // English keeps its established `Tue, 26 Jan 2027`; other languages use
+    // their own order and punctuation (Arabic comma, Tamil word order).
     return _safe(
-      (l) => DateFormat('EEE, d MMM y', l.replaceAll('-', '_')).format(day),
+      (l) =>
+          (l.startsWith('en')
+                  ? DateFormat('EEE, d MMM y', _icu(l))
+                  : DateFormat.yMMMEd(_icu(l)))
+              .format(day),
     );
   }
+
+  /// A calendar date (`2026-12-08`) → `8 Dec 2026` in the active language
+  /// (Latin digits in Arabic). Never shifted by a time zone.
+  static String shortDate(Object? isoDate) {
+    final day = _calendarDay(isoDate);
+    if (day == null) return '—';
+    return _safe((l) => DateFormat.yMMMd(_icu(l)).format(day));
+  }
+
+  /// `2026-12-08` → `8 Dec` (no year), for week headers and chips.
+  static String dayMonth(Object? isoDate) {
+    final day = _calendarDay(isoDate);
+    if (day == null) return '—';
+    return _safe((l) => DateFormat.MMMd(_icu(l)).format(day));
+  }
+
+  /// `2026-12-08` → `Tue`.
+  static String weekdayShort(Object? isoDate) {
+    final day = _calendarDay(isoDate);
+    if (day == null) return '—';
+    return _safe((l) => DateFormat.E(_icu(l)).format(day));
+  }
+
+  /// `2026-12-08` → `December 2026`.
+  static String monthYear(Object? isoDate) {
+    final day = _calendarDay(isoDate);
+    if (day == null) return '—';
+    return _safe((l) => DateFormat.yMMMM(_icu(l)).format(day));
+  }
+
+  /// A wall-clock time from the API (`17:00`, `09:30:00`) → the language's
+  /// 24-hour form. The stored value is never changed.
+  static String clock(Object? hhmm) {
+    final m = hhmm is String
+        ? RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm)
+        : null;
+    if (m == null) return hhmm is String && hhmm.isNotEmpty ? hhmm : '—';
+    final t = DateTime(2000, 1, 1, int.parse(m[1]!), int.parse(m[2]!));
+    return _safe((l) => DateFormat.Hm(_icu(l)).format(t));
+  }
+
+  /// `17:00`, `17:15` → `17:00–17:15`.
+  static String clockRange(Object? start, Object? end) =>
+      end == null || end == '' ? clock(start) : '${clock(start)}–${clock(end)}';
+
+  static DateTime? _calendarDay(Object? isoDate) {
+    final d = isoDate is DateTime
+        ? isoDate
+        : isoDate is String
+        ? DateTime.tryParse(isoDate)
+        : null;
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
+
+  static String _icu(String l) => l.replaceAll('-', '_');
 
   static String number(num value, {int? decimalDigits}) => _safe(
     (l) => LocaleFormatter(l).number(value, decimalDigits: decimalDigits),

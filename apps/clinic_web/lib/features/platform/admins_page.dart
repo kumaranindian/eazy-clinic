@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -25,43 +26,43 @@ class PlatformAdminsPage extends ConsumerWidget {
         .contains(Permission.manageAdmins);
     final repo = ref.read(controlPlaneRepositoryProvider);
     void refresh() => ref.invalidate(listProvider(q));
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Platform administrators',
-          subtitle:
-              'People who can run the EazyClinic platform. Support admins can read; super admins can change things.',
+          title: t.adminsTitle,
+          subtitle: t.adminsSubtitle(context.ltr('EazyClinic')),
           actions: [
             if (manage)
               sized(
                 EcPrimaryButton(
                   key: const Key('add-admin'),
-                  label: 'Add administrator',
+                  label: t.adminsAdd,
                   onPressed: () async {
                     final v = await showRecordDialog(
                       context,
-                      title: 'Add a platform administrator',
-                      confirmLabel: 'Grant role',
-                      note:
-                          'The person must already have signed up and verified their e-mail address.',
-                      fields: const [
+                      title: t.adminsAddTitle,
+                      confirmLabel: t.adminsGrantRole,
+                      note: t.adminsAddNote,
+                      fields: [
                         FieldSpec(
                           'email',
-                          'E-mail address',
+                          t.fieldEmailAddress,
                           required: true,
                           maxLength: 254,
                         ),
                         FieldSpec(
                           'role',
-                          'Role',
+                          t.fieldRole,
                           kind: FieldKind.choice,
                           required: true,
                           options: ['platform_support_admin', 'super_admin'],
+                          optionLabel: memberRoleLabel,
                         ),
                         FieldSpec(
                           'reason',
-                          'Reason',
+                          t.fieldReason,
                           kind: FieldKind.multiline,
                           required: true,
                           maxLength: 500,
@@ -73,7 +74,7 @@ class PlatformAdminsPage extends ConsumerWidget {
                       context,
                       action: () async =>
                           repo.sendMap('POST', '/platform/admins', v),
-                      success: 'Role granted',
+                      success: t.adminsRoleGranted,
                       after: refresh,
                     );
                   },
@@ -100,7 +101,7 @@ class PlatformAdminsPage extends ConsumerWidget {
                               style: EcTypography.bodyStrong,
                             ),
                             Text(
-                              '${a['email']} · ${Fmt.humanize(a['platformRole'])}',
+                              '${context.ltr(a['email'])} · ${_platformRole(context, a['platformRole'])}',
                               style: EcTypography.bodySecondary,
                             ),
                           ],
@@ -113,15 +114,13 @@ class PlatformAdminsPage extends ConsumerWidget {
                           onPressed: () async {
                             final v = await showRecordDialog(
                               context,
-                              title:
-                                  'Remove ${a['displayName']} as administrator',
-                              confirmLabel: 'Remove role',
-                              note:
-                                  'They keep their account but lose all platform access at once.',
-                              fields: const [
+                              title: t.adminsRemoveTitle('${a['displayName']}'),
+                              confirmLabel: t.adminsRemoveRole,
+                              note: t.adminsRemoveNote,
+                              fields: [
                                 FieldSpec(
                                   'reason',
-                                  'Reason',
+                                  t.fieldReason,
                                   kind: FieldKind.multiline,
                                   required: true,
                                   maxLength: 500,
@@ -136,11 +135,11 @@ class PlatformAdminsPage extends ConsumerWidget {
                                 '/platform/admins/${a['uid']}/revoke',
                                 v,
                               ),
-                              success: 'Role removed',
+                              success: t.adminsRoleRemoved,
                               after: refresh,
                             );
                           },
-                          child: const Text('Remove'),
+                          child: Text(t.actionRemove),
                         ),
                     ],
                   ),
@@ -152,3 +151,10 @@ class PlatformAdminsPage extends ConsumerWidget {
     );
   }
 }
+
+/// Platform role name as the list shows it (`Platform support admin`).
+String _platformRole(BuildContext context, Object? wire) => switch (wire) {
+  'super_admin' => context.l10n.roleSuperAdmin,
+  'platform_support_admin' => context.l10n.platformSupportAdminLong,
+  _ => Fmt.humanize(wire),
+};

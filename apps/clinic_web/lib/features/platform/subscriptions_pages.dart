@@ -12,6 +12,7 @@ import '../shared/reason_dialog.dart';
 import '../shared/table_list_screen.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
+import 'plans_pages.dart' show planFeatureName;
 
 /// Statuses under which a passed end date matters (renewal is overdue).
 const _running = {'trial', 'active', 'past_due'};
@@ -28,86 +29,87 @@ class SubscriptionsPage extends ConsumerWidget {
         ? (ref.watch(dashboardProvider).value?['subscriptions'] as Map?)
         : null;
     final plans = ref.watch(allPlansProvider).value ?? const <Json>[];
+    final t = context.l10n;
     return TableListScreen(
-      title: 'Subscriptions',
-      subtitle:
-          'Each clinic\'s plan, term and status. Admin-managed; no online payments are connected yet.',
+      title: t.subscriptionsTitle,
+      subtitle: t.subscriptionsSubtitle,
       path: '/platform/subscriptions',
-      noun: 'subscriptions',
-      nounOne: 'subscription',
+      noun: t.subscriptionsNounMany,
+      nounOne: t.subscriptionsNounOne,
       summary: counts == null
           ? null
           : SummaryStrip([
-              ('Active', counts['active']),
-              ('On trial', counts['trial']),
-              ('Past due', counts['pastDue']),
-              ('Expired', counts['expired']),
-              ('Suspended', counts['suspended']),
+              (t.statusActive, counts['active']),
+              (t.subscriptionsOnTrial, counts['trial']),
+              (t.statusPastDue, counts['pastDue']),
+              (t.statusExpired, counts['expired']),
+              (t.statusSuspended, counts['suspended']),
             ]),
-      dateFilter: const DateFilter(
-        label: 'Date range',
-        fields: [('created', 'Created'), ('ends', 'Ends')],
+      dateFilter: DateFilter(
+        label: t.fieldDateRange,
+        fields: [('created', t.fieldCreated), ('ends', t.fieldEnds)],
       ),
       filters: [
         ChoiceFilter(
-          'Status',
+          t.fieldStatus,
           'status',
-          allLabel: 'All statuses',
+          allLabel: t.filterAllStatuses,
           options: [
             for (final s in SubscriptionStatus.values)
-              (s.wireName, Fmt.humanize(s.wireName)),
+              (s.wireName, statusLabel(t, s.wireName)),
           ],
         ),
         ChoiceFilter(
-          'Plan',
+          t.fieldPlan,
           'planId',
-          allLabel: 'All plans',
+          allLabel: t.subscriptionsAllPlans,
           options: [for (final p in plans) ('${p['planId']}', '${p['name']}')],
         ),
-        const TextFilter('Tenant ID', 'tenantId', hint: 'ten_…'),
+        TextFilter(t.fieldTenantId, 'tenantId', hint: 'ten_…'),
       ],
-      emptyTitle: 'No subscriptions yet',
-      emptyMessage:
-          'Assign a plan to an approved clinic to create a subscription.',
+      emptyTitle: t.subscriptionsEmptyTitle,
+      emptyMessage: t.subscriptionsEmptyMessage,
       onRowTap: (s) =>
           context.go('/platform/subscriptions/${s['subscriptionId']}'),
-      rowSemanticLabel: (s) =>
-          'Subscription of ${s['clinicName'] ?? s['tenantId']}, ${s['effectiveStatus'] ?? s['status']}',
+      rowSemanticLabel: (s) => t.subscriptionRowSemantic(
+        '${s['clinicName'] ?? s['tenantId']}',
+        statusLabel(t, s['effectiveStatus'] ?? s['status']),
+      ),
       minTableWidth: 1100,
       columns: [
         EcTableColumn(
-          label: 'Clinic',
+          label: t.fieldClinic,
           flex: 3,
           cell: (s) => EcTableText(
             orDash(s['clinicName'] ?? s['tenantId']),
             strong: true,
-            secondary: '${s['tenantId']}',
+            secondary: context.ltr(s['tenantId']),
           ),
         ),
         EcTableColumn(
-          label: 'Plan',
+          label: t.fieldPlan,
           flex: 2,
           cell: (s) => EcTableText(
             orDash(s['name']),
-            secondary: 'Version ${s['planVersion'] ?? '—'}',
+            secondary: t.planVersionLabel('${s['planVersion'] ?? '—'}'),
           ),
         ),
         EcTableColumn(
-          label: 'Price',
+          label: t.fieldPrice,
           flex: 2,
           numeric: true,
           cell: (s) => EcTableText(
             Fmt.money(s['priceMinor'], s['currency']),
-            secondary: Fmt.humanize(s['billingInterval']),
+            secondary: statusLabel(t, s['billingInterval']),
           ),
         ),
         EcTableColumn(
-          label: 'Started',
+          label: t.fieldStarted,
           flex: 2,
           cell: (s) => EcTableText(Fmt.date(s['startDate'])),
         ),
         EcTableColumn(
-          label: 'Ends',
+          label: t.fieldEnds,
           flex: 2,
           cell: (s) {
             final end = DateTime.tryParse('${s['endDate'] ?? ''}');
@@ -120,14 +122,14 @@ class SubscriptionsPage extends ConsumerWidget {
               secondary: s['endDate'] == null
                   ? null
                   : overdue
-                  ? 'Lapsed ${relativeDays(s['endDate'])}'
-                  : relativeDays(s['endDate']),
+                  ? t.subscriptionLapsed(relativeDays(s['endDate'], t: t))
+                  : relativeDays(s['endDate'], t: t),
               secondaryTone: overdue ? EcColors.warning : null,
             );
           },
         ),
         EcTableColumn(
-          label: 'Status',
+          label: t.fieldStatus,
           width: 150,
           cell: (s) {
             final effective = s['effectiveStatus'] ?? s['status'];
@@ -138,15 +140,17 @@ class SubscriptionsPage extends ConsumerWidget {
               children: [
                 statusChip(effective),
                 Text(
-                  'Recorded: ${Fmt.humanize(s['status'])}',
+                  t.subscriptionRecorded(statusLabel(t, s['status'])),
                   style: EcTypography.helper,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             );
           },
         ),
         EcTableColumn(
-          label: 'Created',
+          label: t.fieldCreated,
           flex: 2,
           cell: (s) => EcTableText(Fmt.date(s['createdAt'])),
         ),
@@ -176,6 +180,7 @@ class SubscriptionDetailPage extends ConsumerWidget {
         final overrides = (s['overrides'] as Map<String, Object?>?) ?? const {};
         final manage = can.contains(Permission.manageSubscriptions);
         final live = status != 'cancelled';
+        final t = context.l10n;
         Future<void> withReason(
           String title,
           String label,
@@ -186,7 +191,7 @@ class SubscriptionDetailPage extends ConsumerWidget {
           final reason = await showReasonDialog(
             context,
             title: title,
-            message: 'This is recorded in the audit log.',
+            message: t.subscriptionAuditNote,
             confirmLabel: label,
             destructive: destructive,
           );
@@ -206,13 +211,13 @@ class SubscriptionDetailPage extends ConsumerWidget {
             PageHeader(
               title: '${s['name']}',
               subtitle:
-                  '${s['clinicName'] ?? s['tenantId']} · ${s['subscriptionId']}',
+                  '${s['clinicName'] ?? context.ltr(s['tenantId'])} · ${context.ltr(s['subscriptionId'])}',
               actions: [
                 statusChip(effective),
                 if (manage && live) ...[
                   if (status == 'trial')
                     EcSecondaryButton(
-                      label: 'Extend trial',
+                      label: t.subscriptionExtendTrial,
                       compact: true,
                       onPressed: () async {
                         final days = await showDialog<int>(
@@ -221,36 +226,36 @@ class SubscriptionDetailPage extends ConsumerWidget {
                         );
                         if (days == null || !context.mounted) return;
                         await withReason(
-                          'Extend trial by $days days',
-                          'Extend',
+                          t.subscriptionExtendTrialBy(days),
+                          t.subscriptionExtend,
                           (r) => repo.extendTrial(subscriptionId, days, r),
-                          'Trial extended.',
+                          t.subscriptionTrialExtended,
                         );
                       },
                     ),
                   EcSecondaryButton(
-                    label: 'Renew',
+                    label: t.subscriptionRenew,
                     compact: true,
                     onPressed: () => runAction(
                       context,
                       action: () => repo.renew(subscriptionId),
-                      success: 'Subscription renewed.',
+                      success: t.subscriptionRenewed,
                       after: reload,
                     ),
                   ),
                   if (status == 'active')
                     EcSecondaryButton(
-                      label: 'Mark past due',
+                      label: t.subscriptionMarkPastDue,
                       compact: true,
                       onPressed: () => runAction(
                         context,
                         action: () => repo.markPastDue(subscriptionId),
-                        success: 'Marked past due.',
+                        success: t.subscriptionMarkedPastDue,
                         after: reload,
                       ),
                     ),
                   EcSecondaryButton(
-                    label: 'Change plan',
+                    label: t.subscriptionChangePlan,
                     compact: true,
                     onPressed: () async {
                       final planId = await showDialog<String>(
@@ -259,33 +264,33 @@ class SubscriptionDetailPage extends ConsumerWidget {
                       );
                       if (planId == null || !context.mounted) return;
                       await withReason(
-                        'Change plan',
-                        'Change plan',
+                        t.subscriptionChangePlan,
+                        t.subscriptionChangePlan,
                         (r) => repo.changePlan(subscriptionId, planId, r),
-                        'Plan changed.',
+                        t.subscriptionPlanChanged,
                       );
                     },
                   ),
                   if (status != 'suspended')
                     EcSecondaryButton(
-                      label: 'Suspend',
+                      label: t.tenantSuspend,
                       compact: true,
                       onPressed: () => withReason(
-                        'Suspend subscription',
-                        'Suspend',
+                        t.subscriptionSuspendTitle,
+                        t.tenantSuspend,
                         (r) => repo.suspendSubscription(subscriptionId, r),
-                        'Subscription suspended.',
+                        t.subscriptionSuspended,
                         destructive: true,
                       ),
                     ),
                   EcSecondaryButton(
-                    label: 'Cancel',
+                    label: t.cancel,
                     compact: true,
                     onPressed: () => withReason(
-                      'Cancel subscription',
-                      'Cancel subscription',
+                      t.subscriptionCancelTitle,
+                      t.subscriptionCancelTitle,
                       (r) => repo.cancelSubscription(subscriptionId, r),
-                      'Subscription cancelled.',
+                      t.subscriptionCancelled,
                       destructive: true,
                     ),
                   ),
@@ -297,28 +302,33 @@ class SubscriptionDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
                   tone: EcStatusTone.warning,
-                  message:
-                      'Recorded status is "${Fmt.humanize(status)}" but its end date has passed, so it is treated as expired. Renew it to restore access.',
+                  message: t.subscriptionTreatedExpired(statusLabel(t, status)),
                 ),
               ),
             Section(
-              title: 'Terms (snapshot at assignment)',
+              title: t.subscriptionTermsSection,
               child: KeyValues([
-                ('Tenant', s['tenantId']),
-                ('Plan', '${s['name']} (v${s['planVersion']})'),
+                (t.fieldTenant, s['tenantId']),
                 (
-                  'Price',
-                  '${Fmt.money(s['priceMinor'], s['currency'])} / ${s['billingInterval']}',
+                  t.fieldPlan,
+                  t.planNameVersion('${s['name']}', '${s['planVersion']}'),
                 ),
-                ('Started', Fmt.date(s['startDate'])),
-                ('Trial ends', Fmt.date(s['trialEndDate'])),
-                ('Ends', Fmt.date(s['endDate'])),
-                ('Cancellation reason', s['cancellationReason']),
-                ('Previous subscription', s['previousSubscriptionId']),
+                (
+                  t.fieldPrice,
+                  t.pricePerInterval(
+                    Fmt.money(s['priceMinor'], s['currency']),
+                    '${s['billingInterval']}',
+                  ),
+                ),
+                (t.fieldStarted, Fmt.date(s['startDate'])),
+                (t.fieldTrialEnds, Fmt.date(s['trialEndDate'])),
+                (t.fieldEnds, Fmt.date(s['endDate'])),
+                (t.fieldCancellationReason, s['cancellationReason']),
+                (t.fieldPreviousSubscription, s['previousSubscriptionId']),
               ]),
             ),
             Section(
-              title: 'Entitlement overrides',
+              title: t.subscriptionOverridesTitle,
               trailing: can.contains(Permission.overrideEntitlements) && live
                   ? TextButton(
                       onPressed: () async {
@@ -334,8 +344,8 @@ class SubscriptionDetailPage extends ConsumerWidget {
                         );
                         if (result == null || !context.mounted) return;
                         await withReason(
-                          'Save entitlement overrides',
-                          'Save',
+                          t.subscriptionSaveOverrides,
+                          t.save,
                           (r) => ref
                               .read(apiClientProvider)
                               .patch(
@@ -347,14 +357,14 @@ class SubscriptionDetailPage extends ConsumerWidget {
                                   'reason': r,
                                 },
                               ),
-                          'Overrides saved.',
+                          t.subscriptionOverridesSaved,
                         );
                       },
-                      child: const Text('Edit'),
+                      child: Text(t.actionEdit),
                     )
                   : null,
               child: overrides.isEmpty
-                  ? const Text('None. The plan defaults apply.')
+                  ? Text(t.subscriptionNoOverrides)
                   : KeyValues([
                       for (final e
                           in ((overrides['features']
@@ -362,13 +372,13 @@ class SubscriptionDetailPage extends ConsumerWidget {
                                   const {})
                               .entries)
                         (
-                          Fmt.humanize(e.key),
-                          e.value == true ? 'Enabled' : 'Disabled',
+                          planFeatureName(t, e.key),
+                          e.value == true ? t.valueEnabled : t.valueDisabled,
                         ),
                     ]),
             ),
             Section(
-              title: 'History',
+              title: t.subscriptionHistory,
               child: Column(
                 children: [
                   for (final h in history)
@@ -411,24 +421,27 @@ class _DaysDialogState extends State<_DaysDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Extend trial'),
+      title: Text(t.subscriptionExtendTrial),
       content: Form(
         key: _form,
         child: EcTextField(
-          label: 'Days (1–90)',
+          label: t.subscriptionDaysField,
           controller: _days,
           keyboardType: TextInputType.number,
           validator: (v) {
             final n = int.tryParse((v ?? '').trim());
-            return n == null || n < 1 || n > 90 ? 'Enter 1 to 90.' : null;
+            return n == null || n < 1 || n > 90
+                ? t.subscriptionDaysInvalid
+                : null;
           },
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -436,7 +449,7 @@ class _DaysDialogState extends State<_DaysDialog> {
               Navigator.of(context).pop(int.parse(_days.text.trim()));
             }
           },
-          child: const Text('Continue'),
+          child: Text(context.l10n.actionContinue),
         ),
       ],
     );
@@ -456,15 +469,16 @@ class _PlanPickerDialogState extends ConsumerState<_PlanPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final plans = ref.watch(activePlansProvider);
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Choose the new plan'),
+      title: Text(t.subscriptionChooseNewPlan),
       content: SizedBox(
         width: 420,
         child: plans.when(
           loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Text(failureText(e)),
+          error: (e, _) => Text(failureText(e, context.l10n)),
           data: (list) => EcDropdown<String>(
-            label: 'Plan',
+            label: t.fieldPlan,
             items: [for (final p in list) p['planId'] as String],
             value: _plan,
             itemLabel: (id) =>
@@ -476,13 +490,13 @@ class _PlanPickerDialogState extends ConsumerState<_PlanPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _plan == null
               ? null
               : () => Navigator.of(context).pop(_plan),
-          child: const Text('Continue'),
+          child: Text(context.l10n.actionContinue),
         ),
       ],
     );
@@ -505,8 +519,9 @@ class _OverridesDialogState extends State<_OverridesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Entitlement overrides'),
+      title: Text(t.subscriptionOverridesTitle),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -517,18 +532,21 @@ class _OverridesDialogState extends State<_OverridesDialog> {
                 MergeSemantics(
                   child: Row(
                     children: [
-                      Expanded(child: Text(Fmt.humanize(k))),
+                      Expanded(child: Text(planFeatureName(t, k))),
                       DropdownButton<bool?>(
                         value: _state[k],
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: null,
-                            child: Text('Plan default'),
+                            child: Text(t.subscriptionPlanDefault),
                           ),
-                          DropdownMenuItem(value: true, child: Text('Enabled')),
+                          DropdownMenuItem(
+                            value: true,
+                            child: Text(t.valueEnabled),
+                          ),
                           DropdownMenuItem(
                             value: false,
-                            child: Text('Disabled'),
+                            child: Text(t.valueDisabled),
                           ),
                         ],
                         onChanged: (v) => setState(() => _state[k] = v),
@@ -543,14 +561,14 @@ class _OverridesDialogState extends State<_OverridesDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop({
             for (final e in _state.entries)
               if (e.value != null) e.key: e.value!,
           }),
-          child: const Text('Continue'),
+          child: Text(context.l10n.actionContinue),
         ),
       ],
     );

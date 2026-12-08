@@ -62,6 +62,17 @@ Dio, one `ApiClient` per app configured with `ClientConfig.apiBaseUrl` + `/api/v
 - JSON `camelCase`; enum wire values `snake_case` strings (`wireName`), never `index`.
 - Format with `dart format` (CI/`check_all.sh` fails on diffs). Imports sorted; relative imports inside a package's `lib/`, package imports across packages.
 
+## 6b. User-visible text (localization)
+
+- No hard-coded user-visible strings in app code. Every label, title, hint, helper/validation text, tooltip, semantics label, message and empty state is a key in `packages/app_core/lib/l10n/app_en.arb` with real `ta`, `hi` and `ar` translations, read with `context.l10n.<key>` (ADR 089, 116).
+- Keys are `lowerCamelCase` with a feature prefix (`appt…`, `patient…`, `invoice…`); shared ones use `action…`, `field…`, `filter…`, `status…`, `nav…`, `role…`, `crumb…`. Reuse a key only when the English text is identical.
+- Use placeholders and ICU `plural`/`select`; never concatenate translated pieces. Arabic plurals carry `=0`, `=1`, `=2`, `few`, `many`, `other`.
+- API values (statuses, roles, sex) are shown through `statusLabel`, `memberRoleLabel`, `sexLabel`; the wire value itself is never translated or changed.
+- Dates, clock times, numbers and money go through `RegionalDisplay`; stored and API values stay ISO. Arabic uses Western digits.
+- Codes, MRNs, tokens, phone numbers, emails and the brand stay Latin: `EcLtrText` when shown alone, `context.ltr(value)` inside a translated sentence.
+- Add strings by merging a fragment (`node scripts/l10n_merge.js <fragment.json>`: key → `{en, ta, hi, ar, description?, placeholders?}`) or by editing all four ARB files, then `flutter gen-l10n` in `packages/app_core`. `dart run tool/l10n_report.dart --check` (part of `scripts/check_all.sh`) fails when a language lacks a key or a placeholder; `apps/clinic_web/test/l10n_screens_test.dart` fails when English text, Arabic-Indic digits or an overflow is left on any clinic page in ta, hi or ar.
+- Long Tamil and Hindi labels: allow wrapping, or `maxLines: 1` with ellipsis in tight places.
+
 ## 7. Dependencies
 
 Add a dependency only when it removes real complexity; record the reason in the PR and, for new frameworks, in MASTER_ARCHITECTURE (ADR).

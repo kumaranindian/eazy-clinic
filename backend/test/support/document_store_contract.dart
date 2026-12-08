@@ -209,6 +209,25 @@ void documentStoreContract(
       }
     });
 
+    test('equality with null matches stored nulls only', () async {
+      await store.commit([
+        CreateOp('$p/z1', {'k': null, 'n': 1}),
+        CreateOp('$p/z2', {'k': 'x', 'n': 2}),
+        CreateOp('$p/z3', {'n': 3}),
+      ]);
+      final r = await store.query(
+        DocQuery(
+          p,
+          filters: const [
+            QueryFilter('k', FilterOp.eq, null),
+            QueryFilter('n', FilterOp.gte, 1),
+          ],
+          orderBy: const OrderBy('n'),
+        ),
+      );
+      expect(ids(r), ['z1']);
+    });
+
     test('count honours filters', () async {
       expect(await store.count(DocQuery(p)), 7);
       expect(

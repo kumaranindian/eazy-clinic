@@ -90,6 +90,7 @@ void registerPatientRoutes(
         gender: m.query(req, 'gender'),
         from: m.query(req, 'from'),
         to: m.query(req, 'to'),
+        withTotal: m.query(req, 'withTotal') == 'true',
       );
       return m.list(req, page, (d) => p.patients.listItem(d.data));
     }),

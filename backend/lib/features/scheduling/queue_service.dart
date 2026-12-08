@@ -328,6 +328,206 @@ class QueueService {
     return summary(t, q);
   }
 
+  /// The day at one branch, doctor by doctor: every doctor assigned to the
+  /// branch (or with appointments or a queue there that day), their
+  /// appointments in time order with the queue state of each checked-in
+  /// patient, and the counts the front desk watches. One request instead of
+  /// one per doctor. No clinical data: names, MRNs, times and states only.
+  Future<Map<String, Object?>> board(
+    TenantContext t, {
+    required String branchId,
+    String? date,
+  }) async {
+    t.require(ClinicPermission.queueView);
+    final branch = await _s.branch(t, branchId, mustBeActive: false);
+    final zone = await _s.zoneFor(t, branch);
+    final today = zone.localDate(_s.d.now);
+    final d = date ?? today;
+    if (!Dates.valid(d)) {
+      throw const ApiException.badRequest('date must be YYYY-MM-DD.');
+    }
+    final store = _s.d.store;
+    final assignments = await store.query(
+      DocQuery(
+        _s.d.path(t, 'doctor_branch_assignments'),
+        filters: [
+          QueryFilter('branchId', FilterOp.eq, branchId),
+          const QueryFilter('status', FilterOp.eq, 'active'),
+        ],
+        limit: 200,
+      ),
+    );
+    final appts = await store.query(
+      DocQuery(
+        _s.d.path(t, 'appointments'),
+        filters: [
+          QueryFilter('branchId', FilterOp.eq, branchId),
+          QueryFilter('localDate', FilterOp.eq, d),
+        ],
+        limit: boardAppointmentLimit + 1,
+      ),
+    );
+    final truncated = appts.length > boardAppointmentLimit;
+    final dayQueues = await store.query(
+      DocQuery(
+        _s.d.path(t, queues),
+        filters: [
+          QueryFilter('branchId', FilterOp.eq, branchId),
+          QueryFilter('queueDate', FilterOp.eq, d),
+        ],
+        limit: 200,
+      ),
+    );
+    // queue entries by appointment, with the waiting position
+    final entryOf = <String, DocData>{};
+    final queueOf = <String, DocData>{};
+    final orderedOf = <String, List<DocData>>{};
+    for (final q in dayQueues) {
+      // ordered for display, with the waiting position
+      final withPos = await orderedEntries(t, '${q.data['queueId']}');
+      queueOf['${q.data['doctorId']}'] = q.data;
+      orderedOf['${q.data['doctorId']}'] = withPos;
+      for (final e in withPos) {
+        entryOf['${e['appointmentId']}'] = e;
+      }
+    }
+    final byDoctor = <String, List<DocData>>{};
+    for (final a in appts.take(boardAppointmentLimit)) {
+      byDoctor.putIfAbsent('${a.data['doctorId']}', () => []).add(a.data);
+    }
+    final assigned = {for (final a in assignments) '${a.data['doctorId']}'};
+    final ids = {...assigned, ...byDoctor.keys, ...queueOf.keys};
+    final doctors = <Map<String, Object?>>[];
+    for (final id in ids) {
+      final doc = await store.get(_s.d.path(t, 'doctors', id));
+      if (doc == null) continue;
+      final list = byDoctor[id] ?? const <DocData>[];
+      // an inactive doctor stays on the board only for patients already booked
+      if (doc['status'] != 'active' && list.isEmpty) continue;
+      doctors.add(
+        _boardDoctor(doc, list, queueOf[id], orderedOf[id], entryOf, assigned),
+      );
+    }
+    doctors.sort((a, b) {
+      // doctors with patients today first, then by name
+      final ca = (a['counts']! as Map)['total']! as int;
+      final cb = (b['counts']! as Map)['total']! as int;
+      if ((ca == 0) != (cb == 0)) return ca == 0 ? 1 : -1;
+      return '${a['fullName']}'.toLowerCase().compareTo(
+        '${b['fullName']}'.toLowerCase(),
+      );
+    });
+    int sum(String k) =>
+        doctors.fold(0, (s, d) => s + ((d['counts']! as Map)[k]! as int));
+    return {
+      'branchId': branchId,
+      'branchName': branch['name'],
+      'date': d,
+      'isToday': d == today,
+      'timezone': zone.name,
+      'generatedAt': _s.d.now.toUtc().toIso8601String(),
+      'truncated': truncated,
+      'totals': {
+        for (final k in _boardCounts) k: sum(k),
+        'doctors': doctors.length,
+      },
+      'doctors': doctors,
+    };
+  }
+
+  static const int boardAppointmentLimit = 1000;
+  static const List<String> _boardCounts = [
+    'total',
+    'upcoming',
+    'waiting',
+    'inConsultation',
+    'completed',
+    'noShow',
+    'cancelled',
+  ];
+
+  Map<String, Object?> _boardDoctor(
+    DocData doc,
+    List<DocData> appts,
+    DocData? queue,
+    List<DocData>? ordered,
+    Map<String, DocData> entryOf,
+    Set<String> assigned,
+  ) {
+    final rows = [
+      for (final a in appts)
+        () {
+          final e = entryOf['${a['appointmentId']}'];
+          return <String, Object?>{
+            'appointmentId': a['appointmentId'],
+            'reference': a['reference'],
+            'startTime': a['startTime'],
+            'endTime': a['endTime'],
+            'patientId': a['patientId'],
+            'patientName': a['patientName'],
+            'patientMrn': a['patientMrn'],
+            'typeName': a['typeName'],
+            'source': a['source'],
+            'status': a['status'],
+            'needsAttention': a['needsAttention'] == true,
+            'tokenDisplay': e?['displayToken'] ?? a['tokenDisplay'],
+            'queueEntryId': e?['entryId'],
+            'queueStatus': e?['status'],
+            'queuePosition': e?['queuePosition'],
+            'priority': e?['priority'],
+          };
+        }(),
+    ]..sort((a, b) => '${a['startTime']}'.compareTo('${b['startTime']}'));
+    bool live(Map<String, Object?> r) =>
+        r['status'] != 'cancelled' && r['status'] != 'rescheduled';
+    int where(bool Function(Map<String, Object?>) f) => rows.where(f).length;
+    DocData? first(String status) {
+      for (final e in ordered ?? const <DocData>[]) {
+        if (e['status'] == status) return e;
+      }
+      return null;
+    }
+
+    final current = first('in_progress') ?? first('called');
+    final next = first('waiting');
+    Map<String, Object?>? token(DocData? e) => e == null
+        ? null
+        : {
+            'displayToken': e['displayToken'],
+            'patientName': e['patientName'],
+            'status': e['status'],
+          };
+    return {
+      'doctorId': doc['doctorId'],
+      'fullName': doc['fullName'],
+      'specialty': doc['specialty'],
+      'designation': doc['designation'],
+      'status': doc['status'],
+      'assigned': assigned.contains('${doc['doctorId']}'),
+      'queueId': queue?['queueId'],
+      'queueVersion': queue?['version'] ?? 0,
+      'currentToken': token(current),
+      'nextToken': token(next),
+      'counts': {
+        'total': where(live),
+        'upcoming': where(
+          (r) => r['status'] == 'pending' || r['status'] == 'confirmed',
+        ),
+        'waiting': where(
+          (r) => r['queueStatus'] == 'waiting' || r['queueStatus'] == 'called',
+        ),
+        'inConsultation': where(
+          (r) =>
+              r['queueStatus'] == 'in_progress' || r['status'] == 'in_progress',
+        ),
+        'completed': where((r) => r['status'] == 'completed'),
+        'noShow': where((r) => r['status'] == 'no_show'),
+        'cancelled': where((r) => !live(r)),
+      },
+      'appointments': rows,
+    };
+  }
+
   Future<Map<String, Object?>> detail(TenantContext t, String qid) async {
     t.require(ClinicPermission.queueView);
     return summary(t, await queueDoc(t, qid));

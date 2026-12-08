@@ -225,7 +225,7 @@ class AppointmentService {
     }
     final branch = await _s.branch(t, branchId!);
     final doctor = await _s.assignedDoctor(t, doctorId!, branchId);
-    final type = await _types.activeType(t, typeId!);
+    final type = await _types.activeTypeFor(t, typeId!, doctor);
 
     try {
       return await _createLoop(
@@ -804,9 +804,10 @@ class AppointmentService {
     }
     final branch = await _s.branch(t, '${old['branchId']}');
     final doctorId = '${old['doctorId']}';
-    await _s.assignedDoctor(t, doctorId, '${old['branchId']}');
+    final doctor = await _s.assignedDoctor(t, doctorId, '${old['branchId']}');
     final newTypeId = typeId ?? '${old['typeId']}';
-    final type = await _types.activeType(t, newTypeId);
+    // the new booking must follow the type's doctor rule; the old one stays
+    final type = await _types.activeTypeFor(t, newTypeId, doctor);
     final want = Hm.parse(r.body['startTime'])!;
 
     for (var attempt = 0; attempt < 3; attempt++) {

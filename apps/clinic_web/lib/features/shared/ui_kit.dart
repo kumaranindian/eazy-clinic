@@ -163,6 +163,7 @@ Future<bool> runAction(
   VoidCallback? after,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final t = context.l10n;
   try {
     await action();
     messenger.showSnackBar(SnackBar(content: Text(success)));
@@ -170,7 +171,10 @@ Future<bool> runAction(
     return true;
   } on ApiFailure catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text(failureText(e)), backgroundColor: EcColors.error),
+      SnackBar(
+        content: Text(failureText(e, t)),
+        backgroundColor: EcColors.error,
+      ),
     );
     return false;
   }
@@ -189,15 +193,20 @@ class ListScreen extends ConsumerStatefulWidget {
     this.searchHint,
     this.searchParam = 'q',
     this.extraDropdown,
+    this.extraOptionLabel,
     this.extraText,
     this.extraParams = const {},
     this.actions = const [],
+    this.initialStatus,
     super.key,
   });
 
   final String title;
   final String? subtitle;
   final String path;
+
+  /// Status filter to start with (a link such as "draft invoices").
+  final String? initialStatus;
   final Widget Function(BuildContext context, Map<String, Object?> row)
   rowBuilder;
   final String emptyTitle;
@@ -210,6 +219,11 @@ class ListScreen extends ConsumerStatefulWidget {
 
   /// Optional second dropdown filter: (label, query param, values).
   final (String, String, List<String>)? extraDropdown;
+
+  /// Label of an [extraDropdown] option (a wire value) in the user's
+  /// language; without it the option reads as its localized status label or
+  /// a humanized form of the value. The wire value sent is never changed.
+  final String Function(BuildContext context, String value)? extraOptionLabel;
 
   /// Optional free-text filter: (label, query param).
   final (String, String)? extraText;
@@ -224,7 +238,7 @@ class _ListScreenState extends ConsumerState<ListScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
   String _q = '';
-  String? _status;
+  late String? _status = widget.initialStatus;
   String? _extraChoice;
   String _extraValue = '';
 
@@ -277,11 +291,12 @@ class _ListScreenState extends ConsumerState<ListScreen> {
               SizedBox(
                 width: 240,
                 child: EcDropdown<String?>(
-                  label: 'Status',
+                  label: context.l10n.fieldStatus,
                   items: [null, ...widget.statusOptions!],
                   value: _status,
-                  itemLabel: (s) =>
-                      s == null ? 'All statuses' : Fmt.humanize(s),
+                  itemLabel: (s) => s == null
+                      ? context.l10n.filterAllStatuses
+                      : statusLabel(context.l10n, s),
                   onChanged: (v) => setState(() => _status = v),
                 ),
               ),
@@ -292,7 +307,10 @@ class _ListScreenState extends ConsumerState<ListScreen> {
                   label: widget.extraDropdown!.$1,
                   items: [null, ...widget.extraDropdown!.$3],
                   value: _extraChoice,
-                  itemLabel: (s) => s == null ? 'All' : Fmt.humanize(s),
+                  itemLabel: (s) => s == null
+                      ? context.l10n.commonAll
+                      : widget.extraOptionLabel?.call(context, s) ??
+                            statusLabel(context.l10n, s),
                   onChanged: (v) => setState(() => _extraChoice = v),
                 ),
               ),
@@ -320,8 +338,8 @@ class _ListScreenState extends ConsumerState<ListScreen> {
         else if (state.error != null && state.items.isEmpty)
           EcErrorState(
             title: state.error!.code?.httpStatus == 403
-                ? 'Not permitted'
-                : 'Could not load this list',
+                ? context.l10n.commonNotPermitted
+                : context.l10n.listCouldNotLoad,
             message: state.error!.displayMessage,
             onRetry: state.error!.code?.httpStatus == 403
                 ? null
@@ -339,7 +357,7 @@ class _ListScreenState extends ConsumerState<ListScreen> {
             Padding(
               padding: const EdgeInsets.only(top: EcSpacing.md),
               child: EcSecondaryButton(
-                label: 'Load more',
+                label: context.l10n.listLoadMore,
                 isLoading: state.loadingMore,
                 onPressed: notifier.loadMore,
               ),
@@ -358,6 +376,7 @@ class RowCard extends StatelessWidget {
     required this.onTap,
     this.status,
     this.trailing,
+    this.leading,
     super.key,
   });
 
@@ -367,12 +386,19 @@ class RowCard extends StatelessWidget {
   final String? trailing;
   final VoidCallback onTap;
 
+  /// Optional picture before the text, e.g. an [EcRoleAvatar].
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     return EcCard(
       onTap: onTap,
       child: Row(
         children: [
+          if (leading != null) ...[
+            leading!,
+            const SizedBox(width: EcSpacing.md),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

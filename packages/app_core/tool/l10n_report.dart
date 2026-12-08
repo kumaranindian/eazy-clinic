@@ -4,8 +4,8 @@
 //   dart run tool/l10n_report.dart --out F.md # write it to a file
 //   dart run tool/l10n_report.dart --check    # exit 1 on any defect
 //
-// A defect is a missing key, an empty value, or a placeholder / plural-argument
-// that differs from the English template. Missing keys are never shown to
+// A defect is a missing key, a key English lacks, an empty value, or a
+// placeholder / plural-argument that differs from the English template. Missing keys are never shown to
 // users as raw keys: the generated localizations fall back to English.
 import 'dart:convert';
 import 'dart:io';
@@ -16,6 +16,7 @@ class LocaleReport {
   final String locale;
   final int total;
   final List<String> missing = [];
+  final List<String> extra = [];
   final List<String> empty = [];
   final List<String> placeholderMismatches = [];
   final bool starter = false;
@@ -24,27 +25,101 @@ class LocaleReport {
   double get percent => total == 0 ? 100 : translated * 100 / total;
   bool get hasDefects =>
       missing.isNotEmpty ||
+      extra.isNotEmpty ||
       empty.isNotEmpty ||
       placeholderMismatches.isNotEmpty;
 }
 
-// `{name}` that is NOT the body of a plural branch (`=0{none}`, `other{..}`).
-final RegExp _placeholder = RegExp(
-  r'(?<!=\d)(?<!zero)(?<!one)(?<!two)(?<!few)(?<!many)(?<!other)\{\s*([A-Za-z_]\w*)\s*\}',
-);
+/// Argument names used by an ICU message: plain placeholders (`{name}`, also
+/// glued to text as in `v{version}`) and the argument of plural/select
+/// blocks. Branch bodies (`=0{none}`, `other{..}`, `verified{verified}`) are
+/// text, not arguments, but placeholders inside them count.
+Set<String> argumentsIn(String message) {
+  final out = <String>{};
+  var i = 0;
 
-// `{count, plural, ...}` / `{gender, select, ...}` headers.
-final RegExp _header = RegExp(
-  r'\{\s*([A-Za-z_]\w*)\s*,\s*(?:plural|select)\s*,',
-);
+  void skipSpace() {
+    while (i < message.length && message[i].trim().isEmpty) {
+      i++;
+    }
+  }
 
-/// Argument names used by an ICU message: plain placeholders and the
-/// argument of plural/select blocks. Plural category bodies are text, not
-/// arguments.
-Set<String> argumentsIn(String message) => {
-  for (final m in _placeholder.allMatches(message)) m.group(1)!,
-  for (final m in _header.allMatches(message)) m.group(1)!,
-};
+  String word() {
+    final start = i;
+    while (i < message.length && RegExp(r'[\w=]').hasMatch(message[i])) {
+      i++;
+    }
+    return message.substring(start, i);
+  }
+
+  // Skips to the `}` closing the current block (nesting aware).
+  void skipBlock() {
+    var depth = 1;
+    while (i < message.length && depth > 0) {
+      if (message[i] == '{') depth++;
+      if (message[i] == '}') depth--;
+      i++;
+    }
+  }
+
+  late void Function({required bool nested}) text;
+
+  void argument() {
+    skipSpace();
+    final name = word();
+    skipSpace();
+    if (name.isNotEmpty) out.add(name);
+    if (i < message.length && message[i] == '}') {
+      i++;
+      return;
+    }
+    if (i < message.length && message[i] == ',') {
+      i++;
+      skipSpace();
+      final type = word();
+      skipSpace();
+      if (type == 'plural' || type == 'select' || type == 'selectordinal') {
+        if (i < message.length && message[i] == ',') i++;
+        while (i < message.length) {
+          skipSpace();
+          if (i >= message.length) break;
+          if (message[i] == '}') {
+            i++;
+            return;
+          }
+          word(); // selector: =0, one, other, verified ...
+          skipSpace();
+          if (i < message.length && message[i] == '{') {
+            i++;
+            text(nested: true);
+          } else {
+            i++; // malformed: move on
+          }
+        }
+        return;
+      }
+    }
+    skipBlock(); // {amount, number, ...} and anything else
+  }
+
+  text = ({required bool nested}) {
+    while (i < message.length) {
+      final c = message[i];
+      if (c == '{') {
+        i++;
+        argument();
+      } else if (c == '}' && nested) {
+        i++;
+        return;
+      } else {
+        i++;
+      }
+    }
+  };
+
+  text(nested: false);
+  return out;
+}
 
 Map<String, String> _load(File f) {
   final json = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
@@ -83,6 +158,9 @@ List<LocaleReport> analyze(String arbDir) {
         r.placeholderMismatches.add(e.key);
       }
     }
+    if (locale != 'en') {
+      r.extra.addAll(tr.keys.where((k) => !en.containsKey(k)));
+    }
     reports.add(r);
   }
   return reports;
@@ -91,12 +169,13 @@ List<LocaleReport> analyze(String arbDir) {
 String toMarkdown(List<LocaleReport> reports) {
   final b = StringBuffer()
     ..writeln(
-      '| Locale | Keys | Translated | Missing | Empty | Placeholder mismatches | Complete |',
+      '| Locale | Keys | Translated | Missing | Extra | Empty | Placeholder mismatches | Complete |',
     )
-    ..writeln('|---|---|---|---|---|---|---|');
+    ..writeln('|---|---|---|---|---|---|---|---|');
   for (final r in reports) {
     b.writeln(
       '| ${r.locale} | ${r.total} | ${r.translated} | ${r.missing.length} | '
+      '${r.extra.length} | '
       '${r.empty.length} | ${r.placeholderMismatches.length} | '
       '${r.percent.toStringAsFixed(1)}% |',
     );
@@ -106,6 +185,9 @@ String toMarkdown(List<LocaleReport> reports) {
       ..writeln()
       ..writeln('**${r.locale}**');
     if (r.missing.isNotEmpty) b.writeln('- missing: ${r.missing.join(', ')}');
+    if (r.extra.isNotEmpty) {
+      b.writeln('- not in English: ${r.extra.join(', ')}');
+    }
     if (r.empty.isNotEmpty) b.writeln('- empty: ${r.empty.join(', ')}');
     if (r.placeholderMismatches.isNotEmpty) {
       b.writeln(

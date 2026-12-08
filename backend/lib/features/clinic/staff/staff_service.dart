@@ -12,6 +12,7 @@ import '../branches/branch_service.dart';
 import '../common/clinic_deps.dart';
 import '../common/seat_service.dart';
 import '../common/tenant_context.dart';
+import '../doctors/doctor_service.dart' show genders;
 import '../settings/operating_hours.dart';
 
 /// Staff profiles (non-doctor and doctor-linked roles are separate: doctors
@@ -28,6 +29,7 @@ class StaffService {
   static const String collection = 'staff';
   static const Set<String> profileFields = {
     'fullName',
+    'gender',
     'email',
     'phone',
     'designation',
@@ -59,6 +61,14 @@ class StaffService {
     final r = BodyReader(body, partial: partial)
       ..rejectUnknown(allowed ?? profileFields);
     final name = r.str('fullName', min: 2, max: 100);
+    final gender = r.str('gender', max: 12, required: false);
+    if (gender != null && !genders.contains(gender)) {
+      r.addIssue(
+        'gender',
+        'invalid_value',
+        'gender must be one of: ${genders.join(', ')}.',
+      );
+    }
     final email = r.email('email');
     final phone = r.phone('phone', required: false, country: country);
     final designation = r.str('designation', max: 80, required: false);
@@ -71,6 +81,7 @@ class StaffService {
     return {
       'fullName': ?name,
       if (name != null) 'fullNameLower': name.toLowerCase(),
+      'gender': ?gender,
       'email': ?email,
       'phone': ?phone,
       'designation': ?designation,
@@ -220,10 +231,16 @@ class StaffService {
 
   // ----------------------------------------------------------------- create
 
+  /// Creates a staff profile (no login until invited).
+  ///
+  /// With [dryRun] the request is fully checked (fields, permissions, branch
+  /// scope, uniqueness) and nothing is written: bulk imports use it to
+  /// validate a file before importing it.
   Future<Map<String, Object?>> create(
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    bool dryRun = false,
   }) async {
     t.require(ClinicPermission.staffCreate);
     final profile = _parseProfile(
@@ -245,6 +262,7 @@ class StaffService {
         'A staff member with this email already exists.',
       );
     }
+    if (dryRun) return const {'valid': true};
     final id = 'stf_${newId(length: 12)}';
     final now = _d.now;
     final doc = <String, Object?>{

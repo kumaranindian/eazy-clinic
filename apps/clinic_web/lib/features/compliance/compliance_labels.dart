@@ -1,15 +1,16 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 
 /// Plain-language labels for compliance statuses. The wording never says a
 /// clinic "is compliant": it describes where the evidence stands.
-String complianceStatusLabel(Object? s) => switch ('$s') {
-  'not_assessed' => 'Not assessed',
-  'pending_evidence' => 'Evidence needed',
-  'under_review' => 'Under review',
-  'approved' => 'Evidence approved',
-  'rejected' => 'Rejected',
-  'expired' => 'Expired',
-  'not_applicable' => 'Not applicable',
+String complianceStatusLabel(AppLocalizations t, Object? s) => switch ('$s') {
+  'not_assessed' => t.statusNotAssessed,
+  'pending_evidence' => t.complianceStatusEvidenceNeeded,
+  'under_review' => t.statusUnderReview,
+  'approved' => t.complianceStatusEvidenceApproved,
+  'rejected' => t.statusRejected,
+  'expired' => t.statusExpired,
+  'not_applicable' => t.statusNotApplicable,
   _ => '$s',
 };
 
@@ -21,16 +22,12 @@ EcStatusTone complianceStatusTone(Object? s) => switch ('$s') {
   _ => EcStatusTone.neutral,
 };
 
-String readinessLabel(Object? r) => switch ('$r') {
-  'applicability_unconfirmed' =>
-    'Waiting for a reviewer to confirm which registers apply to your clinic.',
-  'awaiting_legal_validation' =>
-    'The registers that apply have not been validated by counsel yet.',
-  'incomplete' => 'Some requirements still need evidence or review.',
-  'all_required_evidence_approved' =>
-    'All required evidence has been approved by a reviewer. This is not a certification and not legal advice.',
-  'country_not_assigned' =>
-    'Your clinic has no legal country yet. Contact support.',
+String readinessLabel(AppLocalizations t, Object? r) => switch ('$r') {
+  'applicability_unconfirmed' => t.complianceReadinessUnconfirmed,
+  'awaiting_legal_validation' => t.complianceReadinessAwaitingLegal,
+  'incomplete' => t.complianceReadinessIncomplete,
+  'all_required_evidence_approved' => t.complianceReadinessAllApproved,
+  'country_not_assigned' => t.complianceReadinessNoCountry,
   _ => '$r',
 };
 
@@ -40,11 +37,11 @@ EcStatusTone readinessTone(Object? r) => switch ('$r') {
   _ => EcStatusTone.info,
 };
 
-String validityLabel(Object? v) => switch ('$v') {
-  'valid' => 'Valid',
-  'expiring' => 'Expiring soon',
-  'expired' => 'Expired',
-  'noExpiry' => 'No end date recorded',
+String validityLabel(AppLocalizations t, Object? v) => switch ('$v') {
+  'valid' => t.complianceValid,
+  'expiring' => t.complianceExpiringSoon,
+  'expired' => t.statusExpired,
+  'noExpiry' => t.complianceNoEndDate,
   _ => '$v',
 };
 
@@ -60,10 +57,34 @@ String humanizeKey(Object? v) {
   return s.isEmpty ? '—' : s[0].toUpperCase() + s.substring(1);
 }
 
-String verificationLabel(Object? v) => switch ('$v') {
-  'verified' => 'Verified by reviewer',
-  'rejected' => 'Rejected by reviewer',
-  _ => 'Not verified',
+/// Evidence and credential kinds, requirement subjects and categories (wire
+/// values from the compliance registers). Unknown values read as words.
+String complianceTermLabel(AppLocalizations t, Object? v) => switch ('$v') {
+  'license' => t.complianceKindLicense,
+  'registration' => t.complianceKindRegistration,
+  'certificate' => t.complianceKindCertificate,
+  'policy' => t.complianceKindPolicy,
+  'assessment' => t.complianceKindAssessment,
+  'agreement' => t.complianceKindAgreement,
+  'other' => t.complianceKindOther,
+  'facility_license' => t.complianceKindFacilityLicense,
+  'facility_registration' => t.complianceKindFacilityRegistration,
+  'practitioner_registration' => t.complianceKindPractitionerRegistration,
+  'practitioner_license' => t.complianceKindPractitionerLicense,
+  'facility' => t.complianceSubjectFacility,
+  'practitioner' => t.complianceSubjectPractitioner,
+  'platform' => t.complianceSubjectPlatform,
+  'statutory' => t.complianceCategoryStatutory,
+  'contractual' => t.complianceCategoryContractual,
+  'platform_control' => t.complianceCategoryPlatformControl,
+  'optional_integration' => t.complianceCategoryOptionalIntegration,
+  _ => humanizeKey(v),
+};
+
+String verificationLabel(AppLocalizations t, Object? v) => switch ('$v') {
+  'verified' => t.complianceVerifiedByReviewer,
+  'rejected' => t.complianceRejectedByReviewer,
+  _ => t.complianceNotVerified,
 };
 
 EcStatusTone verificationTone(Object? v) => switch ('$v') {

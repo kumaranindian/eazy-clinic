@@ -226,7 +226,8 @@ void main() {
         ),
       );
       expect(find.text('Test Clinic'), findsWidgets);
-      expect(find.text('Your plan'), findsOneWidget);
+      expect(find.byKey(const Key('plan-card')), findsOneWidget);
+      expect(find.text('Starter'), findsOneWidget);
       expect(find.text('/platform'), findsNothing);
     });
 

@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -10,14 +11,15 @@ import '../shared/async_body.dart';
 import '../shared/reason_dialog.dart';
 import '../shared/ui_kit.dart';
 
-const _warningText = {
-  'never_reviewed': 'Not reviewed yet',
-  'no_review_sources': 'No review sources recorded',
-  'no_suggested_timezone': 'No suggested time zone',
-  'no_supported_currencies': 'No supported currencies listed',
-  'postal_required_without_pattern': 'Postal code required but no format set',
-  'no_native_name': 'No native-language name',
-  'invalid_profile': 'Stored profile is invalid and is hidden from onboarding',
+String _warningText(AppLocalizations t, Object? w) => switch (w) {
+  'never_reviewed' => t.countryWarnNeverReviewed,
+  'no_review_sources' => t.countryWarnNoReviewSources,
+  'no_suggested_timezone' => t.countryWarnNoTimezone,
+  'no_supported_currencies' => t.countryWarnNoCurrencies,
+  'postal_required_without_pattern' => t.countryWarnPostalPattern,
+  'no_native_name' => t.countryWarnNoNativeName,
+  'invalid_profile' => t.countryWarnInvalidProfile,
+  _ => '$w',
 };
 
 /// Platform-managed country master: availability for new clinics, version,
@@ -33,6 +35,7 @@ class CountriesPage extends ConsumerWidget {
     final value = ref.watch(countriesProvider);
     void reload() => ref.invalidate(countriesProvider);
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
 
     return AsyncBody<List<Json>>(
       value: value,
@@ -41,37 +44,32 @@ class CountriesPage extends ConsumerWidget {
         padding: const EdgeInsets.all(EcSpacing.lg),
         children: [
           PageHeader(
-            title: 'Countries',
-            subtitle:
-                'Where new clinics can register. A clinic\'s legal country is '
-                'fixed when it is approved and can only be corrected by an '
-                'audited migration.',
+            title: t.countriesTitle,
+            subtitle: t.countriesSubtitle,
             actions: [
               EcSecondaryButton(
-                label: 'Backfill report',
+                label: t.countriesBackfillReport,
                 compact: true,
                 onPressed: () =>
                     context.go('/platform/countries/backfill-report'),
               ),
               if (canManage)
                 EcSecondaryButton(
-                  label: 'Seed India and UAE',
+                  label: t.countriesSeed,
                   compact: true,
                   onPressed: () => runAction(
                     context,
                     action: repo.seedCountries,
-                    success:
-                        'Baseline profiles checked. Existing profiles were not changed.',
+                    success: t.countriesSeeded,
                     after: reload,
                   ),
                 ),
             ],
           ),
           if (countries.isEmpty)
-            const EcEmptyState(
-              title: 'No countries yet',
-              message:
-                  'Seed the reviewed India and UAE profiles, or add a country through the API.',
+            EcEmptyState(
+              title: t.countriesEmptyTitle,
+              message: t.countriesEmptyMessage,
               icon: Icons.public,
             ),
           for (final c in countries)
@@ -108,8 +106,9 @@ class _CountryCard extends ConsumerWidget {
     final version = c['configurationVersion'] as int?;
     final active = (c['activeTenants'] as int?) ?? 0;
     final onboarding = c['onboardingEnabled'] == true;
+    final t = context.l10n;
     final warnings = ((c['completenessWarnings'] as List?) ?? const [])
-        .map((w) => _warningText['$w'] ?? '$w')
+        .map((w) => _warningText(t, w))
         .toList();
     final repo = ref.read(controlPlaneRepositoryProvider);
 
@@ -123,7 +122,7 @@ class _CountryCard extends ConsumerWidget {
         context,
         title: title,
         message: message,
-        confirmLabel: 'Confirm',
+        confirmLabel: t.confirm,
         destructive: destructive,
       );
       if (reason == null || !context.mounted) return;
@@ -134,7 +133,7 @@ class _CountryCard extends ConsumerWidget {
           'reason': reason,
           ...patch,
         }),
-        success: 'Country updated.',
+        success: t.countryUpdated,
         after: onChanged,
       );
     }
@@ -149,27 +148,31 @@ class _CountryCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                invalid ? code : '${c['name']} ($code)',
+                invalid
+                    ? context.ltr(code)
+                    : t.countryNameCode('${c['name']}', context.ltr(code)),
                 style: EcTypography.subsectionTitle,
               ),
               if (!invalid) statusChip(c['status']),
               if (!invalid)
                 EcStatusChip(
-                  label: onboarding ? 'Onboarding open' : 'Onboarding paused',
+                  label: onboarding
+                      ? t.countryOnboardingOpen
+                      : t.countryOnboardingPaused,
                   tone: onboarding
                       ? EcStatusTone.success
                       : EcStatusTone.warning,
                 ),
               if (invalid)
-                const EcStatusChip(label: 'Invalid', tone: EcStatusTone.error),
+                EcStatusChip(label: t.countryInvalid, tone: EcStatusTone.error),
             ],
           ),
           if (!invalid) ...[
             const SizedBox(height: EcSpacing.sm),
             Text(
-              '${c['callingCode']} · ${c['defaultCurrency']} · '
-              '${(c['suggestedTimezones'] as List).join(', ')} · '
-              'version $version · $active active clinic${active == 1 ? '' : 's'}',
+              '${context.ltr(c['callingCode'])} · ${context.ltr(c['defaultCurrency'])} · '
+              '${context.ltr((c['suggestedTimezones'] as List).join(', '))} · '
+              '${t.countryVersion('$version')} · ${t.countryActiveClinics(active)}',
               style: EcTypography.bodySecondary,
             ),
           ],
@@ -184,29 +187,33 @@ class _CountryCard extends ConsumerWidget {
               runSpacing: EcSpacing.sm,
               children: [
                 EcSecondaryButton(
-                  label: onboarding ? 'Pause onboarding' : 'Open onboarding',
+                  label: onboarding
+                      ? t.countryPauseOnboarding
+                      : t.countryOpenOnboarding,
                   compact: true,
                   onPressed: () => change(
-                    onboarding ? 'Pause onboarding?' : 'Open onboarding?',
                     onboarding
-                        ? 'New clinics will not be able to choose this country. Existing clinics are not affected.'
-                        : 'New clinics will be able to choose this country. The review date and sources must be recorded first.',
+                        ? t.countryPauseOnboardingTitle
+                        : t.countryOpenOnboardingTitle,
+                    onboarding
+                        ? t.countryPauseOnboardingMessage
+                        : t.countryOpenOnboardingMessage,
                     {'onboardingEnabled': !onboarding},
                   ),
                 ),
                 if (c['status'] == 'supported')
                   Tooltip(
                     message: active > 0
-                        ? 'Not allowed while clinics use this country.'
-                        : 'Disable this country.',
+                        ? t.countryDisableBlocked
+                        : t.countryDisableHint,
                     child: EcSecondaryButton(
-                      label: 'Disable',
+                      label: t.countryDisable,
                       compact: true,
                       onPressed: active > 0
                           ? null
                           : () => change(
-                              'Disable $code?',
-                              'The country can no longer be used. No clinics use it.',
+                              t.countryDisableTitle(context.ltr(code)),
+                              t.countryDisableMessage,
                               {
                                 'status': 'disabled',
                                 'onboardingEnabled': false,
@@ -250,18 +257,16 @@ class BackfillReportPage extends ConsumerWidget {
       builder: (report) {
         final summary = (report['summary']! as Map).cast<String, Object?>();
         final rows = (report['tenants']! as List).cast<Json>();
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Country backfill report',
-              subtitle:
-                  'Dry run: classifies clinics without a legal country from what '
-                  'the applicant entered. Nothing is changed until you assign a '
-                  'country to a clinic below.',
+              title: t.backfillTitle,
+              subtitle: t.backfillSubtitle,
               actions: [
                 EcSecondaryButton(
-                  label: 'Back to countries',
+                  label: t.backfillBack,
                   compact: true,
                   onPressed: () => context.go('/platform/countries'),
                 ),
@@ -271,21 +276,23 @@ class BackfillReportPage extends ConsumerWidget {
               spacing: EcSpacing.sm,
               children: [
                 EcStatusChip(
-                  label: 'Already assigned: ${report['alreadyAssigned']}',
+                  label: t.backfillAlreadyAssigned(
+                    '${report['alreadyAssigned']}',
+                  ),
                   tone: EcStatusTone.info,
                 ),
                 for (final k in const ['verified', 'ambiguous', 'unmapped'])
                   EcStatusChip(
-                    label: '$k: ${summary[k]}',
+                    label: t.backfillClassCount(k, '${summary[k]}'),
                     tone: _classTone[k]!,
                   ),
               ],
             ),
             const SizedBox(height: EcSpacing.lg),
             if (rows.isEmpty)
-              const EcEmptyState(
-                title: 'Nothing to migrate',
-                message: 'Every clinic already has a legal country.',
+              EcEmptyState(
+                title: t.backfillNothingTitle,
+                message: t.backfillNothingMessage,
                 icon: Icons.check_circle_outline,
               ),
             for (final r in rows)
@@ -304,14 +311,16 @@ class BackfillReportPage extends ConsumerWidget {
                             style: EcTypography.subsectionTitle,
                           ),
                           EcStatusChip(
-                            label: '${r['classification']}',
+                            label: t.backfillClass('${r['classification']}'),
                             tone:
                                 _classTone['${r['classification']}'] ??
                                 EcStatusTone.neutral,
                           ),
                           if (r['candidateCountry'] != null)
                             EcStatusChip(
-                              label: 'Candidate: ${r['candidateCountry']}',
+                              label: t.backfillCandidate(
+                                context.ltr(r['candidateCountry']),
+                              ),
                               tone: EcStatusTone.info,
                             ),
                         ],
@@ -326,7 +335,7 @@ class BackfillReportPage extends ConsumerWidget {
                       if (canMigrate) ...[
                         const SizedBox(height: EcSpacing.md),
                         EcSecondaryButton(
-                          label: 'Assign country…',
+                          label: t.backfillAssignCountry,
                           compact: true,
                           onPressed: () => _assign(
                             context,
@@ -379,7 +388,7 @@ class BackfillReportPage extends ConsumerWidget {
             countryCode: picked.$1,
             reason: picked.$2,
           ),
-      success: 'Country assigned.',
+      success: context.l10n.backfillCountryAssigned,
       after: onDone,
     );
   }
@@ -419,8 +428,9 @@ class _AssignDialogState extends State<_AssignDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return AlertDialog(
-      title: Text('Assign country to ${widget.clinic}'),
+      title: Text(t.backfillAssignTitle(widget.clinic)),
       content: Form(
         key: _form,
         child: SizedBox(
@@ -428,26 +438,22 @@ class _AssignDialogState extends State<_AssignDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'This sets the clinic\'s legal country. It is audited and '
-                'cannot be changed by the clinic.',
-              ),
+              Text(t.backfillAssignInfo),
               const SizedBox(height: EcSpacing.md),
               EcDropdown<String>(
-                label: 'Country',
+                label: t.fieldCountry,
                 items: widget.options,
                 value: _code,
                 onChanged: (v) => setState(() => _code = v),
-                validator: (v) => v == null ? 'Choose a country.' : null,
+                validator: (v) => v == null ? t.backfillChooseCountry : null,
               ),
               const SizedBox(height: EcSpacing.md),
               EcTextField(
-                label: 'Reason',
+                label: t.fieldReason,
                 controller: _reason,
                 maxLines: 2,
-                validator: (v) => (v ?? '').trim().length < 3
-                    ? 'Enter at least 3 characters.'
-                    : null,
+                validator: (v) =>
+                    (v ?? '').trim().length < 3 ? t.validationMin3Chars : null,
               ),
             ],
           ),
@@ -456,14 +462,14 @@ class _AssignDialogState extends State<_AssignDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         TextButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
             Navigator.of(context).pop((_code!, _reason.text.trim()));
           },
-          child: const Text('Assign'),
+          child: Text(t.actionAssign),
         ),
       ],
     );

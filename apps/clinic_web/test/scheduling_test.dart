@@ -2,6 +2,7 @@ import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
 import 'package:clinic_web/features/scheduling/scheduling_providers.dart'
     show isoDate;
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,7 @@ class Env {
     r.on('list', (a, n) {
       final path = a[0]! as String;
       if (path == '/appointment-types') return listOf(types);
+      if (path == '/appointments') return listOf(appointments);
       return listOf([]);
     });
     r.on('sendMap', (a, n) {
@@ -309,7 +311,12 @@ void main() {
       await t.pumpAndSettle();
       final body = e.sent.single.$3! as Map<String, Object?>;
       expect(e.sent.single.$2, '/appointment-types');
-      expect(body, {'name': 'Follow-up', 'durationMinutes': 15});
+      expect(body, {
+        'name': 'Follow-up',
+        'durationMinutes': 15,
+        'specialities': <String>[],
+        'doctorIds': <String>[],
+      });
       final ro = Env(_front)..types = e.types;
       await open(t, _app(ro), '/clinic/appointment-types');
       expect(find.text('New type'), findsNothing);
@@ -643,7 +650,7 @@ void main() {
         await _type(t, 'Reason', 'Conference');
         await t.tap(find.text('Add').last);
         await t.pumpAndSettle();
-        expect(find.text('1 appointment(s) need attention'), findsOneWidget);
+        expect(find.text('1 appointment needs attention'), findsOneWidget);
         expect(find.textContaining('Asha Patil'), findsWidgets);
         expect(find.textContaining('not cancelled'), findsNothing);
         final posts = e.sent.where((s) => s.$1 == 'POST').toList();
@@ -732,8 +739,7 @@ void main() {
       await _pick(t, 'Status', 'Confirmed');
       final lists = [
         for (var i = 0; i < repo.calls.length; i++)
-          if (repo.calls[i] == 'getList' &&
-              repo.callArgs[i][0] == '/appointments')
+          if (repo.calls[i] == 'list' && repo.callArgs[i][0] == '/appointments')
             repo.callArgs[i][1]! as Map<String, String>,
       ];
       expect(lists.last['doctorId'], 'dr_1');
@@ -743,8 +749,7 @@ void main() {
       await t.pumpAndSettle();
       final after = [
         for (var i = 0; i < repo.calls.length; i++)
-          if (repo.calls[i] == 'getList' &&
-              repo.callArgs[i][0] == '/appointments')
+          if (repo.calls[i] == 'list' && repo.callArgs[i][0] == '/appointments')
             repo.callArgs[i][1]! as Map<String, String>,
       ].last['from'];
       expect(after, isNot(before));
@@ -755,11 +760,11 @@ void main() {
       expect(find.text('No appointments'), findsOneWidget);
       final bad = Env(_front);
       final repo = bad.repo()
-        ..on('getList', (a, n) {
+        ..on('list', (a, n) {
           if (a[0] == '/appointments') {
             throw const ApiFailure(message: 'Server error');
           }
-          return <Map<String, Object?>>[];
+          return listOf([]);
         });
       await open(
         t,
@@ -900,16 +905,10 @@ void main() {
       final tomorrow = isoDate(
         DateTime.parse(today).add(const Duration(days: 1)),
       );
-      String dateText(WidgetTester t) => t
-          .widget<TextField>(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is TextField &&
-                  w.decoration?.labelText == 'Date (YYYY-MM-DD)',
-            ),
-          )
-          .controller!
-          .text;
+      // The date field shows the day in the user's language; its value is
+      // the ISO date sent to the API.
+      String dateText(WidgetTester t) =>
+          isoDate(t.widget<EcDateField>(find.byType(EcDateField)).value!);
 
       testWidgets("starts on today in the branch's zone while today has "
           'free times', (t) async {
@@ -940,7 +939,10 @@ void main() {
       testWidgets('never moves a date the user typed', (t) async {
         final e = env()..slots = [];
         await open(t, _app(e), '/clinic/appointments/new');
-        await _type(t, 'Date (YYYY-MM-DD)', today);
+        t
+            .widget<EcDateField>(find.byType(EcDateField))
+            .onChanged(DateTime.parse(today));
+        await t.pumpAndSettle();
         await fill(t);
         expect(dateText(t), today);
         expect(find.byKey(const Key('book-date-note')), findsNothing);
@@ -1330,7 +1332,7 @@ void main() {
     testWidgets(
       'dashboard shows counts, the current token and the waiting list',
       (t) async {
-        await open(t, _app(env()), '/clinic/queue');
+        await open(t, _app(env()), '/clinic/queue/doctor');
         expect(find.text('Choose a doctor'), findsOneWidget);
         await _pick(t, 'Doctor', 'Dr Rao');
         expect(find.text('A001'), findsWidgets);
@@ -1351,7 +1353,7 @@ void main() {
       t,
     ) async {
       final e = env();
-      await open(t, _app(e), '/clinic/queue');
+      await open(t, _app(e), '/clinic/queue/doctor');
       await _pick(t, 'Doctor', 'Dr Rao');
       // front desk: waiting → call/skip, skipped → restore, in progress → nothing (no consult right)
       expect(find.text('Call'), findsOneWidget);
@@ -1369,7 +1371,7 @@ void main() {
             ..queue = admin.queue
             ..entries = admin.entries,
         ),
-        '/clinic/queue',
+        '/clinic/queue/doctor',
       );
       await _pick(t, 'Doctor', 'Dr Rao');
       expect(find.text('Priority'), findsOneWidget);
@@ -1380,7 +1382,7 @@ void main() {
       final e = Env(_doctor, role: 'doctor')
         ..queue = base.queue
         ..entries = base.entries;
-      await open(t, _app(e), '/clinic/queue');
+      await open(t, _app(e), '/clinic/queue/doctor');
       await _pick(t, 'Doctor', 'Dr Rao');
       await t.tap(find.text('Complete'));
       await t.pumpAndSettle();
@@ -1403,7 +1405,7 @@ void main() {
           _ => summary(version: 6, waiting: 1),
         };
       };
-      await open(t, _app(e), '/clinic/queue');
+      await open(t, _app(e), '/clinic/queue/doctor');
       await _pick(t, 'Doctor', 'Dr Rao');
       expect(t.widget<Text>(find.byKey(const Key('count-waiting'))).data, '2');
       await t.pump(const Duration(seconds: 11));
@@ -1424,7 +1426,7 @@ void main() {
           ..['checkedIn'] = 0
           ..['version'] = 0)
         ..entries = [];
-      await open(t, _app(e), '/clinic/queue');
+      await open(t, _app(e), '/clinic/queue/doctor');
       await _pick(t, 'Doctor', 'Dr Rao');
       expect(find.text('—'), findsWidgets);
     });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/ec_colors.dart';
 import '../tokens/ec_dimensions.dart';
+import 'ec_texts.dart';
 
 /// Confirmation dialog. Returns `true` only when the user confirms.
 ///
@@ -11,10 +12,11 @@ Future<bool> showEcConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Confirm',
-  String cancelLabel = 'Cancel',
+  String? confirmLabel,
+  String? cancelLabel,
   bool destructive = false,
 }) async {
+  final texts = EcTexts.of(context);
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -24,14 +26,14 @@ Future<bool> showEcConfirmDialog(
         TextButton(
           style: TextButton.styleFrom(foregroundColor: EcColors.textSecondary),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancelLabel),
+          child: Text(cancelLabel ?? texts.cancel),
         ),
         TextButton(
           style: TextButton.styleFrom(
             foregroundColor: destructive ? EcColors.error : EcColors.red,
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? texts.confirm),
         ),
       ],
     ),

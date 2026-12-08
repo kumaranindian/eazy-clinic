@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:api_contracts/api_contracts.dart';
 import 'package:common_models/common_models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/auth_api.dart';
@@ -54,6 +55,9 @@ class AuthController extends Notifier<AuthState> {
     final user = await ref
         .read(authRepositoryProvider)
         .register(displayName: displayName, email: email, password: password);
+    // The repository has just sent the verification email: start the resend
+    // cooldown now, so an immediate "Resend" does not hit the rate limit.
+    await _markVerificationSent(user.uid);
     await _resolve(user, login: true);
   });
 
@@ -68,17 +72,42 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Sends the verification email again. A success restarts the resend
+  /// cooldown; so does "too many requests", since Firebase is already
+  /// rate-limiting this account.
   Future<AuthFailure?> resendVerificationEmail() async {
     try {
       await ref.read(authRepositoryProvider).sendEmailVerification();
+      await _markVerificationSent(_lastUser?.uid);
       return null;
     } on AuthFailure catch (e) {
+      if (e.code == AuthFailureCode.tooManyRequests) {
+        await _markVerificationSent(_lastUser?.uid);
+      }
       return e;
     }
   }
 
-  /// Re-checks e-mail verification: reloads the user, refreshes the token and
-  /// asks the backend again.
+  /// When the last verification email for [uid] (default: the signed-in
+  /// account) was sent, at sign-up or by a resend, or `null`. Never fails:
+  /// storage problems mean "no cooldown known".
+  Future<DateTime?> verificationLastSent([String? uid]) async {
+    uid ??= _lastUser?.uid;
+    if (uid == null) return null;
+    try {
+      return await ref.read(verificationCooldownStoreProvider).lastSent(uid);
+    } on Object catch (e, stack) {
+      _reportCooldownStorage(e, stack);
+      return null;
+    }
+  }
+
+  /// Re-checks e-mail verification ("I've verified my email").
+  ///
+  /// Reloads the user from Firebase. Still unverified: returns
+  /// [AuthFailureCode.emailNotVerified] and leaves the state alone. Verified:
+  /// asks the backend again with a fresh token; the new state then moves the
+  /// router on, exactly as after a verified sign-in.
   Future<AuthFailure?> refreshAccess() async {
     try {
       final user = await ref.read(authRepositoryProvider).reload();
@@ -86,7 +115,17 @@ class AuthController extends Notifier<AuthState> {
         _toUnauthenticated();
         return null;
       }
+      if (!user.emailVerified) {
+        _lastUser = user;
+        return const AuthFailure(AuthFailureCode.emailNotVerified);
+      }
       await _resolve(user, login: false);
+      final now = state;
+      if (now is AccessDenied &&
+          now.reason == AccessDeniedReason.emailUnverified) {
+        // Firebase says verified but the backend has not seen it yet.
+        return const AuthFailure(AuthFailureCode.emailNotVerified);
+      }
       return null;
     } on AuthFailure catch (e) {
       return e;
@@ -137,6 +176,33 @@ class AuthController extends Notifier<AuthState> {
   }
 
   // --------------------------------------------------------------- internals
+
+  /// Best effort: the cooldown is a convenience, so a storage failure must
+  /// never fail sign-up or a resend.
+  Future<void> _markVerificationSent(String? uid) async {
+    if (uid == null) return;
+    try {
+      await ref
+          .read(verificationCooldownStoreProvider)
+          .markSent(uid, ref.read(authClockProvider)());
+    } on Object catch (e, stack) {
+      // the next resend may simply not be throttled locally
+      _reportCooldownStorage(e, stack);
+    }
+  }
+
+  /// Not fatal, but never silent: a broken storage plugin once went unnoticed
+  /// because these failures were swallowed. Reported through Flutter's error
+  /// pipeline (the console on the web); the error carries no uid.
+  void _reportCooldownStorage(Object e, StackTrace stack) =>
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: e,
+          stack: stack,
+          library: 'app_core',
+          context: ErrorDescription('while storing the verification cooldown'),
+        ),
+      );
 
   Future<AuthFailure?> _explicit(Future<void> Function() action) async {
     _explicitFlow = true;

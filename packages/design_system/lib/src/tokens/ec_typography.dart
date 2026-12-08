@@ -97,6 +97,15 @@ abstract final class EcTypography {
     color: EcColors.surface,
   );
 
+  // Group titles on the navy side panel
+  static final TextStyle navSection = _s(
+    11,
+    FontWeight.w600,
+    16,
+    color: EcColors.navOnDarkSection,
+    letterSpacing: 0.8,
+  );
+
   // Data tables
   static final TextStyle tableHeader = _s(
     12,

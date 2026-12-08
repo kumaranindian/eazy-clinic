@@ -22,9 +22,11 @@ class AsyncBody<T> extends StatelessWidget {
       loading: () => const EcLoadingIndicator(),
       error: (e, _) => EcErrorState(
         title: e is ApiFailure && e.code?.httpStatus == 403
-            ? 'Not permitted'
-            : 'Could not load this page',
-        message: e is ApiFailure ? e.displayMessage : 'Please try again.',
+            ? context.l10n.commonNotPermitted
+            : context.l10n.commonCouldNotLoadPage,
+        message: e is ApiFailure
+            ? e.displayMessage
+            : context.l10n.commonPleaseTryAgain,
         onRetry: e is ApiFailure && e.code?.httpStatus == 403 ? null : onRetry,
       ),
       data: builder,
@@ -33,8 +35,13 @@ class AsyncBody<T> extends StatelessWidget {
 }
 
 /// Shows an [ApiFailure] (including field issues) as an inline message.
-String failureText(Object error) {
-  if (error is! ApiFailure) return 'Something went wrong. Please try again.';
+/// Pass [t] (`context.l10n`) for the fallback text in the user's language;
+/// the server's own messages are shown as sent.
+String failureText(Object error, [AppLocalizations? t]) {
+  if (error is! ApiFailure) {
+    return t?.commonSomethingWentWrong ??
+        'Something went wrong. Please try again.';
+  }
   if (error.issues.isEmpty) return error.displayMessage;
   return '${error.displayMessage} ${error.issues.map((i) => '${i.field}: ${i.message}').join(' · ')}';
 }

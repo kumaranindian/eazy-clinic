@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import '../shared/ui_kit.dart';
 import 'dialogs.dart';
 import 'patient_providers.dart';
 import 'patient_tabs.dart';
+import 'patients_pages.dart'
+    show contactMethodLabel, genderLabel, identityCheckLabel;
 
 /// One clinic patient record. Tabs appear only for roles that may see their
 /// content; the backend authorizes every request again.
@@ -29,26 +32,27 @@ class PatientDetailPage extends ConsumerWidget {
       value: value,
       onRetry: reload,
       builder: (p) {
+        final t = context.l10n;
         final tabs = <(String, Widget)>[
-          ('Overview', _Overview(patient: p, reload: reload)),
+          (t.patientTabOverview, _Overview(patient: p, reload: reload)),
           if (can(ref, ClinicPermission.historyView))
-            ('Medical history', HistoryTab(patientId: patientId)),
+            (t.patientTabHistory, HistoryTab(patientId: patientId)),
           if (can(ref, ClinicPermission.allergiesView))
-            ('Allergies', AllergiesTab(patientId: patientId)),
+            (t.patientTabAllergies, AllergiesTab(patientId: patientId)),
           if (can(ref, ClinicPermission.medicationsView))
-            ('Medications', MedicationsTab(patientId: patientId)),
+            (t.patientTabMedications, MedicationsTab(patientId: patientId)),
           if (can(ref, ClinicPermission.alertsView))
-            ('Alerts', AlertsTab(patientId: patientId)),
+            (t.patientTabAlerts, AlertsTab(patientId: patientId)),
           if (can(ref, ClinicPermission.appointmentsView))
-            ('Appointments', PatientAppointmentsTab(patientId: patientId)),
+            (t.navAppointments, PatientAppointmentsTab(patientId: patientId)),
           if (can(ref, ClinicPermission.consentsView))
-            ('Consent', ConsentTab(patient: p)),
+            (t.patientTabConsent, ConsentTab(patient: p)),
           if (can(ref, ClinicPermission.patientDocumentsView))
-            ('Documents', DocumentsTab(patientId: patientId)),
+            (t.patientTabDocuments, DocumentsTab(patientId: patientId)),
           if (can(ref, ClinicPermission.patientsLinkAccount))
-            ('Identity', IdentityTab(patient: p, onChanged: reload)),
+            (t.patientTabIdentity, IdentityTab(patient: p, onChanged: reload)),
           if (can(ref, ClinicPermission.patientAuditView))
-            ('Audit', AuditTab(patientId: patientId)),
+            (t.patientTabAudit, AuditTab(patientId: patientId)),
         ];
         return DefaultTabController(
           key: ValueKey(tabs.length),
@@ -69,10 +73,10 @@ class PatientDetailPage extends ConsumerWidget {
               TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                tabs: [for (final t in tabs) Tab(text: t.$1)],
+                tabs: [for (final tab in tabs) Tab(text: tab.$1)],
               ),
               Expanded(
-                child: TabBarView(children: [for (final t in tabs) t.$2]),
+                child: TabBarView(children: [for (final tab in tabs) tab.$2]),
               ),
             ],
           ),
@@ -90,6 +94,7 @@ class _Header extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     final id = '${patient['patientId']}';
     final status = '${patient['status']}';
     final repo = ref.read(controlPlaneRepositoryProvider);
@@ -113,56 +118,59 @@ class _Header extends ConsumerWidget {
     final editable = status == 'active' || status == 'inactive';
     return PageHeader(
       title: '${patient['fullName']}',
-      subtitle:
-          '${patient['mrn']} · ${birthLabel(patient)} · ${Fmt.humanize(patient['gender'])}',
+      subtitle: t.patientHeaderSubtitle(
+        context.ltr(patient['mrn']),
+        birthLabel(t, patient),
+        genderLabel(t, patient['gender']),
+      ),
       actions: [
         statusChip(status),
         if (can(ref, ClinicPermission.billingView))
           EcSecondaryButton(
-            label: 'Billing',
+            label: t.patientBilling,
             compact: true,
             onPressed: () => context.go('/clinic/billing/patients/$id'),
           ),
         if (editable && can(ref, ClinicPermission.patientsUpdate))
           EcSecondaryButton(
-            label: 'Edit',
+            label: t.actionEdit,
             compact: true,
             onPressed: () => context.go('/clinic/patients/$id/edit'),
           ),
         if (can(ref, ClinicPermission.patientsStatus)) ...[
           if (status == 'inactive')
             EcPrimaryButton(
-              label: 'Activate',
+              label: t.actionActivate,
               compact: true,
               onPressed: () async {
                 await runAction(
                   context,
                   action: () => repo.sendMap('POST', '/patients/$id/activate'),
-                  success: 'Patient activated.',
+                  success: t.patientActivated,
                   after: reload,
                 );
               },
             ),
           if (status == 'active')
             EcSecondaryButton(
-              label: 'Deactivate',
+              label: t.actionDeactivate,
               compact: true,
               onPressed: () => change(
                 'deactivate',
-                'Patient deactivated.',
-                'Deactivate patient?',
-                'The record and its history are kept.',
+                t.patientDeactivated,
+                t.patientDeactivateTitle,
+                t.patientDeactivateMessage,
               ),
             ),
           if (editable)
             EcSecondaryButton(
-              label: 'Archive',
+              label: t.patientArchive,
               compact: true,
               onPressed: () => change(
                 'archive',
-                'Patient archived.',
-                'Archive patient?',
-                'Archived records stay on file but cannot be changed or reactivated.',
+                t.patientArchived,
+                t.patientArchiveTitle,
+                t.patientArchiveMessage,
               ),
             ),
         ],
@@ -184,6 +192,7 @@ class _SafetyBanner extends ConsumerWidget {
         .cast<Map<String, Object?>>();
     final allergies = patient['activeAllergies'] as List?;
     if (alerts.isEmpty && allergies == null) return const SizedBox.shrink();
+    final t = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: EcSpacing.lg,
@@ -200,27 +209,41 @@ class _SafetyBanner extends ConsumerWidget {
                 tone: a['priority'] == 'critical'
                     ? EcStatusTone.error
                     : EcStatusTone.warning,
-                message: '${a['title']}: ${a['message']}',
+                message: t.patientAlertLine('${a['title']}', '${a['message']}'),
               ),
             ),
           if (allergies != null)
             allergies.isEmpty
-                ? const EcInlineMessage(
-                    key: Key('no-allergy-info'),
+                ? EcInlineMessage(
+                    key: const Key('no-allergy-info'),
                     tone: EcStatusTone.info,
-                    message:
-                        'No allergy information recorded. This does not mean the patient has no known allergies.',
+                    message: t.patientNoAllergyInfo,
                   )
                 : EcInlineMessage(
                     key: const Key('allergy-banner'),
                     tone: EcStatusTone.error,
-                    message:
-                        'Allergies: ${allergies.cast<Map<String, Object?>>().map((a) => '${a['allergen']}${a['severity'] == 'severe' ? ' (severe)' : ''}${a['verificationStatus'] == 'verified' ? '' : ' (unverified)'}').join(', ')}',
+                    message: t.patientAllergyBanner(
+                      allergies
+                          .cast<Map<String, Object?>>()
+                          .map((a) => _allergyText(t, a))
+                          .join(t.listSeparator),
+                    ),
                   ),
         ],
       ),
     );
   }
+}
+
+/// "Penicillin (severe) (unverified)" in the user's language.
+String _allergyText(AppLocalizations t, Map<String, Object?> a) {
+  final name = '${a['allergen']}';
+  final severe = a['severity'] == 'severe';
+  final unverified = a['verificationStatus'] != 'verified';
+  if (severe && unverified) return t.patientAllergySevereUnverified(name);
+  if (severe) return t.patientAllergySevere(name);
+  if (unverified) return t.patientAllergyUnverified(name);
+  return name;
 }
 
 class _Overview extends ConsumerWidget {
@@ -231,6 +254,7 @@ class _Overview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     final a = (patient['address'] as Map<String, Object?>?) ?? const {};
     final g = patient['guardian'] as Map<String, Object?>?;
     final id = '${patient['patientId']}';
@@ -244,69 +268,101 @@ class _Overview extends ConsumerWidget {
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         Section(
-          title: 'Personal information',
+          title: t.patientPersonalInformation,
           child: KeyValues([
-            ('Preferred name', patient['preferredName']),
-            ('Blood group', patient['bloodGroup']),
-            ('Occupation', patient['occupation']),
+            (t.patientPreferredName, patient['preferredName']),
             (
-              'Branch',
+              t.patientBloodGroup,
+              patient['bloodGroup'] == 'unknown'
+                  ? t.patientBloodUnknown
+                  : patient['bloodGroup'] == null
+                  ? null
+                  : context.ltr(patient['bloodGroup']),
+            ),
+            (t.patientOccupation, patient['occupation']),
+            (
+              t.fieldBranch,
               patient['branchName'] ??
                   names['${patient['branchId']}'] ??
-                  'Unknown branch',
+                  t.patientUnknownBranch,
             ),
-            ('Clinic ID', patient['patientId']),
+            (t.patientClinicId, context.ltr(patient['patientId'])),
             (
-              'Mobile app',
-              patient['patientAccountId'] == null ? 'Not linked' : 'Linked',
+              t.patientMobileApp,
+              patient['patientAccountId'] == null
+                  ? t.patientNotLinked
+                  : t.statusLinked,
             ),
-            ('Registered', Fmt.date(patient['createdAt'])),
-            ('Last updated', Fmt.date(patient['updatedAt'])),
+            (t.patientRegistered, Fmt.date(patient['createdAt'])),
+            (t.patientLastUpdated, Fmt.date(patient['updatedAt'])),
             if (patient.containsKey('restrictedNotes'))
-              ('Restricted notes', patient['restrictedNotes']),
+              (t.patientRestrictedNotes, patient['restrictedNotes']),
           ]),
         ),
         Section(
-          title: 'Contact and address',
+          title: t.patientContactAndAddress,
           child: KeyValues([
-            ('Phone', patient['phone']),
-            ('Alternate phone', patient['alternatePhone']),
-            ('Email', patient['email']),
-            ('Language', patient['preferredLanguage']),
             (
-              'Preferred contact',
-              Fmt.humanize(patient['preferredContactMethod']),
+              t.fieldPhone,
+              patient['phone'] == null ? null : context.ltr(patient['phone']),
             ),
             (
-              'Address',
+              t.patientAlternatePhone,
+              patient['alternatePhone'] == null
+                  ? null
+                  : context.ltr(patient['alternatePhone']),
+            ),
+            (
+              t.email,
+              patient['email'] == null ? null : context.ltr(patient['email']),
+            ),
+            (t.patientLanguage, patient['preferredLanguage']),
+            (
+              t.patientPreferredContactShort,
+              patient['preferredContactMethod'] == null
+                  ? null
+                  : contactMethodLabel(
+                      t,
+                      '${patient['preferredContactMethod']}',
+                    ),
+            ),
+            (
+              t.patientAddress,
               [
-                a['line1'],
-                a['line2'],
-                a['city'],
-                a['state'],
-                a['postalCode'],
-                a['country'],
-              ].where((e) => e != null && '$e'.isNotEmpty).join(', '),
+                    a['line1'],
+                    a['line2'],
+                    a['city'],
+                    a['state'],
+                    a['postalCode'],
+                    a['country'],
+                  ]
+                  .where((e) => e != null && '$e'.isNotEmpty)
+                  .join(t.listSeparator),
             ),
           ]),
         ),
         if (g != null)
           Section(
-            title: 'Guardian',
+            title: t.patientGuardian,
             child: KeyValues([
-              ('Name', g['name']),
-              ('Relationship', g['relationship']),
-              ('Phone', g['phone']),
+              (t.fieldName, g['name']),
+              (t.patientRelationship, g['relationship']),
               (
-                'Verification',
+                t.fieldPhone,
+                g['phone'] == null ? null : context.ltr(g['phone']),
+              ),
+              (
+                t.patientVerification,
                 g['verified'] == true
-                    ? 'Verified by staff (${Fmt.humanize(g['verificationMethod'])})'
-                    : 'Not verified',
+                    ? t.patientVerifiedByStaff(
+                        identityCheckLabel(t, '${g['verificationMethod']}'),
+                      )
+                    : t.patientNotVerified,
               ),
             ]),
           ),
         Section(
-          title: 'Emergency contacts',
+          title: t.patientEmergencyContacts,
           child: AsyncBody(
             value: contacts,
             onRetry: () => ref.invalidate(emergencyContactsProvider(id)),
@@ -316,38 +372,53 @@ class _Overview extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (list.isEmpty)
-                    const Text('No emergency contact recorded.'),
+                  if (list.isEmpty) Text(t.patientNoEmergencyContact),
                   for (final e in list)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        '${e['name']} (${e['relationship']})${e['preferred'] == true ? ' · preferred' : ''}',
+                        e['preferred'] == true
+                            ? t.patientEmergencyContactPreferred(
+                                '${e['name']}',
+                                '${e['relationship']}',
+                              )
+                            : t.patientEmergencyContactName(
+                                '${e['name']}',
+                                '${e['relationship']}',
+                              ),
                       ),
                       subtitle: Text(
-                        '${e['phone']}${e['alternatePhone'] == null ? '' : ' · ${e['alternatePhone']}'}',
+                        e['alternatePhone'] == null
+                            ? context.ltr(e['phone'])
+                            : t.patientTwoParts(
+                                context.ltr(e['phone']),
+                                context.ltr(e['alternatePhone']),
+                              ),
                       ),
                     ),
                   if (can(ref, ClinicPermission.patientsUpdate) &&
                       patient['status'] != 'archived')
                     EcSecondaryButton(
                       label: list.isEmpty
-                          ? 'Add contact'
-                          : 'Replace main contact',
+                          ? t.patientAddContact
+                          : t.patientReplaceMainContact,
                       compact: true,
                       onPressed: () async {
                         final r = await showRecordDialog(
                           context,
-                          title: 'Emergency contact',
-                          fields: const [
-                            FieldSpec('name', 'Name', required: true),
+                          title: t.patientEmergencyContact,
+                          fields: [
+                            FieldSpec('name', t.fieldName, required: true),
                             FieldSpec(
                               'relationship',
-                              'Relationship',
+                              t.patientRelationship,
                               required: true,
                             ),
-                            FieldSpec('phone', 'Phone', required: true),
-                            FieldSpec('alternatePhone', 'Alternate phone'),
+                            FieldSpec('phone', t.fieldPhone, required: true),
+                            FieldSpec(
+                              'alternatePhone',
+                              t.patientAlternatePhone,
+                            ),
                           ],
                           initial: list.isEmpty ? const {} : list.first,
                         );
@@ -374,7 +445,7 @@ class _Overview extends ConsumerWidget {
                                   ],
                                 },
                               ),
-                          success: 'Emergency contact saved.',
+                          success: t.patientEmergencyContactSaved,
                           after: () =>
                               ref.invalidate(emergencyContactsProvider(id)),
                         );

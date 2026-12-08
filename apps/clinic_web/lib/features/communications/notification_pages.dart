@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,42 @@ String? notificationRoute(Map<String, Object?> n) {
   };
 }
 
+/// Delivery channel name in the user's language.
+String notificationChannelLabel(AppLocalizations t, Object? channel) =>
+    switch (channel) {
+      'in_app' => t.notifChannelInApp,
+      'push' => t.notifChannelPush,
+      'email' => t.notifChannelEmail,
+      'sms' => t.notifChannelSms,
+      'whatsapp' => t.notifChannelWhatsapp,
+      _ => Fmt.humanize(channel),
+    };
+
+/// Notification event (category) name in the user's language.
+String notificationEventLabel(AppLocalizations t, Object? event) =>
+    switch (event) {
+      'appointment_booked' => t.notifEventAppointmentBooked,
+      'appointment_confirmed' => t.notifEventAppointmentConfirmed,
+      'appointment_rescheduled' => t.notifEventAppointmentRescheduled,
+      'appointment_cancelled' => t.notifEventAppointmentCancelled,
+      'appointment_reminder' => t.notifEventAppointmentReminder,
+      'token_generated' => t.notifEventTokenGenerated,
+      'doctor_calling' => t.notifEventDoctorCalling,
+      'queue_changed' => t.notifEventQueueChanged,
+      'summary_available' => t.notifEventSummaryAvailable,
+      'prescription_available' => t.notifEventPrescriptionAvailable,
+      'report_available' => t.notifEventReportAvailable,
+      'followup_reminder' => t.notifEventFollowupReminder,
+      'invoice_generated' => t.notifEventInvoiceGenerated,
+      'payment_received' => t.notifEventPaymentReceived,
+      'refund_status' => t.notifEventRefundStatus,
+      'lab_sample_rejected' => t.notifEventLabSampleRejected,
+      'security_event' => t.notifEventSecurityEvent,
+      'compliance_expiry' => t.notifEventComplianceExpiry,
+      'clinic_announcement' => t.notifEventClinicAnnouncement,
+      _ => Fmt.humanize(event),
+    };
+
 // ------------------------------------------------------------ notification center
 
 class NotificationCenterPage extends ConsumerWidget {
@@ -38,29 +75,30 @@ class NotificationCenterPage extends ConsumerWidget {
     final q = Query('/notifications', const {'limit': '50'});
     final cq = Query('/notifications/unread-count');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Notifications',
-          subtitle: 'Messages for you about this clinic.',
+          title: t.navNotifications,
+          subtitle: t.notifSubtitle,
           actions: [
             sized(
               EcSecondaryButton(
                 key: const Key('mark-all-read'),
-                label: 'Mark all read',
+                label: t.notifMarkAllRead,
                 onPressed: () => runAction(
                   context,
                   action: () async =>
                       repo.sendMap('POST', '/notifications/read-all', {}),
-                  success: 'All marked as read',
+                  success: t.notifAllMarkedRead,
                   after: () => _refresh(ref),
                 ),
               ),
             ),
             TextButton(
               onPressed: () => context.go('/clinic/notifications/settings'),
-              child: const Text('Preferences'),
+              child: Text(t.notifPreferences),
             ),
           ],
         ),
@@ -71,7 +109,9 @@ class NotificationCenterPage extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: EcSpacing.md),
             child: Text(
               key: const Key('unread-count'),
-              '${c['unread']}${c['capped'] == true ? '+' : ''} unread',
+              c['capped'] == true
+                  ? t.notifUnreadCapped(_count(c['unread']))
+                  : t.notifUnread(_count(c['unread'])),
               style: EcTypography.bodyStrong,
             ),
           ),
@@ -81,10 +121,9 @@ class NotificationCenterPage extends ConsumerWidget {
           onRetry: () => ref.invalidate(listProvider(q)),
           builder: (items) {
             if (items.isEmpty) {
-              return const EcEmptyState(
-                title: 'No notifications',
-                message:
-                    'New messages about appointments, reports and the clinic appear here.',
+              return EcEmptyState(
+                title: t.notifEmptyTitle,
+                message: t.notifEmptyMessage,
                 icon: Icons.notifications_none,
               );
             }
@@ -139,7 +178,7 @@ class NotificationCenterPage extends ConsumerWidget {
                         ),
                         IconButton(
                           key: Key('archive-${n['notificationId']}'),
-                          tooltip: 'Dismiss',
+                          tooltip: t.notifDismiss,
                           icon: const Icon(Icons.close),
                           onPressed: () => runAction(
                             context,
@@ -148,7 +187,7 @@ class NotificationCenterPage extends ConsumerWidget {
                               '/notifications/${n['notificationId']}/archive',
                               {},
                             ),
-                            success: 'Dismissed',
+                            success: t.notifDismissed,
                             after: () => _refresh(ref),
                           ),
                         ),
@@ -173,11 +212,12 @@ class NotificationPreferencesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/notifications/preferences');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     Future<void> save(Map<String, Object?> body) => runAction(
       context,
       action: () async =>
           repo.sendMap('PATCH', '/notifications/preferences', body),
-      success: 'Preferences saved',
+      success: t.notifPrefsSaved,
       after: () => ref.invalidate(mapProvider(q)),
     );
     return AsyncBody(
@@ -193,28 +233,25 @@ class NotificationPreferencesPage extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
-            const PageHeader(
-              title: 'Notification preferences',
-              subtitle:
-                  'Service messages always appear in your notification centre. You choose which ones also reach you as push, email, SMS or WhatsApp.',
+            PageHeader(
+              title: t.notifPrefsTitle,
+              subtitle: t.notifPrefsSubtitle,
             ),
             Section(
-              title: 'Channels',
+              title: t.notifChannels,
               child: Column(
                 children: [
                   SwitchListTile(
                     key: const Key('pref-push'),
-                    title: const Text('Push notifications'),
+                    title: Text(t.notifPush),
                     value: p['pushEnabled'] != false,
                     onChanged: (v) => save({'pushEnabled': v}),
                   ),
                   for (final c in chans.entries)
                     SwitchListTile(
                       key: Key('pref-${c.key}'),
-                      title: Text(Fmt.humanize(c.key)),
-                      subtitle: const Text(
-                        'Used only if your clinic has set this channel up.',
-                      ),
+                      title: Text(notificationChannelLabel(t, c.key)),
+                      subtitle: Text(t.notifChannelSetupNote),
                       value: c.value != false,
                       onChanged: (v) => save({
                         'channels': {c.key: v},
@@ -224,17 +261,17 @@ class NotificationPreferencesPage extends ConsumerWidget {
               ),
             ),
             Section(
-              title: 'Messages',
+              title: t.notifMessages,
               child: Column(
                 children: [
                   for (final c in cats.entries)
                     SwitchListTile(
                       key: Key('pref-cat-${c.key}'),
-                      title: Text(Fmt.humanize(c.key)),
+                      title: Text(notificationEventLabel(t, c.key)),
                       subtitle: Text(
                         essential.contains(c.key)
-                            ? 'Service message: always shown in the app. This switch controls extra channels.'
-                            : 'Optional. Sent only if you turn it on.',
+                            ? t.notifEssentialNote
+                            : t.notifOptionalNote,
                       ),
                       value: c.value == true,
                       onChanged: (v) => save({
@@ -265,23 +302,20 @@ class _AdminState extends ConsumerState<NotificationAdminPage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return Padding(
       padding: const EdgeInsets.all(EcSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageHeader(
-            title: 'Notification administration',
-            subtitle:
-                'Delivery monitoring, templates and channels for this clinic.',
-          ),
+          PageHeader(title: t.notifAdminTitle, subtitle: t.notifAdminSubtitle),
           Wrap(
             spacing: EcSpacing.sm,
             children: [
-              for (final (k, l) in const [
-                ('deliveries', 'Deliveries'),
-                ('templates', 'Templates'),
-                ('channels', 'Channels'),
+              for (final (k, l) in [
+                ('deliveries', t.notifDeliveries),
+                ('templates', t.notifTemplates),
+                ('channels', t.notifChannels),
               ])
                 ChoiceChip(
                   key: Key('admin-tab-$k'),
@@ -323,6 +357,7 @@ class _Deliveries extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hq = Query('/admin/notification-health');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -333,11 +368,11 @@ class _Deliveries extends ConsumerWidget {
             spacing: EcSpacing.md,
             runSpacing: EcSpacing.md,
             children: [
-              for (final (k, l) in const [
-                ('failed', 'Failed'),
-                ('retryBacklog', 'Waiting to send'),
-                ('configurationRequired', 'Need configuration'),
-                ('eventsWaiting', 'Events waiting'),
+              for (final (k, l) in [
+                ('failed', t.notifHealthFailed),
+                ('retryBacklog', t.notifHealthRetryBacklog),
+                ('configurationRequired', t.notifHealthConfigRequired),
+                ('eventsWaiting', t.notifHealthEventsWaiting),
               ])
                 SizedBox(
                   width: 200,
@@ -346,7 +381,9 @@ class _Deliveries extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${h[k] ?? 0}',
+                          h[k] is num
+                              ? RegionalDisplay.number(h[k]! as num)
+                              : '${h[k] ?? 0}',
                           key: Key('health-$k'),
                           style: EcTypography.sectionTitle,
                         ),
@@ -359,18 +396,15 @@ class _Deliveries extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: EcSpacing.sm),
-        Text(
-          '"Sent" means the provider accepted the message. It does not confirm that the person received it.',
-          style: EcTypography.bodySecondary,
-        ),
+        Text(t.notifSentMeaning, style: EcTypography.bodySecondary),
         Expanded(
           child: ListScreen(
-            title: 'Deliveries',
+            title: t.notifDeliveries,
             path: '/admin/notification-deliveries',
             statusOptions: _statuses,
-            searchHint: 'Filter by status',
-            emptyTitle: 'No deliveries',
-            emptyMessage: 'Deliveries appear when notifications are created.',
+            searchHint: t.notifFilterByStatus,
+            emptyTitle: t.notifDeliveriesEmptyTitle,
+            emptyMessage: t.notifDeliveriesEmptyMessage,
             rowBuilder: (context, d) {
               final failed =
                   d['status'] == 'permanently_failed' ||
@@ -383,11 +417,11 @@ class _Deliveries extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${Fmt.humanize(d['type'])} · ${Fmt.humanize(d['channel'])}',
+                            '${notificationEventLabel(t, d['type'])} · ${notificationChannelLabel(t, d['channel'])}',
                             style: EcTypography.bodyStrong,
                           ),
                           Text(
-                            '${Fmt.dateTime(d['createdAt'])} · attempts ${d['attempts'] ?? 0}'
+                            '${t.notifDeliveryMeta(Fmt.dateTime(d['createdAt']), _count(d['attempts']))}'
                             '${d['error'] == null ? '' : ' · ${d['error']}'}',
                             style: EcTypography.bodySecondary,
                           ),
@@ -402,20 +436,18 @@ class _Deliveries extends ConsumerWidget {
                           final ok = await showDialog<bool>(
                             context: context,
                             builder: (dctx) => AlertDialog(
-                              title: const Text('Retry this delivery?'),
-                              content: const Text(
-                                'The message is sent again to the same recipient. This is recorded in the audit trail.',
-                              ),
+                              title: Text(t.notifRetryTitle),
+                              content: Text(t.notifRetryMessage),
                               actions: [
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.of(dctx).pop(false),
-                                  child: const Text('Cancel'),
+                                  child: Text(t.cancel),
                                 ),
                                 FilledButton(
                                   key: const Key('confirm-retry'),
                                   onPressed: () => Navigator.of(dctx).pop(true),
-                                  child: const Text('Retry'),
+                                  child: Text(t.notifRetry),
                                 ),
                               ],
                             ),
@@ -428,11 +460,11 @@ class _Deliveries extends ConsumerWidget {
                               '/admin/notification-deliveries/${d['deliveryId']}/retry',
                               {},
                             ),
-                            success: 'Retry started',
+                            success: t.notifRetryStarted,
                             after: () => _refresh(ref),
                           );
                         },
-                        child: const Text('Retry'),
+                        child: Text(t.notifRetry),
                       ),
                   ],
                 ),
@@ -452,6 +484,7 @@ class _Templates extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/admin/notification-templates');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final l = context.l10n;
     return AsyncBody(
       value: ref.watch(listProvider(q)),
       onRetry: () => ref.invalidate(listProvider(q)),
@@ -461,33 +494,44 @@ class _Templates extends ConsumerWidget {
           sized(
             EcPrimaryButton(
               key: const Key('new-template'),
-              label: 'New template',
+              label: l.notifNewTemplate,
               onPressed: () async {
                 final v = await showRecordDialog(
                   context,
-                  title: 'New template',
-                  note:
-                      'Use {{clinicName}}, {{doctorName}}, {{date}} and {{time}} where the event allows them. Never put clinical details in a message.',
-                  fields: const [
-                    FieldSpec('name', 'Name', required: true),
-                    FieldSpec('eventType', 'Event', required: true),
+                  title: l.notifNewTemplate,
+                  note: l.notifTemplateNote(
+                    context.ltr('{{clinicName}}'),
+                    context.ltr('{{doctorName}}'),
+                    context.ltr('{{date}}'),
+                    context.ltr('{{time}}'),
+                  ),
+                  fields: [
+                    FieldSpec('name', l.fieldName, required: true),
+                    FieldSpec('eventType', l.notifEvent, required: true),
                     FieldSpec(
                       'channel',
-                      'Channel',
+                      l.notifChannel,
                       kind: FieldKind.choice,
                       required: true,
-                      options: ['in_app', 'push', 'email', 'sms', 'whatsapp'],
+                      options: const [
+                        'in_app',
+                        'push',
+                        'email',
+                        'sms',
+                        'whatsapp',
+                      ],
+                      optionLabel: notificationChannelLabel,
                     ),
                     FieldSpec(
                       'locale',
-                      'Language (2 letters)',
+                      l.notifLanguageCode,
                       required: true,
                       maxLength: 2,
                     ),
-                    FieldSpec('subject', 'Subject', maxLength: 150),
+                    FieldSpec('subject', l.notifSubject, maxLength: 150),
                     FieldSpec(
                       'body',
-                      'Message',
+                      l.notifMessage,
                       kind: FieldKind.multiline,
                       required: true,
                       maxLength: 1000,
@@ -499,7 +543,7 @@ class _Templates extends ConsumerWidget {
                   context,
                   action: () async =>
                       repo.sendMap('POST', '/admin/notification-templates', v),
-                  success: 'Template created',
+                  success: l.notifTemplateCreated,
                   after: () => _refresh(ref),
                 );
               },
@@ -516,12 +560,14 @@ class _Templates extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${Fmt.humanize(t['eventType'])} · ${Fmt.humanize(t['channel'])} · ${t['locale']}',
+                          '${notificationEventLabel(l, t['eventType'])} · ${notificationChannelLabel(l, t['channel'])} · ${context.ltr(t['locale'])}',
                           style: EcTypography.bodyStrong,
                         ),
                         Text('${t['body']}', style: EcTypography.bodySecondary),
                         Text(
-                          '${t['builtin'] == true ? 'Built in' : 'This clinic'} · version ${t['version']}',
+                          t['builtin'] == true
+                              ? l.notifTemplateBuiltIn('${t['version']}')
+                              : l.notifTemplateClinic('${t['version']}'),
                           style: EcTypography.bodySecondary,
                         ),
                       ],
@@ -539,7 +585,7 @@ class _Templates extends ConsumerWidget {
                       await showDialog<void>(
                         context: context,
                         builder: (dctx) => AlertDialog(
-                          title: const Text('Preview'),
+                          title: Text(l.notifPreview),
                           content: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,13 +608,13 @@ class _Templates extends ConsumerWidget {
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.of(dctx).pop(),
-                              child: const Text('Close'),
+                              child: Text(l.actionClose),
                             ),
                           ],
                         ),
                       );
                     },
-                    child: const Text('Preview'),
+                    child: Text(l.notifPreview),
                   ),
                   if (t['builtin'] != true)
                     TextButton(
@@ -576,15 +622,20 @@ class _Templates extends ConsumerWidget {
                       onPressed: () async {
                         final v = await showRecordDialog(
                           context,
-                          title: 'Edit template',
-                          note:
-                              'Saving creates version ${(t['version'] as int? ?? 1) + 1}. Earlier versions are kept.',
+                          title: l.notifEditTemplate,
+                          note: l.notifEditTemplateNote(
+                            (t['version'] as int? ?? 1) + 1,
+                          ),
                           initial: {'subject': t['subject'], 'body': t['body']},
-                          fields: const [
-                            FieldSpec('subject', 'Subject', maxLength: 150),
+                          fields: [
+                            FieldSpec(
+                              'subject',
+                              l.notifSubject,
+                              maxLength: 150,
+                            ),
                             FieldSpec(
                               'body',
-                              'Message',
+                              l.notifMessage,
                               kind: FieldKind.multiline,
                               required: true,
                               maxLength: 1000,
@@ -599,11 +650,11 @@ class _Templates extends ConsumerWidget {
                             '/admin/notification-templates/${t['templateId']}',
                             v,
                           ),
-                          success: 'Template saved',
+                          success: l.notifTemplateSaved,
                           after: () => _refresh(ref),
                         );
                       },
-                      child: const Text('Edit'),
+                      child: Text(l.actionEdit),
                     ),
                 ],
               ),
@@ -621,6 +672,7 @@ class _Channels extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/admin/notification-channels');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return AsyncBody(
       value: ref.watch(listProvider(q)),
       onRetry: () => ref.invalidate(listProvider(q)),
@@ -636,15 +688,15 @@ class _Channels extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          Fmt.humanize(c['channel']),
+                          notificationChannelLabel(t, c['channel']),
                           style: EcTypography.bodyStrong,
                         ),
                         Text(
                           c['configured'] == true
                               ? (c['paused'] == true
-                                    ? 'Paused: queued messages wait'
-                                    : 'Configured')
-                              : 'Configuration required: no provider is set up for this environment',
+                                    ? t.notifChannelPaused
+                                    : t.notifChannelConfigured)
+                              : t.notifChannelNotConfigured,
                           style: EcTypography.bodySecondary,
                         ),
                       ],
@@ -661,11 +713,13 @@ class _Channels extends ConsumerWidget {
                           {},
                         ),
                         success: c['paused'] == true
-                            ? 'Channel resumed'
-                            : 'Channel paused',
+                            ? t.notifChannelResumed
+                            : t.notifChannelPausedDone,
                         after: () => _refresh(ref),
                       ),
-                      child: Text(c['paused'] == true ? 'Resume' : 'Pause'),
+                      child: Text(
+                        c['paused'] == true ? t.notifResume : t.notifPause,
+                      ),
                     ),
                 ],
               ),
@@ -675,3 +729,5 @@ class _Channels extends ConsumerWidget {
     );
   }
 }
+
+int _count(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;

@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -28,10 +29,10 @@ class RefundsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Refunds',
-      subtitle:
-          'Requests, approvals and payouts. A refund never edits the original payment.',
+      title: t.navRefunds,
+      subtitle: t.refundsSubtitle,
       path: '/billing/refunds',
       statusOptions: const [
         'requested',
@@ -41,14 +42,14 @@ class RefundsPage extends ConsumerWidget {
         'completed',
         'failed',
       ],
-      searchHint: 'Filter by status',
+      searchHint: t.finFilterByStatus,
       extraParams: {'branchId': ?branch},
-      emptyTitle: 'No refunds',
-      emptyMessage: 'Refunds are requested from a payment.',
+      emptyTitle: t.refundsEmptyTitle,
+      emptyMessage: t.refundsEmptyMessage,
       rowBuilder: (context, r) => RowCard(
         title: '${r['patientName']} · ${Fmt.money(r['amount'], r['currency'])}',
         subtitle:
-            '${r['invoiceNumber'] ?? 'Advance'} · ${Fmt.dateTime(r['requestedAt'])} · ${r['reason']}',
+            '${r['invoiceNumber'] == null ? t.refundAdvance : context.ltr(r['invoiceNumber'])} · ${Fmt.dateTime(r['requestedAt'])} · ${r['reason']}',
         status: r['status'],
         onTap: () => context.go('/clinic/billing/refunds/${r['refundId']}'),
       ),
@@ -72,6 +73,7 @@ class RefundDetailPage extends ConsumerWidget {
         final status = '${r['status']}';
         final history = ((r['history'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
+        final t = context.l10n;
         Future<void> act(String action, Map<String, Object?> body, String ok) =>
             runAction(
               context,
@@ -87,49 +89,54 @@ class RefundDetailPage extends ConsumerWidget {
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Refund ${Fmt.money(r['amount'], r['currency'])}',
+              title: t.refundTitle(Fmt.money(r['amount'], r['currency'])),
               subtitle:
-                  '${r['patientName']} · ${r['invoiceNumber'] ?? 'advance credit'}',
+                  '${r['patientName']} · ${r['invoiceNumber'] == null ? t.refundAdvanceCredit : context.ltr(r['invoiceNumber'])}',
               actions: [
                 statusChip(status),
                 TextButton(
                   onPressed: () =>
                       context.go('/clinic/billing/payments/${r['paymentId']}'),
-                  child: const Text('Original payment'),
+                  child: Text(t.refundOriginalPayment),
                 ),
               ],
             ),
             Section(
-              title: 'Details',
+              title: t.crumbDetails,
               child: KeyValues([
-                ('Reason', r['reason']),
-                ('Requested', Fmt.dateTime(r['requestedAt'])),
+                (t.fieldReason, r['reason']),
+                (t.refundRequestedAt, Fmt.dateTime(r['requestedAt'])),
                 (
-                  'Approved',
+                  t.statusApproved,
                   r['approvedAt'] == null
                       ? null
                       : Fmt.dateTime(r['approvedAt']),
                 ),
                 (
-                  'Paid back by',
-                  r['method'] == null ? null : Fmt.humanize(r['method']),
+                  t.refundPaidBackBy,
+                  r['method'] == null
+                      ? null
+                      : paymentMethodLabel(t, r['method']),
                 ),
-                ('Reference', r['reference']),
-                ('Attempts', r['attempts']),
-                ('Failure', r['failureReason']),
-                ('Rejected', r['rejectReason']),
+                (
+                  t.finReference,
+                  r['reference'] == null ? null : context.ltr(r['reference']),
+                ),
+                (t.refundAttempts, r['attempts']),
+                (t.refundFailure, r['failureReason']),
+                (t.statusRejected, r['rejectReason']),
               ]),
             ),
             Section(
-              title: 'History',
+              title: t.finHistory,
               child: Column(
                 children: [
                   for (final h in history)
                     ListTile(
                       dense: true,
-                      title: Text(Fmt.humanize(h['status'])),
+                      title: Text(statusLabel(t, h['status'])),
                       subtitle: Text(
-                        '${Fmt.dateTime(h['at'])} · ${h['role']}${h['note'] == null ? '' : ' · ${h['note']}'}',
+                        '${Fmt.dateTime(h['at'])} · ${memberRoleLabel(t, h['role'])}${h['note'] == null ? '' : ' · ${h['note']}'}',
                       ),
                     ),
                 ],
@@ -143,8 +150,8 @@ class RefundDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.refundApprove))
                   sized(
                     EcPrimaryButton(
-                      label: 'Approve',
-                      onPressed: () => act('approve', {}, 'Refund approved.'),
+                      label: t.finApprove,
+                      onPressed: () => act('approve', {}, t.refundApproved),
                     ),
                   ),
                 if (const {
@@ -155,18 +162,18 @@ class RefundDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.refundApprove))
                   sized(
                     EcSecondaryButton(
-                      label: status == 'failed' ? 'Abandon refund' : 'Reject',
+                      label: status == 'failed' ? t.refundAbandon : t.finReject,
                       onPressed: () async {
                         final reason = await askReason(
                           context,
-                          title: 'Reject refund',
-                          message: 'The patient\'s payment stays as it is.',
-                          confirmLabel: 'Reject',
+                          title: t.refundRejectTitle,
+                          message: t.refundRejectMessage,
+                          confirmLabel: t.finReject,
                         );
                         if (reason != null && context.mounted) {
                           await act('reject', {
                             'reason': reason,
-                          }, 'Refund rejected.');
+                          }, t.refundRejected);
                         }
                       },
                     ),
@@ -180,48 +187,62 @@ class RefundDetailPage extends ConsumerWidget {
                   sized(
                     EcPrimaryButton(
                       label: status == 'failed'
-                          ? 'Retry payout'
-                          : 'Record payout',
+                          ? t.refundRetryPayout
+                          : t.refundRecordPayout,
                       onPressed: () async {
                         final methods = await paymentMethodsOf(ref);
                         if (!context.mounted) return;
+                        final outcomes = LabeledChoices(const [
+                          'completed',
+                          'processing',
+                          'failed',
+                        ], (o) => statusLabel(t, o));
+                        final payMethods = LabeledChoices(
+                          methods,
+                          (m) => paymentMethodLabel(t, m),
+                        );
                         final v = await showRecordDialog(
                           context,
-                          title: 'Record payout',
-                          note: 'Record how the money was actually paid back.',
-                          confirmLabel: 'Save',
-                          initial: const {
-                            'outcome': 'completed',
-                            'method': 'cash',
+                          title: t.refundRecordPayout,
+                          note: t.refundRecordPayoutNote,
+                          confirmLabel: t.save,
+                          initial: {
+                            'outcome': outcomes.labelFor('completed'),
+                            'method': payMethods.labelFor('cash'),
                           },
                           fields: [
-                            const FieldSpec(
+                            FieldSpec(
                               'outcome',
-                              'Outcome',
+                              t.refundOutcome,
                               kind: FieldKind.choice,
-                              options: ['completed', 'processing', 'failed'],
+                              options: outcomes.options,
                               required: true,
                             ),
                             FieldSpec(
                               'method',
-                              'Method',
+                              t.paymentMethod,
                               kind: FieldKind.choice,
-                              options: methods,
+                              options: payMethods.options,
                             ),
-                            const FieldSpec(
+                            FieldSpec(
                               'reference',
-                              'Transaction reference',
+                              t.paymentReference,
                               maxLength: 100,
                             ),
-                            const FieldSpec(
+                            FieldSpec(
                               'failureReason',
-                              'Failure reason (if failed)',
+                              t.refundFailureReason,
                               maxLength: 300,
                             ),
                           ],
                         );
                         if (v == null || !context.mounted) return;
-                        await act('complete', v, 'Refund updated.');
+                        await act('complete', {
+                          ...v,
+                          'outcome': ?outcomes.valueOf(v['outcome']),
+                          if (v['method'] != null)
+                            'method': payMethods.valueOf(v['method']),
+                        }, t.refundUpdated);
                       },
                     ),
                   ),
@@ -242,9 +263,10 @@ class ExpensesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Expenses',
-      subtitle: 'Clinic and branch spending with approval.',
+      title: t.navExpenses,
+      subtitle: t.expensesSubtitle,
       path: '/expenses',
       statusOptions: const [
         'draft',
@@ -253,15 +275,15 @@ class ExpensesPage extends ConsumerWidget {
         'rejected',
         'paid',
       ],
-      searchHint: 'Filter by status',
+      searchHint: t.finFilterByStatus,
       extraParams: {'branchId': ?branch},
-      emptyTitle: 'No expenses',
-      emptyMessage: 'Add an expense to track clinic spending.',
+      emptyTitle: t.expensesEmptyTitle,
+      emptyMessage: t.expensesEmptyMessage,
       actions: [
         if (can(ref, ClinicPermission.expenseCreate))
           sized(
             EcPrimaryButton(
-              label: 'New expense',
+              label: t.expenseNew,
               icon: Icons.add,
               onPressed: () => _editExpense(context, ref),
             ),
@@ -269,7 +291,7 @@ class ExpensesPage extends ConsumerWidget {
         if (can(ref, ClinicPermission.billingSettingsManage))
           sized(
             EcSecondaryButton(
-              label: 'Categories',
+              label: t.expenseCategories,
               onPressed: () => context.go('/clinic/expenses/categories'),
             ),
           ),
@@ -277,7 +299,7 @@ class ExpensesPage extends ConsumerWidget {
       rowBuilder: (context, r) => RowCard(
         title: '${r['description']}',
         subtitle:
-            '${r['categoryName']} · ${r['expenseDate']} · ${r['vendor'] ?? 'no vendor'}',
+            '${r['categoryName']} · ${RegionalDisplay.shortDate(r['expenseDate'])} · ${r['vendor'] ?? t.expenseNoVendor}',
         trailing: Fmt.money(r['amount'], r['currency']),
         status: r['status'],
         onTap: () => context.go('/clinic/expenses/${r['expenseId']}'),
@@ -297,12 +319,14 @@ Future<void> _editExpense(
   if (!context.mounted) return;
   if (active.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Add an expense category first.')),
+      SnackBar(content: Text(context.l10n.expenseAddCategoryFirst)),
     );
     return;
   }
   final methods = await paymentMethodsOf(ref);
   if (!context.mounted) return;
+  final t = context.l10n;
+  final payMethods = LabeledChoices(methods, (m) => paymentMethodLabel(t, m));
   String? catName(Object? id) {
     for (final c in active) {
       if (c['categoryId'] == id) return '${c['name']}';
@@ -312,8 +336,8 @@ Future<void> _editExpense(
 
   final v = await showRecordDialog(
     context,
-    title: existing == null ? 'New expense' : 'Edit expense',
-    confirmLabel: 'Save',
+    title: existing == null ? t.expenseNew : t.expenseEdit,
+    confirmLabel: t.save,
     initial: {
       if (existing != null) ...{
         'category': catName(existing['categoryId']),
@@ -321,49 +345,45 @@ Future<void> _editExpense(
         'amount': minorToInput(existing['amount']),
         'expenseDate': existing['expenseDate'],
         'vendor': existing['vendor'],
-        'method': existing['method'],
+        'method': payMethods.labelFor(existing['method']),
         'receiptReference': existing['receiptReference'],
       },
     },
     fields: [
       FieldSpec(
         'category',
-        'Category',
+        t.finCategory,
         kind: FieldKind.choice,
         options: [for (final c in active) '${c['name']}'],
         required: true,
       ),
-      const FieldSpec(
+      FieldSpec(
         'description',
-        'Description',
+        t.fieldDescription,
         required: true,
         maxLength: 300,
       ),
-      const FieldSpec(
+      FieldSpec(
         'amount',
-        'Amount',
+        t.fieldAmount,
         kind: FieldKind.money,
         required: true,
         maxLength: 12,
       ),
-      const FieldSpec(
+      FieldSpec(
         'expenseDate',
-        'Date',
+        t.fieldDate,
         kind: FieldKind.date,
         required: true,
       ),
-      const FieldSpec('vendor', 'Vendor / payee', maxLength: 120),
+      FieldSpec('vendor', t.expenseVendor, maxLength: 120),
       FieldSpec(
         'method',
-        'Payment method',
+        t.expensePaymentMethod,
         kind: FieldKind.choice,
-        options: methods,
+        options: payMethods.options,
       ),
-      const FieldSpec(
-        'receiptReference',
-        'Receipt / bill reference',
-        maxLength: 100,
-      ),
+      FieldSpec('receiptReference', t.expenseReceiptRef, maxLength: 100),
     ],
   );
   if (v == null || !context.mounted) return;
@@ -377,7 +397,7 @@ Future<void> _editExpense(
     'amountMinor': amount,
     'expenseDate': v['expenseDate'],
     'vendor': ?v['vendor'],
-    'method': ?v['method'],
+    'method': ?payMethods.valueOf(v['method']),
     'receiptReference': ?v['receiptReference'],
     if (existing == null) 'branchId': ?branch,
     if (existing != null) 'expectedRev': existing['rev'],
@@ -389,9 +409,7 @@ Future<void> _editExpense(
       existing == null ? '/expenses' : '/expenses/${existing['expenseId']}',
       body,
     ),
-    success: existing == null
-        ? 'Expense saved as a draft.'
-        : 'Expense updated.',
+    success: existing == null ? t.expenseSavedDraft : t.expenseUpdated,
     after: () => _refresh(ref),
   );
 }
@@ -412,6 +430,7 @@ class ExpenseDetailPage extends ConsumerWidget {
         final status = '${e['status']}';
         final history = ((e['history'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
+        final t = context.l10n;
         Future<void> act(
           String action,
           String ok, [
@@ -433,35 +452,50 @@ class ExpenseDetailPage extends ConsumerWidget {
               actions: [statusChip(status)],
             ),
             Section(
-              title: 'Details',
+              title: t.crumbDetails,
               child: KeyValues([
-                ('Date', e['expenseDate']),
-                ('Vendor / payee', e['vendor']),
-                ('Branch', e['branchId'] ?? 'Clinic-wide'),
                 (
-                  'Method',
-                  e['method'] == null ? null : Fmt.humanize(e['method']),
+                  t.fieldDate,
+                  e['expenseDate'] == null
+                      ? null
+                      : RegionalDisplay.shortDate(e['expenseDate']),
                 ),
-                ('Receipt reference', e['receiptReference']),
-                ('Rejected', e['rejectReason']),
+                (t.expenseVendor, e['vendor']),
+                (t.fieldBranch, e['branchId'] ?? t.expenseClinicWide),
                 (
-                  'Paid',
+                  t.paymentMethod,
+                  e['method'] == null
+                      ? null
+                      : paymentMethodLabel(t, e['method']),
+                ),
+                (
+                  t.expenseReceiptReference,
+                  e['receiptReference'] == null
+                      ? null
+                      : context.ltr(e['receiptReference']),
+                ),
+                (t.statusRejected, e['rejectReason']),
+                (
+                  t.statusPaid,
                   e['paidAt'] == null
                       ? null
-                      : '${Fmt.dateTime(e['paidAt'])} by ${Fmt.humanize(e['paidMethod'])}',
+                      : t.expensePaidBy(
+                          Fmt.dateTime(e['paidAt']),
+                          paymentMethodLabel(t, e['paidMethod']),
+                        ),
                 ),
               ]),
             ),
             Section(
-              title: 'History',
+              title: t.finHistory,
               child: Column(
                 children: [
                   for (final h in history)
                     ListTile(
                       dense: true,
-                      title: Text(Fmt.humanize(h['status'])),
+                      title: Text(statusLabel(t, h['status'])),
                       subtitle: Text(
-                        '${Fmt.dateTime(h['at'])} · ${h['role']}${h['note'] == null ? '' : ' · ${h['note']}'}',
+                        '${Fmt.dateTime(h['at'])} · ${memberRoleLabel(t, h['role'])}${h['note'] == null ? '' : ' · ${h['note']}'}',
                       ),
                     ),
                 ],
@@ -475,7 +509,7 @@ class ExpenseDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.expenseEdit))
                   sized(
                     EcSecondaryButton(
-                      label: 'Edit',
+                      label: t.actionEdit,
                       icon: Icons.edit_outlined,
                       onPressed: () => _editExpense(context, ref, existing: e),
                     ),
@@ -484,32 +518,32 @@ class ExpenseDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.expenseCreate))
                   sized(
                     EcPrimaryButton(
-                      label: 'Submit for approval',
-                      onPressed: () => act('submit', 'Expense submitted.'),
+                      label: t.expenseSubmitForApproval,
+                      onPressed: () => act('submit', t.expenseSubmitted),
                     ),
                   ),
                 if (status == 'submitted' &&
                     can(ref, ClinicPermission.expenseApprove))
                   sized(
                     EcPrimaryButton(
-                      label: 'Approve',
-                      onPressed: () => act('approve', 'Expense approved.'),
+                      label: t.finApprove,
+                      onPressed: () => act('approve', t.expenseApproved),
                     ),
                   ),
                 if (status == 'submitted' &&
                     can(ref, ClinicPermission.expenseReject))
                   sized(
                     EcSecondaryButton(
-                      label: 'Reject',
+                      label: t.finReject,
                       onPressed: () async {
                         final reason = await askReason(
                           context,
-                          title: 'Reject expense',
-                          message: 'The submitter will see your reason.',
-                          confirmLabel: 'Reject',
+                          title: t.expenseRejectTitle,
+                          message: t.expenseRejectMessage,
+                          confirmLabel: t.finReject,
                         );
                         if (reason != null && context.mounted) {
-                          await act('reject', 'Expense rejected.', {
+                          await act('reject', t.expenseRejected, {
                             'reason': reason,
                           });
                         }
@@ -520,32 +554,39 @@ class ExpenseDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.expensePay))
                   sized(
                     EcPrimaryButton(
-                      label: 'Record payment',
+                      label: t.paymentRecord,
                       onPressed: () async {
                         final methods = await paymentMethodsOf(ref);
                         if (!context.mounted) return;
+                        final payMethods = LabeledChoices(
+                          methods,
+                          (m) => paymentMethodLabel(t, m),
+                        );
                         final v = await showRecordDialog(
                           context,
-                          title: 'Record payment',
-                          confirmLabel: 'Record',
-                          initial: const {'method': 'cash'},
+                          title: t.paymentRecord,
+                          confirmLabel: t.expenseRecord,
+                          initial: {'method': payMethods.labelFor('cash')},
                           fields: [
                             FieldSpec(
                               'method',
-                              'Method',
+                              t.paymentMethod,
                               kind: FieldKind.choice,
-                              options: methods,
+                              options: payMethods.options,
                               required: true,
                             ),
-                            const FieldSpec(
+                            FieldSpec(
                               'reference',
-                              'Transaction reference',
+                              t.paymentReference,
                               maxLength: 100,
                             ),
                           ],
                         );
                         if (v != null && context.mounted) {
-                          await act('pay', 'Payment recorded.', v);
+                          await act('pay', t.paymentRecorded, {
+                            ...v,
+                            'method': payMethods.valueOf(v['method']),
+                          });
                         }
                       },
                     ),
@@ -566,27 +607,27 @@ class ExpenseCategoriesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/expenses/categories');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Expense categories',
-          subtitle:
-              'Rent, supplies, utilities and so on, as your clinic names them.',
+          title: t.expenseCategoriesTitle,
+          subtitle: t.expenseCategoriesSubtitle,
           actions: [
             if (can(ref, ClinicPermission.billingSettingsManage))
               sized(
                 EcPrimaryButton(
-                  label: 'Add category',
+                  label: t.expenseAddCategory,
                   icon: Icons.add,
                   onPressed: () async {
                     final v = await showRecordDialog(
                       context,
-                      title: 'Add category',
-                      fields: const [
+                      title: t.expenseAddCategory,
+                      fields: [
                         FieldSpec(
                           'name',
-                          'Name',
+                          t.fieldName,
                           required: true,
                           maxLength: 60,
                         ),
@@ -597,7 +638,7 @@ class ExpenseCategoriesPage extends ConsumerWidget {
                         context,
                         action: () async =>
                             repo.sendMap('POST', '/expenses/categories', v),
-                        success: 'Category added.',
+                        success: t.expenseCategoryAdded,
                         after: () => _refresh(ref),
                       );
                     }
@@ -610,9 +651,9 @@ class ExpenseCategoriesPage extends ConsumerWidget {
           value: ref.watch(listProvider(q)),
           onRetry: () => ref.invalidate(listProvider(q)),
           builder: (rows) => rows.isEmpty
-              ? const EcEmptyState(
-                  title: 'No categories',
-                  message: 'Add the categories your clinic uses.',
+              ? EcEmptyState(
+                  title: t.expenseNoCategories,
+                  message: t.expenseNoCategoriesMessage,
                 )
               : Column(
                   children: [

@@ -48,7 +48,8 @@ class MemoryDocumentStore implements DocumentStore {
 
     switch (f.op) {
       case FilterOp.eq:
-        return v == t;
+        // like Firestore's IS_NULL: a missing field is not null
+        return t == null ? d.containsKey(f.field) && v == null : v == t;
       case FilterOp.lt:
         return v != null && cmp(v, t) < 0;
       case FilterOp.lte:

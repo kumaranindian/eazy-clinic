@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs><clipPath id="clip-doctor-n"><circle cx="64" cy="64" r="64"/></clipPath></defs>
+<g clip-path="url(#clip-doctor-n)">
+<circle cx="64.0" cy="64.0" r="64.0" fill="#DCEEF7"/>
+<circle cx="40.0" cy="30.0" r="46.0" fill="#FFFFFF" opacity="0.28"/>
+<circle cx="64.0" cy="64.0" r="44.0" fill="#FFFFFF" opacity="0.9"/>
+<path d="M48 40 V58 C48 70 56 76 64 76 C72 76 80 70 80 58 V40" fill="none" stroke="#103B64" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="48.0" cy="38.0" r="3.6" fill="#103B64"/>
+<circle cx="80.0" cy="38.0" r="3.6" fill="#103B64"/>
+<path d="M64 76 V84 C64 93 73 96 79 92" fill="none" stroke="#103B64" stroke-width="5.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="84.0" cy="88.0" r="7.5" fill="#087FAF" stroke="#103B64" stroke-width="3.0"/>
+<circle cx="84.0" cy="88.0" r="2.6" fill="#FFFFFF"/>
+</g>
+</svg>

@@ -29,39 +29,46 @@ const invoiceFilterStatuses = [
 
 /// Invoice list with search by number and status filter.
 class InvoicesPage extends ConsumerWidget {
-  const InvoicesPage({super.key});
+  const InvoicesPage({this.initialStatus, super.key});
+
+  /// Status filter to open with, e.g. `draft` from the clinic overview.
+  final String? initialStatus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Invoices',
-      subtitle:
-          'Bills raised for patients. Amounts are calculated by the server.',
+      title: t.navInvoices,
+      subtitle: t.invoicesSubtitle,
       path: '/billing/invoices',
-      searchHint: 'Invoice number (INV-000001)',
+      searchHint: t.invoicesSearchHint,
       statusOptions: invoiceFilterStatuses,
-      emptyTitle: 'No invoices',
-      emptyMessage: 'Create an invoice to start billing.',
+      initialStatus: invoiceFilterStatuses.contains(initialStatus)
+          ? initialStatus
+          : null,
+      emptyTitle: t.invoicesEmptyTitle,
+      emptyMessage: t.invoicesEmptyMessage,
       extraParams: {'branchId': ?branch},
       actions: [
         if (can(ref, ClinicPermission.billingCreate))
           sized(
             EcPrimaryButton(
-              label: 'New invoice',
+              label: t.invoiceNew,
               icon: Icons.add,
               onPressed: () => context.go('/clinic/billing/invoices/new'),
             ),
           ),
       ],
       rowBuilder: (context, r) => RowCard(
-        title: '${r['invoiceNumber'] ?? 'Draft'} · ${r['patientName']}',
+        title:
+            '${r['invoiceNumber'] == null ? t.statusDraft : context.ltr(r['invoiceNumber'])} · ${r['patientName']}',
         subtitle:
-            '${r['patientMrn'] ?? ''} · ${Fmt.date(r['invoiceDate'])}'
-            ' · due ${r['dueDate'] ?? '—'}',
+            '${context.ltr(r['patientMrn'] ?? '')} · ${Fmt.date(r['invoiceDate'])}'
+            ' · ${t.invoiceDueOn(r['dueDate'] == null ? t.noValue : RegionalDisplay.shortDate(r['dueDate']))}',
         trailing: r['status'] == 'draft'
             ? Fmt.money(r['grandTotal'], r['currency'])
-            : 'Due ${Fmt.money(r['outstanding'], r['currency'])}',
+            : t.invoiceDueAmount(Fmt.money(r['outstanding'], r['currency'])),
         status: r['displayStatus'] ?? r['status'],
         onTap: () => context.go('/clinic/billing/invoices/${r['invoiceId']}'),
       ),
@@ -92,7 +99,7 @@ class _NewInvoiceState extends ConsumerState<NewInvoicePage> {
     if (pid != null) {
       _patient = {
         'patientId': pid,
-        'fullName': widget.initial['patientName'] ?? 'Patient',
+        'fullName': widget.initial['patientName'],
         'mrn': widget.initial['patientMrn'],
         'branchId': widget.initial['branchId'],
       };
@@ -117,27 +124,27 @@ class _NewInvoiceState extends ConsumerState<NewInvoicePage> {
         active ??
         (branches.length == 1 ? '${branches.single['branchId']}' : null);
     final appointmentId = widget.initial['appointmentId'];
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'New invoice',
-          subtitle: 'Choose the patient, then add services on the next screen.',
-        ),
+        PageHeader(title: t.invoiceNew, subtitle: t.invoiceNewSubtitle),
         Section(
-          title: 'Patient',
+          title: t.fieldPatient,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (_patient != null)
                 Text(
-                  '${_patient!['fullName']} · ${_patient!['mrn'] ?? ''}',
+                  '${_patient!['fullName'] ?? t.fieldPatient} · ${context.ltr(_patient!['mrn'] ?? '')}',
                   style: EcTypography.bodyStrong,
                 ),
               const SizedBox(height: EcSpacing.sm),
               sized(
                 EcSecondaryButton(
-                  label: _patient == null ? 'Find patient' : 'Change patient',
+                  label: _patient == null
+                      ? t.finFindPatient
+                      : t.finChangePatient,
                   icon: Icons.person_search_outlined,
                   onPressed: () async {
                     final p = await pickPatient(context);
@@ -150,11 +157,11 @@ class _NewInvoiceState extends ConsumerState<NewInvoicePage> {
         ),
         if (branches.length > 1)
           Section(
-            title: 'Branch',
+            title: t.fieldBranch,
             child: SizedBox(
               width: 320,
               child: EcDropdown<String>(
-                label: 'Branch',
+                label: t.fieldBranch,
                 items: [for (final b in branches) '${b['branchId']}'],
                 value: branch,
                 itemLabel: (id) =>
@@ -164,17 +171,16 @@ class _NewInvoiceState extends ConsumerState<NewInvoicePage> {
             ),
           ),
         if (appointmentId != null)
-          const EcInlineMessage(
+          EcInlineMessage(
             tone: EcStatusTone.info,
-            message:
-                'This invoice will be linked to the appointment you came from.',
+            message: t.invoiceLinkedToAppointment,
           ),
         if (_error != null)
           EcInlineMessage(tone: EcStatusTone.error, message: _error!),
         const SizedBox(height: EcSpacing.md),
         sized(
           EcPrimaryButton(
-            label: 'Create draft',
+            label: t.invoiceCreateDraft,
             onPressed: _patient == null || branch == null || _busy
                 ? null
                 : () async {
@@ -196,7 +202,9 @@ class _NewInvoiceState extends ConsumerState<NewInvoicePage> {
                         );
                       }
                     } on ApiFailure catch (e) {
-                      if (mounted) setState(() => _error = failureText(e));
+                      if (mounted) {
+                        setState(() => _error = failureText(e, context.l10n));
+                      }
                     } finally {
                       if (mounted) setState(() => _busy = false);
                     }
@@ -253,7 +261,7 @@ class InvoiceDetailPage extends ConsumerWidget {
       '/billing/invoices/$invoiceId',
       {'lines': lines, 'expectedRev': inv['rev']},
     ),
-    success: 'Invoice updated.',
+    success: context.l10n.invoiceUpdated,
     after: () => _refresh(ref),
   );
 
@@ -287,15 +295,16 @@ class InvoiceDetailPage extends ConsumerWidget {
             outstanding > 0;
         final canAdjust = !draft && status != 'cancelled';
         final unpaid = ((inv['amountPaid'] as int?) ?? 0) == 0;
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
               title: inv['invoiceNumber'] != null
-                  ? 'Invoice ${inv['invoiceNumber']}'
-                  : 'Draft invoice',
+                  ? t.invoiceTitleNumber(context.ltr(inv['invoiceNumber']))
+                  : t.invoiceDraftTitle,
               subtitle:
-                  '${inv['patientName']} · ${inv['patientMrn'] ?? ''} · '
+                  '${inv['patientName']} · ${context.ltr(inv['patientMrn'] ?? '')} · '
                   '${inv['branchName'] ?? ''}',
               actions: [
                 statusChip(inv['displayStatus'] ?? status),
@@ -313,49 +322,61 @@ class InvoiceDetailPage extends ConsumerWidget {
                           bytes,
                         );
                       },
-                      success: 'PDF downloaded',
+                      success: t.finPdfDownloaded,
                     ),
-                    child: const Text('Download PDF'),
+                    child: Text(t.finDownloadPdf),
                   ),
                 TextButton(
                   onPressed: () => context.go(
                     '/clinic/billing/patients/${inv['patientId']}',
                   ),
-                  child: const Text('Patient account'),
+                  child: Text(t.invoicePatientAccount),
                 ),
               ],
             ),
             if (inv['overdue'] == true)
               EcInlineMessage(
                 tone: EcStatusTone.warning,
-                message:
-                    'Overdue since ${inv['dueDate']}. ${m(outstanding)} is outstanding.',
+                message: t.invoiceOverdueSince(
+                  RegionalDisplay.shortDate(inv['dueDate']),
+                  m(outstanding),
+                ),
               ),
             Section(
-              title: 'Details',
+              title: t.crumbDetails,
               child: KeyValues([
-                ('Invoice date', inv['invoiceDate']),
-                ('Due date', inv['dueDate']),
-                ('Currency', cur),
                 (
-                  'Finalized',
+                  t.invoiceDateLabel,
+                  inv['invoiceDate'] == null
+                      ? null
+                      : RegionalDisplay.shortDate(inv['invoiceDate']),
+                ),
+                (
+                  t.invoiceDueDateLabel,
+                  inv['dueDate'] == null
+                      ? null
+                      : RegionalDisplay.shortDate(inv['dueDate']),
+                ),
+                (t.finCurrency, cur),
+                (
+                  t.statusFinalized,
                   inv['finalizedAt'] == null
                       ? null
                       : Fmt.dateTime(inv['finalizedAt']),
                 ),
-                ('Cancelled', inv['cancelReason']),
-                ('Notes', inv['notes']),
+                (t.statusCancelled, inv['cancelReason']),
+                (t.fieldNotes, inv['notes']),
               ]),
             ),
             Section(
-              title: 'Lines',
+              title: t.invoiceLines,
               trailing: draft && can(ref, ClinicPermission.billingEditDraft)
                   ? Wrap(
                       spacing: EcSpacing.sm,
                       children: [
                         sized(
                           EcSecondaryButton(
-                            label: 'Add service',
+                            label: t.invoiceAddService,
                             icon: Icons.add,
                             onPressed: () =>
                                 _addService(context, ref, inv, lines),
@@ -363,7 +384,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                         ),
                         sized(
                           EcSecondaryButton(
-                            label: 'Custom item',
+                            label: t.invoiceCustomItem,
                             icon: Icons.edit_note,
                             onPressed: () =>
                                 _addCustom(context, ref, inv, lines),
@@ -373,9 +394,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                     )
                   : null,
               child: lines.isEmpty
-                  ? const Text(
-                      'No lines yet. Add a service from the catalogue.',
-                    )
+                  ? Text(t.invoiceNoLines)
                   : Column(
                       children: [
                         for (var i = 0; i < lines.length; i++)
@@ -384,9 +403,21 @@ class InvoiceDetailPage extends ConsumerWidget {
                             dense: true,
                             title: Text('${lines[i]['description']}'),
                             subtitle: Text(
-                              '${lines[i]['quantity']} × ${m(lines[i]['unitMinor'])}'
-                              '${lines[i]['lineDiscount'] != 0 ? ' · discount ${m(lines[i]['lineDiscount'])}' : ''}'
-                              '${(lines[i]['tax'] as int? ?? 0) > 0 ? ' · tax ${m(lines[i]['tax'])} (${lines[i]['taxRuleName']})' : ''}',
+                              [
+                                t.invoiceLineQuantity(
+                                  '${lines[i]['quantity']}',
+                                  m(lines[i]['unitMinor']),
+                                ),
+                                if (lines[i]['lineDiscount'] != 0)
+                                  t.invoiceLineDiscount(
+                                    m(lines[i]['lineDiscount']),
+                                  ),
+                                if ((lines[i]['tax'] as int? ?? 0) > 0)
+                                  t.invoiceLineTax(
+                                    m(lines[i]['tax']),
+                                    '${lines[i]['taxRuleName']}',
+                                  ),
+                              ].join(' · '),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -398,7 +429,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                                 if (draft &&
                                     can(ref, ClinicPermission.billingEditDraft))
                                   IconButton(
-                                    tooltip: 'Remove line',
+                                    tooltip: t.invoiceRemoveLine,
                                     icon: const Icon(Icons.delete_outline),
                                     onPressed: () =>
                                         _setLines(context, ref, inv, [
@@ -413,41 +444,41 @@ class InvoiceDetailPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Totals',
+              title: t.invoiceTotals,
               trailing: draft && can(ref, ClinicPermission.billingApplyDiscount)
                   ? sized(
                       EcSecondaryButton(
-                        label: 'Discount',
+                        label: t.invoiceDiscount,
                         icon: Icons.percent,
                         onPressed: () => _discount(context, ref, inv),
                       ),
                     )
                   : null,
               child: KeyValues([
-                ('Subtotal', m(inv['subtotal'])),
+                (t.invoiceSubtotal, m(inv['subtotal'])),
                 (
-                  'Discounts',
+                  t.invoiceDiscounts,
                   m(
                     inv['discountTotal'] ??
                         ((inv['lineDiscountTotal'] as int? ?? 0) +
                             (inv['invoiceDiscount'] as int? ?? 0)),
                   ),
                 ),
-                ('Tax', m(inv['taxTotal'])),
-                ('Grand total', m(inv['grandTotal'])),
+                (t.invoiceTax, m(inv['taxTotal'])),
+                (t.invoiceGrandTotal, m(inv['grandTotal'])),
                 if ((inv['adjustmentDebits'] ?? 0) != 0)
-                  ('Debit notes', m(inv['adjustmentDebits'])),
+                  (t.invoiceDebitNotes, m(inv['adjustmentDebits'])),
                 if ((inv['adjustmentCredits'] ?? 0) != 0)
-                  ('Credit notes', m(inv['adjustmentCredits'])),
-                if (!draft) ('Paid', m(inv['amountPaid'])),
+                  (t.invoiceCreditNotes, m(inv['adjustmentCredits'])),
+                if (!draft) (t.statusPaid, m(inv['amountPaid'])),
                 if ((inv['amountRefunded'] ?? 0) != 0)
-                  ('Refunded', m(inv['amountRefunded'])),
-                if (!draft) ('Outstanding', m(inv['outstanding'])),
+                  (t.statusRefunded, m(inv['amountRefunded'])),
+                if (!draft) (t.statusOutstanding, m(inv['outstanding'])),
               ]),
             ),
             if (allocations.isNotEmpty)
               Section(
-                title: 'Payments',
+                title: t.navPayments,
                 child: Column(
                   children: [
                     for (final a in allocations)
@@ -455,7 +486,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                         dense: true,
                         title: Text(m(a['amount'])),
                         subtitle: Text(
-                          '${a['source'] == 'credit' ? 'From advance credit' : 'Payment'} · ${Fmt.dateTime(a['createdAt'])}',
+                          '${a['source'] == 'credit' ? t.invoiceFromAdvanceCredit : t.finPayment} · ${Fmt.dateTime(a['createdAt'])}',
                         ),
                         trailing: a['paymentId'] == null
                             ? null
@@ -463,7 +494,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                                 onPressed: () => context.go(
                                   '/clinic/billing/payments/${a['paymentId']}',
                                 ),
-                                child: const Text('Open'),
+                                child: Text(t.actionOpen),
                               ),
                       ),
                   ],
@@ -471,14 +502,14 @@ class InvoiceDetailPage extends ConsumerWidget {
               ),
             if (adjustments.isNotEmpty)
               Section(
-                title: 'Adjustments',
+                title: t.invoiceAdjustments,
                 child: Column(
                   children: [
                     for (final a in adjustments)
                       ListTile(
                         dense: true,
                         title: Text(
-                          '${a['number']} · ${a['type'] == 'credit' ? 'Credit note' : 'Debit note'} · ${m(a['amount'])}',
+                          '${context.ltr(a['number'])} · ${a['type'] == 'credit' ? t.invoiceCreditNote : t.invoiceDebitNote} · ${m(a['amount'])}',
                         ),
                         subtitle: Text('${a['reason']}'),
                       ),
@@ -492,16 +523,16 @@ class InvoiceDetailPage extends ConsumerWidget {
                 if (draft && can(ref, ClinicPermission.billingFinalize))
                   sized(
                     EcPrimaryButton(
-                      label: 'Finalize invoice',
+                      label: t.invoiceFinalize,
                       icon: Icons.lock_outline,
                       onPressed: lines.isEmpty
                           ? null
                           : () async {
                               final sure = await _confirm(
                                 context,
-                                'Finalize invoice?',
-                                'The prices and tax are fixed. Later changes need a credit or debit note.',
-                                'Finalize',
+                                t.invoiceFinalizeConfirmTitle,
+                                t.invoiceFinalizeConfirmBody,
+                                t.invoiceFinalizeAction,
                               );
                               if (sure && context.mounted) {
                                 await runAction(
@@ -510,7 +541,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                                     'POST',
                                     '/billing/invoices/$invoiceId/finalize',
                                   ),
-                                  success: 'Invoice finalized.',
+                                  success: t.invoiceFinalized,
                                   after: () => _refresh(ref),
                                 );
                               }
@@ -520,7 +551,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                 if (canPay && can(ref, ClinicPermission.paymentCollect))
                   sized(
                     EcPrimaryButton(
-                      label: 'Collect payment',
+                      label: t.paymentCollect,
                       icon: Icons.payments_outlined,
                       onPressed: () => collectPayment(context, ref, inv),
                     ),
@@ -528,7 +559,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                 if (canAdjust && can(ref, ClinicPermission.billingAdjust))
                   sized(
                     EcSecondaryButton(
-                      label: 'Credit / debit note',
+                      label: t.invoiceCreditDebitNote,
                       icon: Icons.tune,
                       onPressed: () => _adjust(context, ref),
                     ),
@@ -538,15 +569,14 @@ class InvoiceDetailPage extends ConsumerWidget {
                     can(ref, ClinicPermission.billingCancel))
                   sized(
                     EcSecondaryButton(
-                      label: 'Cancel invoice',
+                      label: t.invoiceCancel,
                       icon: Icons.cancel_outlined,
                       onPressed: () async {
                         final reason = await askReason(
                           context,
-                          title: 'Cancel invoice',
-                          message:
-                              'A cancelled invoice stays on record with your reason.',
-                          confirmLabel: 'Cancel invoice',
+                          title: t.invoiceCancel,
+                          message: t.invoiceCancelMessage,
+                          confirmLabel: t.invoiceCancel,
                         );
                         if (reason != null && context.mounted) {
                           await runAction(
@@ -556,7 +586,7 @@ class InvoiceDetailPage extends ConsumerWidget {
                               '/billing/invoices/$invoiceId/cancel',
                               {'reason': reason},
                             ),
-                            success: 'Invoice cancelled.',
+                            success: t.invoiceCancelled,
                             after: () => _refresh(ref),
                           );
                         }
@@ -585,7 +615,7 @@ class InvoiceDetailPage extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
@@ -609,29 +639,26 @@ class InvoiceDetailPage extends ConsumerWidget {
     if (!context.mounted) return;
     if (services.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The service catalogue is empty. Add services first, or use a custom item.',
-          ),
-        ),
+        SnackBar(content: Text(context.l10n.invoiceCatalogueEmpty)),
       );
       return;
     }
+    final t = context.l10n;
     String label(Map<String, Object?> s) =>
         '${s['name']} — ${Fmt.money(s['amountMinor'], s['currency'])}';
     final v = await showRecordDialog(
       context,
-      title: 'Add service',
-      note: 'The server applies the current catalogue price and tax.',
+      title: t.invoiceAddService,
+      note: t.invoiceAddServiceNote,
       fields: [
         FieldSpec(
           'service',
-          'Service',
+          t.finService,
           kind: FieldKind.choice,
           options: [for (final s in services) label(s)],
           required: true,
         ),
-        const FieldSpec('quantity', 'Quantity', required: true, maxLength: 4),
+        FieldSpec('quantity', t.finQuantity, required: true, maxLength: 4),
       ],
       initial: const {'quantity': '1'},
     );
@@ -651,20 +678,21 @@ class InvoiceDetailPage extends ConsumerWidget {
     Map<String, Object?> inv,
     List<Map<String, Object?>> lines,
   ) async {
+    final t = context.l10n;
     final v = await showRecordDialog(
       context,
-      title: 'Custom item',
-      note: 'For a one-off charge that is not in the catalogue.',
-      fields: const [
-        FieldSpec('description', 'Description', required: true),
+      title: t.invoiceCustomItem,
+      note: t.invoiceCustomItemNote,
+      fields: [
+        FieldSpec('description', t.fieldDescription, required: true),
         FieldSpec(
           'amount',
-          'Unit price',
+          t.finUnitPrice,
           kind: FieldKind.money,
           required: true,
           maxLength: 12,
         ),
-        FieldSpec('quantity', 'Quantity', required: true, maxLength: 4),
+        FieldSpec('quantity', t.finQuantity, required: true, maxLength: 4),
       ],
       initial: const {'quantity': '1'},
     );
@@ -688,33 +716,34 @@ class InvoiceDetailPage extends ConsumerWidget {
     WidgetRef ref,
     Map<String, Object?> inv,
   ) async {
+    final t = context.l10n;
+    final types = LabeledChoices(const [
+      'percent',
+      'fixed',
+    ], (v) => v == 'percent' ? t.discountTypePercent : t.discountTypeFixed);
     final v = await showRecordDialog(
       context,
-      title: 'Invoice discount',
-      note:
-          'Your role has a discount limit set by the clinic. Leave the value empty to remove the discount.',
-      fields: const [
+      title: t.invoiceDiscountTitle,
+      note: t.invoiceDiscountNote,
+      fields: [
         FieldSpec(
           'type',
-          'Type',
+          t.fieldType,
           kind: FieldKind.choice,
-          options: ['percent', 'fixed'],
+          options: types.options,
         ),
-        FieldSpec(
-          'value',
-          'Value (percent, or rupees for fixed)',
-          maxLength: 12,
-        ),
+        FieldSpec('value', t.invoiceDiscountValue, maxLength: 12),
       ],
     );
     if (v == null || !context.mounted) return;
     Object? discount;
-    if (v['type'] != null && v['value'] != null) {
-      final value = v['type'] == 'percent'
+    final type = types.valueOf(v['type']);
+    if (type != null && v['value'] != null) {
+      final value = type == 'percent'
           ? parseBps('${v['value']}')
           : parseMinor('${v['value']}');
       if (value == null) return;
-      discount = {'type': v['type'], 'value': value};
+      discount = {'type': type, 'value': value};
     }
     await runAction(
       context,
@@ -723,33 +752,37 @@ class InvoiceDetailPage extends ConsumerWidget {
         '/billing/invoices/$invoiceId',
         {'discount': discount, 'expectedRev': inv['rev']},
       ),
-      success: 'Discount applied.',
+      success: t.invoiceDiscountApplied,
       after: () => _refresh(ref),
     );
   }
 
   Future<void> _adjust(BuildContext context, WidgetRef ref) async {
+    final t = context.l10n;
+    final types = LabeledChoices(const [
+      'credit',
+      'debit',
+    ], (v) => v == 'credit' ? t.noteTypeCredit : t.noteTypeDebit);
     final v = await showRecordDialog(
       context,
-      title: 'Credit or debit note',
-      note:
-          'A credit note reduces what is owed (never below zero). Money already paid is returned through a refund.',
-      fields: const [
+      title: t.invoiceAdjustTitle,
+      note: t.invoiceAdjustNote,
+      fields: [
         FieldSpec(
           'type',
-          'Type',
+          t.fieldType,
           kind: FieldKind.choice,
-          options: ['credit', 'debit'],
+          options: types.options,
           required: true,
         ),
         FieldSpec(
           'amount',
-          'Amount',
+          t.fieldAmount,
           kind: FieldKind.money,
           required: true,
           maxLength: 12,
         ),
-        FieldSpec('reason', 'Reason', required: true, maxLength: 300),
+        FieldSpec('reason', t.fieldReason, required: true, maxLength: 300),
       ],
     );
     if (v == null || !context.mounted) return;
@@ -760,9 +793,13 @@ class InvoiceDetailPage extends ConsumerWidget {
       action: () => ref.read(controlPlaneRepositoryProvider).sendMap(
         'POST',
         '/billing/invoices/$invoiceId/adjustments',
-        {'type': v['type'], 'amountMinor': amount, 'reason': v['reason']},
+        {
+          'type': types.valueOf(v['type']),
+          'amountMinor': amount,
+          'reason': v['reason'],
+        },
       ),
-      success: 'Note recorded.',
+      success: t.invoiceNoteRecorded,
       after: () => _refresh(ref),
     );
   }

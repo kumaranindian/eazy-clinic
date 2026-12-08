@@ -46,36 +46,33 @@ Future<void> collectPayment(
   final methods = await paymentMethodsOf(ref);
   if (!context.mounted) return;
   final due = inv['outstanding'] as int? ?? 0;
+  final t = context.l10n;
+  final choices = LabeledChoices(methods, (m) => paymentMethodLabel(t, m));
   final v = await showRecordDialog(
     context,
-    title: 'Collect payment',
-    note:
-        'Record money you have actually received. ${Fmt.money(due, inv['currency'])} is outstanding.',
-    confirmLabel: 'Record payment',
-    initial: {'amount': minorToInput(due), 'method': 'cash'},
+    title: t.paymentCollect,
+    note: t.paymentCollectNote(Fmt.money(due, inv['currency'])),
+    confirmLabel: t.paymentRecord,
+    initial: {'amount': minorToInput(due), 'method': choices.labelFor('cash')},
     fields: [
-      const FieldSpec(
+      FieldSpec(
         'amount',
-        'Amount received',
+        t.paymentAmountReceived,
         kind: FieldKind.money,
         required: true,
         maxLength: 12,
       ),
       FieldSpec(
         'method',
-        'Method',
+        t.paymentMethod,
         kind: FieldKind.choice,
-        options: methods,
+        options: choices.options,
         required: true,
       ),
-      const FieldSpec(
-        'reference',
-        'Transaction reference (UPI / card / bank / cheque)',
-        maxLength: 100,
-      ),
-      const FieldSpec(
+      FieldSpec('reference', t.paymentReferenceHint, maxLength: 100),
+      FieldSpec(
         'notes',
-        'Notes',
+        t.fieldNotes,
         kind: FieldKind.multiline,
         maxLength: 500,
       ),
@@ -97,7 +94,7 @@ Future<void> collectPayment(
               'patientId': inv['patientId'],
               'branchId': inv['branchId'],
               'amountMinor': amount,
-              'method': v['method'],
+              'method': choices.valueOf(v['method']),
               'reference': ?v['reference'],
               'notes': ?v['notes'],
               'allocations': [
@@ -107,7 +104,7 @@ Future<void> collectPayment(
             {'Idempotency-Key': newIdempotencyKey()},
           );
     },
-    success: 'Payment recorded.',
+    success: t.paymentRecorded,
     after: () => _refresh(ref),
   );
   final receipt = payment?['receipt'];
@@ -125,29 +122,30 @@ Future<void> recordAdvance(
 }) async {
   final methods = await paymentMethodsOf(ref);
   if (!context.mounted) return;
+  final t = context.l10n;
+  final choices = LabeledChoices(methods, (m) => paymentMethodLabel(t, m));
   final v = await showRecordDialog(
     context,
-    title: 'Record advance',
-    note:
-        'The amount is kept as credit for this patient and can be applied to invoices later.',
-    confirmLabel: 'Record advance',
-    initial: const {'method': 'cash'},
+    title: t.paymentRecordAdvance,
+    note: t.paymentAdvanceNote,
+    confirmLabel: t.paymentRecordAdvance,
+    initial: {'method': choices.labelFor('cash')},
     fields: [
-      const FieldSpec(
+      FieldSpec(
         'amount',
-        'Amount received',
+        t.paymentAmountReceived,
         kind: FieldKind.money,
         required: true,
         maxLength: 12,
       ),
       FieldSpec(
         'method',
-        'Method',
+        t.paymentMethod,
         kind: FieldKind.choice,
-        options: methods,
+        options: choices.options,
         required: true,
       ),
-      const FieldSpec('reference', 'Transaction reference', maxLength: 100),
+      FieldSpec('reference', t.paymentReference, maxLength: 100),
     ],
   );
   if (v == null || !context.mounted) return;
@@ -166,13 +164,13 @@ Future<void> recordAdvance(
               'patientId': patientId,
               'branchId': branchId,
               'amountMinor': amount,
-              'method': v['method'],
+              'method': choices.valueOf(v['method']),
               'reference': ?v['reference'],
             },
             {'Idempotency-Key': newIdempotencyKey()},
           );
     },
-    success: 'Advance recorded.',
+    success: t.paymentAdvanceRecorded,
     after: () => _refresh(ref),
   );
 }
@@ -184,20 +182,21 @@ class PaymentsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Payments',
-      subtitle: 'Money received at the clinic.',
+      title: t.navPayments,
+      subtitle: t.paymentsSubtitle,
       path: '/billing/payments',
-      searchHint: 'Search is by filter below',
-      extraDropdown: ('Method', 'method', _baseMethods),
+      searchHint: t.paymentsSearchHint,
+      extraDropdown: (t.paymentMethod, 'method', _baseMethods),
+      extraOptionLabel: (context, v) => paymentMethodLabel(context.l10n, v),
       extraParams: {'branchId': ?branch},
-      emptyTitle: 'No payments yet',
-      emptyMessage:
-          'Payments appear here once collected against an invoice or as an advance.',
+      emptyTitle: t.paymentsEmptyTitle,
+      emptyMessage: t.paymentsEmptyMessage,
       rowBuilder: (context, r) => RowCard(
-        title: '${r['receiptNumber']} · ${r['patientName']}',
+        title: '${context.ltr(r['receiptNumber'])} · ${r['patientName']}',
         subtitle:
-            '${Fmt.humanize(r['method'])} · ${Fmt.dateTime(r['receivedAt'])}',
+            '${paymentMethodLabel(t, r['method'])} · ${Fmt.dateTime(r['receivedAt'])}',
         trailing: Fmt.money(r['amount'], r['currency']),
         status: r['status'],
         onTap: () => context.go('/clinic/billing/payments/${r['paymentId']}'),
@@ -225,17 +224,19 @@ class PaymentDetailPage extends ConsumerWidget {
             .cast<Map<String, Object?>>();
         final refunds = ((p['refunds'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Payment ${p['receiptNumber']}',
-              subtitle: '${p['patientName']} · ${p['patientMrn'] ?? ''}',
+              title: t.paymentTitle(context.ltr(p['receiptNumber'])),
+              subtitle:
+                  '${p['patientName']} · ${context.ltr(p['patientMrn'] ?? '')}',
               actions: [
                 statusChip(p['status']),
                 sized(
                   EcSecondaryButton(
-                    label: 'View receipt',
+                    label: t.paymentViewReceipt,
                     icon: Icons.receipt_long_outlined,
                     onPressed: () => context.go(
                       '/clinic/billing/receipts/${p['receiptId']}',
@@ -245,37 +246,45 @@ class PaymentDetailPage extends ConsumerWidget {
               ],
             ),
             Section(
-              title: 'Details',
+              title: t.crumbDetails,
               child: KeyValues([
-                ('Amount', m(p['amount'])),
-                ('Method', Fmt.humanize(p['method'])),
-                ('Reference', p['reference']),
-                ('Received', Fmt.dateTime(p['receivedAt'])),
-                ('Received by', '${p['receivedByRole'] ?? ''}'),
-                ('Applied to invoices', m(p['allocatedTotal'])),
+                (t.fieldAmount, m(p['amount'])),
+                (t.paymentMethod, paymentMethodLabel(t, p['method'])),
+                (
+                  t.finReference,
+                  p['reference'] == null ? null : context.ltr(p['reference']),
+                ),
+                (t.paymentReceived, Fmt.dateTime(p['receivedAt'])),
+                (
+                  t.paymentReceivedBy,
+                  p['receivedByRole'] == null
+                      ? ''
+                      : memberRoleLabel(t, p['receivedByRole']),
+                ),
+                (t.paymentAppliedToInvoices, m(p['allocatedTotal'])),
                 if ((p['advanceAmount'] ?? 0) != 0)
-                  ('Advance (credit)', m(p['advanceAmount'])),
-                ('Refunded', m(p['refundedTotal'])),
-                ('Notes', p['notes']),
+                  (t.paymentAdvanceCredit, m(p['advanceAmount'])),
+                (t.statusRefunded, m(p['refundedTotal'])),
+                (t.fieldNotes, p['notes']),
               ]),
             ),
             Section(
-              title: 'Applied to',
+              title: t.paymentAppliedTo,
               child: allocations.isEmpty
-                  ? const Text('Kept entirely as advance credit.')
+                  ? Text(t.paymentKeptAsAdvance)
                   : Column(
                       children: [
                         for (final a in allocations)
                           ListTile(
                             dense: true,
                             title: Text(
-                              '${a['invoiceNumber'] ?? a['invoiceId']} · ${m(a['amount'])}',
+                              '${context.ltr(a['invoiceNumber'] ?? a['invoiceId'])} · ${m(a['amount'])}',
                             ),
                             trailing: TextButton(
                               onPressed: () => context.go(
                                 '/clinic/billing/invoices/${a['invoiceId']}',
                               ),
-                              child: const Text('Open'),
+                              child: Text(t.actionOpen),
                             ),
                           ),
                       ],
@@ -283,7 +292,7 @@ class PaymentDetailPage extends ConsumerWidget {
             ),
             if (refunds.isNotEmpty)
               Section(
-                title: 'Refunds',
+                title: t.navRefunds,
                 child: Column(
                   children: [
                     for (final r in refunds)
@@ -301,7 +310,7 @@ class PaymentDetailPage extends ConsumerWidget {
             if (can(ref, ClinicPermission.refundRequest))
               sized(
                 EcSecondaryButton(
-                  label: 'Request refund',
+                  label: t.refundRequest,
                   icon: Icons.undo,
                   onPressed: () => _requestRefund(context, ref, p, allocations),
                 ),
@@ -320,28 +329,28 @@ class PaymentDetailPage extends ConsumerWidget {
   ) async {
     String label(Map<String, Object?> a) =>
         '${a['invoiceNumber'] ?? a['invoiceId']} — ${Fmt.money(a['amount'], p['currency'])}';
+    final t = context.l10n;
     final v = await showRecordDialog(
       context,
-      title: 'Request refund',
-      note:
-          'A refund needs approval, and is recorded only when the money is actually paid back.',
-      confirmLabel: 'Request refund',
+      title: t.refundRequest,
+      note: t.refundRequestNote,
+      confirmLabel: t.refundRequest,
       fields: [
         if (allocations.isNotEmpty)
           FieldSpec(
             'invoice',
-            'Invoice to refund against',
+            t.refundInvoiceAgainst,
             kind: FieldKind.choice,
             options: [for (final a in allocations) label(a)],
           ),
-        const FieldSpec(
+        FieldSpec(
           'amount',
-          'Amount to refund',
+          t.refundAmount,
           kind: FieldKind.money,
           required: true,
           maxLength: 12,
         ),
-        const FieldSpec('reason', 'Reason', required: true, maxLength: 300),
+        FieldSpec('reason', t.fieldReason, required: true, maxLength: 300),
       ],
     );
     if (v == null || !context.mounted) return;
@@ -365,7 +374,7 @@ class PaymentDetailPage extends ConsumerWidget {
               {'Idempotency-Key': newIdempotencyKey()},
             );
       },
-      success: 'Refund requested.',
+      success: t.refundRequested,
       after: () => _refresh(ref),
     );
   }
@@ -390,13 +399,13 @@ class ReceiptPage extends ConsumerWidget {
         final address = clinic['address'];
         final invoices = ((r['invoices'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Receipt ${r['receiptNumber']}',
-              subtitle:
-                  'A copy of this receipt can be opened again at any time.',
+              title: t.receiptTitle(context.ltr(r['receiptNumber'])),
+              subtitle: t.receiptSubtitle,
               actions: [
                 TextButton(
                   key: const Key('receipt-pdf'),
@@ -413,14 +422,14 @@ class ReceiptPage extends ConsumerWidget {
                         bytes,
                       );
                     },
-                    success: 'PDF downloaded',
+                    success: t.finPdfDownloaded,
                   ),
-                  child: const Text('Download PDF'),
+                  child: Text(t.finDownloadPdf),
                 ),
                 TextButton(
                   onPressed: () =>
                       context.go('/clinic/billing/payments/${r['paymentId']}'),
-                  child: const Text('Payment'),
+                  child: Text(t.finPayment),
                 ),
               ],
             ),
@@ -432,7 +441,7 @@ class ReceiptPage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${clinic['name'] ?? 'Clinic'}',
+                        '${clinic['name'] ?? t.finClinic}',
                         style: EcTypography.sectionTitle,
                       ),
                       if (clinic['branchName'] != null)
@@ -453,30 +462,44 @@ class ReceiptPage extends ConsumerWidget {
                           style: EcTypography.bodySecondary,
                         ),
                       if (clinic['phone'] != null)
-                        Text(
+                        EcLtrText(
                           '${clinic['phone']}',
                           style: EcTypography.bodySecondary,
                         ),
                       const Divider(height: EcSpacing.xl),
                       KeyValues([
-                        ('Receipt number', r['receiptNumber']),
-                        ('Date', Fmt.dateTime(r['receivedAt'])),
+                        (t.receiptNumber, context.ltr(r['receiptNumber'])),
+                        (t.fieldDate, Fmt.dateTime(r['receivedAt'])),
                         (
-                          'Patient',
-                          '${r['patientName']} (${r['patientMrn'] ?? ''})',
+                          t.fieldPatient,
+                          '${r['patientName']} (${context.ltr(r['patientMrn'] ?? '')})',
                         ),
-                        ('Method', Fmt.humanize(r['method'])),
-                        ('Reference', r['reference']),
-                        ('Received by', r['receivedByRole']),
+                        (t.paymentMethod, paymentMethodLabel(t, r['method'])),
+                        (
+                          t.finReference,
+                          r['reference'] == null
+                              ? null
+                              : context.ltr(r['reference']),
+                        ),
+                        (
+                          t.paymentReceivedBy,
+                          r['receivedByRole'] == null
+                              ? null
+                              : memberRoleLabel(t, r['receivedByRole']),
+                        ),
                       ]),
                       const SizedBox(height: EcSpacing.md),
                       for (final i in invoices)
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          title: Text('Invoice ${i['invoiceNumber']}'),
+                          title: Text(
+                            t.invoiceTitleNumber(
+                              context.ltr(i['invoiceNumber']),
+                            ),
+                          ),
                           subtitle: Text(
-                            'Balance after this payment: ${m(i['outstandingAfter'])}',
+                            t.receiptBalanceAfter(m(i['outstandingAfter'])),
                           ),
                           trailing: Text(m(i['amount'])),
                         ),
@@ -484,7 +507,7 @@ class ReceiptPage extends ConsumerWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Advance kept as credit'),
+                          title: Text(t.receiptAdvanceKept),
                           trailing: Text(m(r['advanceAmount'])),
                         ),
                       const Divider(height: EcSpacing.xl),
@@ -492,7 +515,7 @@ class ReceiptPage extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Amount received',
+                              t.paymentAmountReceived,
                               style: EcTypography.bodyStrong,
                             ),
                           ),
@@ -505,7 +528,9 @@ class ReceiptPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: EcSpacing.sm),
                       Text(
-                        'Total outstanding for this patient now: ${m(r['patientOutstandingNow'])}',
+                        t.receiptPatientOutstanding(
+                          m(r['patientOutstandingNow']),
+                        ),
                         style: EcTypography.bodySecondary,
                       ),
                     ],
@@ -533,12 +558,13 @@ class PatientBillingPage extends ConsumerWidget {
       'patientId': patientId,
       'limit': '50',
     });
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'Patient account',
-          subtitle: 'Invoices, outstanding balance and advance credit.',
+        PageHeader(
+          title: t.invoicePatientAccount,
+          subtitle: t.patientAccountSubtitle,
         ),
         AsyncBody(
           value: ref.watch(listProvider(iq)),
@@ -559,11 +585,11 @@ class PatientBillingPage extends ConsumerWidget {
                 ? null
                 : '${invoices.first['branchId']}';
             return Section(
-              title: 'Outstanding',
+              title: t.statusOutstanding,
               trailing: can(ref, ClinicPermission.billingCreate)
                   ? sized(
                       EcSecondaryButton(
-                        label: 'New invoice',
+                        label: t.invoiceNew,
                         icon: Icons.add,
                         onPressed: () =>
                             context.go('/clinic/billing/invoices/new'),
@@ -581,13 +607,13 @@ class PatientBillingPage extends ConsumerWidget {
                     key: const Key('patient-outstanding'),
                     style: EcTypography.sectionTitle,
                   ),
-                  if (open.isEmpty) const Text('Nothing is owed.'),
+                  if (open.isEmpty) Text(t.patientNothingOwed),
                   for (final i in open)
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        '${i['invoiceNumber']} · due ${i['dueDate']}',
+                        '${context.ltr(i['invoiceNumber'])} · ${t.invoiceDueOn(RegionalDisplay.shortDate(i['dueDate']))}',
                       ),
                       trailing: Text(
                         Fmt.money(i['outstanding'], i['currency']),
@@ -612,11 +638,11 @@ class PatientBillingPage extends ConsumerWidget {
             final ledger = ((c['ledger'] as List?) ?? const [])
                 .cast<Map<String, Object?>>();
             return Section(
-              title: 'Advance credit',
+              title: t.patientAdvanceCredit,
               trailing: can(ref, ClinicPermission.paymentRecordAdvance)
                   ? sized(
                       EcSecondaryButton(
-                        label: 'Record advance',
+                        label: t.paymentRecordAdvance,
                         icon: Icons.add_card,
                         onPressed: () async {
                           final b =
@@ -642,30 +668,33 @@ class PatientBillingPage extends ConsumerWidget {
                     key: const Key('credit-balance'),
                     style: EcTypography.sectionTitle,
                   ),
-                  Text('Available credit', style: EcTypography.bodySecondary),
+                  Text(
+                    t.patientAvailableCredit,
+                    style: EcTypography.bodySecondary,
+                  ),
                   if (sources.isNotEmpty &&
                       can(ref, ClinicPermission.paymentAllocate))
                     Padding(
                       padding: const EdgeInsets.only(top: EcSpacing.sm),
                       child: sized(
                         EcSecondaryButton(
-                          label: 'Apply credit to an invoice',
+                          label: t.patientApplyCreditToInvoice,
                           onPressed: () =>
                               _applyCredit(context, ref, sources, cur),
                         ),
                       ),
                     ),
                   const SizedBox(height: EcSpacing.md),
-                  if (ledger.isEmpty) const Text('No credit history.'),
+                  if (ledger.isEmpty) Text(t.patientNoCreditHistory),
                   for (final e in ledger.take(20))
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        '${Fmt.humanize(e['type'])} · ${Fmt.money(e['amount'], cur)}',
+                        '${_ledgerType(t, e['type'])} · ${Fmt.money(e['amount'], cur)}',
                       ),
                       subtitle: Text(
-                        '${Fmt.dateTime(e['createdAt'])} · balance ${Fmt.money(e['balanceAfter'], cur)}',
+                        '${Fmt.dateTime(e['createdAt'])} · ${t.patientLedgerBalance(Fmt.money(e['balanceAfter'], cur))}',
                       ),
                     ),
                 ],
@@ -676,6 +705,14 @@ class PatientBillingPage extends ConsumerWidget {
       ],
     );
   }
+
+  static String _ledgerType(AppLocalizations t, Object? type) =>
+      switch ('$type') {
+        'advance_in' => t.creditAdvanceIn,
+        'applied' => t.creditApplied,
+        'refund_out' => t.creditRefundOut,
+        _ => Fmt.humanize(type),
+      };
 
   Future<String?> _firstBranch(WidgetRef ref) async {
     final b = await ref.read(controlPlaneRepositoryProvider).getList(
@@ -703,31 +740,33 @@ class PatientBillingPage extends ConsumerWidget {
           i,
     ];
     if (!context.mounted) return;
+    final t = context.l10n;
     if (open.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No invoice has an outstanding balance.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t.patientNoOutstandingInvoice)));
       return;
     }
-    String il(Map<String, Object?> i) =>
-        '${i['invoiceNumber']} — ${Fmt.money(i['outstanding'], cur)} due';
+    String il(Map<String, Object?> i) => t.patientInvoiceDueChoice(
+      context.ltr(i['invoiceNumber']),
+      Fmt.money(i['outstanding'], cur),
+    );
     final v = await showRecordDialog(
       context,
-      title: 'Apply credit',
-      note:
-          'The credit is applied oldest first; the server limits the amount to what is left.',
-      confirmLabel: 'Apply credit',
+      title: t.patientApplyCredit,
+      note: t.patientApplyCreditNote,
+      confirmLabel: t.patientApplyCredit,
       fields: [
         FieldSpec(
           'invoice',
-          'Invoice',
+          t.invoiceField,
           kind: FieldKind.choice,
           options: [for (final i in open) il(i)],
           required: true,
         ),
-        const FieldSpec(
+        FieldSpec(
           'amount',
-          'Amount',
+          t.fieldAmount,
           kind: FieldKind.money,
           required: true,
           maxLength: 12,
@@ -754,7 +793,7 @@ class PatientBillingPage extends ConsumerWidget {
               {'Idempotency-Key': newIdempotencyKey()},
             );
       },
-      success: 'Credit applied.',
+      success: t.patientCreditApplied,
       after: () => _refresh(ref),
     );
   }

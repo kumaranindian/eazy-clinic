@@ -109,6 +109,7 @@ class SlotService {
     String? typeId,
     bool includeCurrent = false,
     TxContext? tx,
+    DayPlan? knownPlan,
   }) async {
     final branchId = '${branch['branchId']}';
     final zone = await _s.zoneFor(t, branch);
@@ -125,7 +126,8 @@ class SlotService {
     if (Dates.daysBetween(today, date) > maxDaysAhead) {
       throw const ApiException.conflict('That date is too far ahead.');
     }
-    final plan = await _avail.dayPlan(t, doctorId, branchId, date);
+    // a caller that already built the plan (front-desk week) passes it in
+    final plan = knownPlan ?? await _avail.dayPlan(t, doctorId, branchId, date);
     var duration = plan.defaultDuration;
     var buffer = plan.defaultBuffer;
     if (typeId != null) {
@@ -196,7 +198,8 @@ class SlotService {
     t.require(ClinicPermission.appointmentsView);
     _s.requireFeature(t);
     final branch = await _s.branch(t, branchId);
-    await _s.assignedDoctor(t, doctorId, branchId);
+    final doctor = await _s.assignedDoctor(t, doctorId, branchId);
+    if (typeId != null) await _types.activeTypeFor(t, typeId, doctor);
     final c = await compute(
       t,
       branch: branch,

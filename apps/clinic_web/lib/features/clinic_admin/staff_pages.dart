@@ -4,9 +4,10 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:validation/validation.dart';
 
 import '../control_plane/data/control_plane_repository.dart';
+import '../imports/import_flow.dart';
+import '../imports/import_page.dart';
 import '../shared/async_body.dart';
 import '../shared/paged_list.dart';
 import '../shared/ui_helpers.dart';
@@ -14,6 +15,7 @@ import '../shared/ui_kit.dart';
 import 'form_kit.dart';
 import 'invite_dialog.dart';
 import 'providers.dart';
+import 'team_profile_kit.dart';
 
 class StaffPage extends ConsumerWidget {
   const StaffPage({super.key});
@@ -21,34 +23,42 @@ class StaffPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Staff',
-      subtitle: branch == null
-          ? 'People who work at your clinic.'
-          : 'Staff of the selected branch.',
+      title: t.navStaff,
+      subtitle: branch == null ? t.staffSubtitleAll : t.staffSubtitleBranch,
       path: '/staff',
-      searchHint: 'Search by name',
+      searchHint: t.teamSearchByName,
       statusOptions: const ['inactive', 'invited', 'active', 'suspended'],
       extraDropdown: (
-        'Role',
+        t.teamRole,
         'role',
         [for (final r in assignableRoles) r.wireName],
       ),
+      extraOptionLabel: (context, v) => memberRoleLabel(context.l10n, v),
       extraParams: {'branchId': ?branch},
-      emptyTitle: 'No staff yet',
-      emptyMessage: 'Add a staff member and invite them to sign in.',
+      emptyTitle: t.staffEmptyTitle,
+      emptyMessage: t.staffEmptyMessage,
       actions: [
         if (can(ref, ClinicPermission.staffCreate))
           EcPrimaryButton(
-            label: 'Add staff',
+            label: t.staffAdd,
             icon: Icons.add,
             compact: true,
             onPressed: () => context.go('/clinic/staff/new'),
           ),
+        const ImportButton(ImportTarget.staff),
       ],
       rowBuilder: (context, s) => RowCard(
+        leading: EcRoleAvatar.fromWire(
+          role: s['role'] as String?,
+          gender: s['gender'] as String?,
+          size: 44,
+          semanticLabel: memberRoleLabel(context.l10n, s['role']),
+        ),
         title: '${s['fullName']}',
-        subtitle: '${Fmt.humanize(s['role'])} · ${s['email']}',
+        subtitle:
+            '${memberRoleLabel(t, s['role'])} · ${context.ltr(s['email'])}',
         status: s['status'],
         onTap: () => context.go('/clinic/staff/${s['staffId']}'),
       ),
@@ -78,14 +88,14 @@ class StaffDetailPage extends ConsumerWidget {
                   const <Json>[])
             '${b['branchId']}': '${b['name']}',
         };
+        final t = context.l10n;
         Future<void> act(String path, String done, {String? confirm}) async {
           if (confirm != null) {
             final ok = await showEcConfirmDialog(
               context,
               title: confirm,
-              message:
-                  'The person keeps their EazyClinic account; only their access to this clinic changes.',
-              confirmLabel: 'Continue',
+              message: t.staffAccessConfirmMessage,
+              confirmLabel: t.actionContinue,
             );
             if (!ok || !context.mounted) return;
           }
@@ -101,13 +111,12 @@ class StaffDetailPage extends ConsumerWidget {
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: '${s['fullName']}',
-              subtitle: '${Fmt.humanize(s['role'])} · ${s['staffId']}',
+              title: t.staffProfileTitle,
+              subtitle: context.ltr(s['staffId']),
               actions: [
-                statusChip(status),
                 if (can(ref, ClinicPermission.staffUpdate))
                   EcSecondaryButton(
-                    label: 'Edit',
+                    label: t.actionEdit,
                     compact: true,
                     onPressed: () => context.go('/clinic/staff/$staffId/edit'),
                   ),
@@ -115,7 +124,7 @@ class StaffDetailPage extends ConsumerWidget {
                     s['uid'] == null &&
                     can(ref, ClinicPermission.staffInvite))
                   EcPrimaryButton(
-                    label: 'Send invitation',
+                    label: t.staffSendInvitation,
                     compact: true,
                     onPressed: () async {
                       try {
@@ -131,7 +140,7 @@ class StaffDetailPage extends ConsumerWidget {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(failureText(e)),
+                              content: Text(failureText(e, context.l10n)),
                               backgroundColor: EcColors.error,
                             ),
                           );
@@ -143,30 +152,30 @@ class StaffDetailPage extends ConsumerWidget {
                     s['uid'] != null &&
                     can(ref, ClinicPermission.staffActivate))
                   EcPrimaryButton(
-                    label: 'Activate',
+                    label: t.actionActivate,
                     compact: true,
-                    onPressed: () => act('activate', 'Staff member activated.'),
+                    onPressed: () => act('activate', t.staffActivated),
                   ),
                 if (status == 'active' &&
                     can(ref, ClinicPermission.staffDeactivate))
                   EcSecondaryButton(
-                    label: 'Suspend',
+                    label: t.staffSuspend,
                     compact: true,
                     onPressed: () => act(
                       'suspend',
-                      'Staff member suspended.',
-                      confirm: 'Suspend access?',
+                      t.staffSuspended,
+                      confirm: t.staffSuspendTitle,
                     ),
                   ),
                 if ((status == 'active' || status == 'suspended') &&
                     can(ref, ClinicPermission.staffDeactivate))
                   EcSecondaryButton(
-                    label: 'Deactivate',
+                    label: t.actionDeactivate,
                     compact: true,
                     onPressed: () => act(
                       'deactivate',
-                      'Staff member deactivated.',
-                      confirm: 'Deactivate this person?',
+                      t.staffDeactivated,
+                      confirm: t.staffDeactivateTitle,
                     ),
                   ),
               ],
@@ -179,29 +188,66 @@ class StaffDetailPage extends ConsumerWidget {
                       ? EcStatusTone.info
                       : EcStatusTone.warning,
                   message: status == 'invited'
-                      ? 'Invitation pending until ${Fmt.date(s['invitationExpiresAt'])}. Resend or revoke it from the Invitations page.'
-                      : 'The invitation has expired. Resend it from the Invitations page.',
+                      ? t.staffInvitationPendingUntil(
+                          Fmt.date(s['invitationExpiresAt']),
+                        )
+                      : t.staffInvitationExpired,
                 ),
               ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: EcSpacing.lg),
+              child: EcProfileCard(
+                name: '${s['fullName']}',
+                role: EcAvatarRole.tryParse(s['role'] as String?),
+                gender: EcAvatarGender.fromWire(s['gender'] as String?),
+                roleLabel: memberRoleLabel(t, s['role']),
+                subtitle: joinParts([s['designation'], s['department']]),
+                details: [
+                  ...contactDetails(context, s),
+                  EcProfileDetail(
+                    Icons.store_mall_directory_outlined,
+                    s['allBranches'] == true
+                        ? t.filterAllBranches
+                        : branches.isEmpty
+                        ? t.teamNoBranchYet
+                        : branches.map((b) => names[b] ?? b).join(', '),
+                  ),
+                ],
+                trailing: statusChip(status),
+              ),
+            ),
             Section(
-              title: 'Profile',
+              title: t.navProfile,
               child: KeyValues([
-                ('Email', s['email']),
-                ('Phone', s['phone']),
-                ('Designation', s['designation']),
-                ('Department', s['department']),
-                ('Joined', s['joiningDate']),
-                ('Account', s['uid'] == null ? 'Not activated yet' : 'Linked'),
+                (t.email, s['email'] == null ? null : context.ltr(s['email'])),
+                (
+                  t.fieldPhone,
+                  s['phone'] == null ? null : context.ltr(s['phone']),
+                ),
+                (t.teamDesignation, s['designation']),
+                (t.teamDepartment, s['department']),
+                if (s['gender'] != null)
+                  (t.teamGender, genderLabel(t, '${s['gender']}')),
+                (
+                  t.staffJoined,
+                  s['joiningDate'] == null
+                      ? null
+                      : RegionalDisplay.shortDate(s['joiningDate']),
+                ),
+                (
+                  t.shellAccount,
+                  s['uid'] == null ? t.staffNotActivatedYet : t.statusLinked,
+                ),
               ]),
             ),
             Section(
-              title: 'Access',
+              title: t.staffAccessSection,
               child: KeyValues([
-                ('Role', Fmt.humanize(s['role'])),
+                (t.teamRole, memberRoleLabel(t, s['role'])),
                 (
-                  'Branches',
+                  t.navBranches,
                   s['allBranches'] == true
-                      ? 'All branches'
+                      ? t.filterAllBranches
                       : branches.map((b) => names[b] ?? b).join(', '),
                 ),
               ]),
@@ -236,6 +282,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
   bool _allBranches = false;
   bool _inviteNow = true;
   final Set<String> _branches = {};
+  String? _gender;
   bool _preInvite = true;
   bool _loaded = false;
   bool _saving = false;
@@ -263,6 +310,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
       ..set('designation', s['designation'])
       ..set('department', s['department'])
       ..set('joining', s['joiningDate']);
+    _gender = s['gender'] as String?;
     _role = '${s['role']}';
     _allBranches = s['allBranches'] == true;
     _branches
@@ -275,7 +323,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     if (_preInvite && !_allBranches && _branches.isEmpty) {
-      setState(() => _error = 'Choose at least one branch, or all branches.');
+      setState(() => _error = context.l10n.staffChooseBranch);
       return;
     }
     setState(() {
@@ -284,6 +332,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
     });
     final body = <String, Object?>{
       'fullName': _f.text('fullName'),
+      'gender': ?_gender,
       'email': _f.text('email'),
       'phone': ?_f.opt('phone'),
       'designation': ?_f.opt('designation'),
@@ -313,7 +362,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     }
@@ -344,6 +393,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
             .where((b) => b['status'] == 'active')
             .toList() ??
         const [];
+    final t = context.l10n;
     final roleChoices = [
       for (final r in assignableRoles)
         if (actorRole != null && ClinicRolePolicy.canGrant(actorRole, r))
@@ -353,83 +403,142 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: _editing ? 'Edit staff member' : 'Add staff member',
-          subtitle:
-              'They get access only after accepting an invitation with this email address.',
+          title: _editing ? t.staffEditTitle : t.staffAddTitle,
+          subtitle: t.staffFormSubtitle,
         ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: EcSpacing.lg),
             child: EcInlineMessage(message: _error!),
           ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: EcSpacing.lg),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              for (final k in const [
+                'fullName',
+                'designation',
+                'department',
+                'email',
+                'phone',
+              ])
+                _f[k],
+            ]),
+            builder: (context, _) => EcProfileCard(
+              key: const Key('profile-preview'),
+              name: _f.text('fullName'),
+              placeholderName: t.staffNewPlaceholder,
+              role: EcAvatarRole.tryParse(_role),
+              gender: EcAvatarGender.fromWire(_gender),
+              roleLabel: memberRoleLabel(t, _role),
+              subtitle: joinParts([
+                _f.text('designation'),
+                _f.text('department'),
+              ]),
+              details: contactDetails(context, {
+                'email': _f.text('email'),
+                'phone': _f.text('phone'),
+              }),
+            ),
+          ),
+        ),
         Form(
           key: _form,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Section(
-                title: 'Profile',
-                child: Wrap(
-                  spacing: EcSpacing.lg,
-                  runSpacing: EcSpacing.lg,
+                title: t.navProfile,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextRow(
-                      label: 'Full name',
-                      controller: _f['fullName'],
-                      validator: (v) => requiredText(v, min: 2, label: 'Name'),
-                      maxLength: 100,
+                    Wrap(
+                      spacing: EcSpacing.lg,
+                      runSpacing: EcSpacing.lg,
+                      children: [
+                        TextRow(
+                          label: t.fullName,
+                          controller: _f['fullName'],
+                          validator: (v) =>
+                              requiredText(v, min: 2, label: t.fieldName, t: t),
+                          maxLength: 100,
+                        ),
+                        TextRow(
+                          label: t.email,
+                          controller: _f['email'],
+                          validator: (v) => emailFieldError(v, t: context.l10n),
+                        ),
+                        TextRow(
+                          label: t.fieldPhone,
+                          controller: _f['phone'],
+                          validator: (v) => phoneFieldError(
+                            v,
+                            required: false,
+                            t: context.l10n,
+                          ),
+                        ),
+                        TextRow(
+                          label: t.teamDesignation,
+                          controller: _f['designation'],
+                          maxLength: 80,
+                        ),
+                        TextRow(
+                          label: t.teamDepartment,
+                          controller: _f['department'],
+                          maxLength: 80,
+                        ),
+                        TextRow(
+                          label: t.staffJoiningDateIso,
+                          controller: _f['joining'],
+                          maxLength: 10,
+                        ),
+                      ],
                     ),
-                    TextRow(
-                      label: 'Email',
-                      controller: _f['email'],
-                      validator: (v) => Validators.email(v)?.message,
-                    ),
-                    TextRow(
-                      label: 'Phone',
-                      controller: _f['phone'],
-                      validator: (v) => phoneFieldError(v, required: false),
-                    ),
-                    TextRow(
-                      label: 'Designation',
-                      controller: _f['designation'],
-                      maxLength: 80,
-                    ),
-                    TextRow(
-                      label: 'Department',
-                      controller: _f['department'],
-                      maxLength: 80,
-                    ),
-                    TextRow(
-                      label: 'Joining date (YYYY-MM-DD)',
-                      controller: _f['joining'],
-                      maxLength: 10,
+                    const SizedBox(height: EcSpacing.lg),
+                    GenderPicker(
+                      value: _gender,
+                      onChanged: (g) => setState(() => _gender = g),
                     ),
                   ],
                 ),
               ),
               if (_preInvite)
                 Section(
-                  title: 'Role and branches',
+                  title: t.staffRoleAndBranches,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 300,
-                        child: EcDropdown<String>(
-                          label: 'Role',
-                          items: roleChoices.contains(_role)
-                              ? roleChoices
-                              : [...roleChoices, _role],
-                          value: _role,
-                          itemLabel: Fmt.humanize,
-                          onChanged: (v) => setState(() => _role = v ?? _role),
-                        ),
+                      Text(t.teamRole, style: EcTypography.label),
+                      const SizedBox(height: EcSpacing.sm),
+                      Wrap(
+                        spacing: EcSpacing.md,
+                        runSpacing: EcSpacing.md,
+                        children: [
+                          for (final r
+                              in roleChoices.contains(_role)
+                                  ? roleChoices
+                                  : [...roleChoices, _role])
+                            EcRoleChoiceTile(
+                              key: Key('role-$r'),
+                              role: EcAvatarRole.tryParse(r),
+                              gender: EcAvatarGender.fromWire(_gender),
+                              label: memberRoleLabel(t, r),
+                              description: switch (ClinicRole.tryParse(r)) {
+                                final role? => roleDescription(t, role),
+                                null => null,
+                              },
+                              selected: _role == r,
+                              onTap: roleChoices.contains(r)
+                                  ? () => setState(() => _role = r)
+                                  : null,
+                            ),
+                        ],
                       ),
                       const SizedBox(height: EcSpacing.md),
                       if (actorAll)
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Access to all branches'),
+                          title: Text(t.staffAllBranchesAccess),
                           value: _allBranches,
                           onChanged: (v) => setState(() => _allBranches = v),
                         ),
@@ -453,12 +562,11 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                   ),
                 )
               else
-                const Padding(
-                  padding: EdgeInsets.only(bottom: EcSpacing.lg),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                   child: EcInlineMessage(
                     tone: EcStatusTone.info,
-                    message:
-                        'Role and branches of an invited or active person are changed under Roles & access.',
+                    message: t.staffRoleChangedElsewhere,
                   ),
                 ),
               if (!_editing)
@@ -466,8 +574,8 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                   contentPadding: EdgeInsets.zero,
                   value: _inviteNow,
                   onChanged: (v) => setState(() => _inviteNow = v ?? false),
-                  title: const Text('Create the invitation now'),
-                  subtitle: const Text('Uses one staff seat of your plan.'),
+                  title: Text(t.staffInviteNow),
+                  subtitle: Text(t.staffInviteNowHelp),
                 ),
               const SizedBox(height: EcSpacing.md),
               Row(
@@ -475,7 +583,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                   SizedBox(
                     width: 200,
                     child: EcPrimaryButton(
-                      label: _editing ? 'Save changes' : 'Add staff',
+                      label: _editing ? t.actionSaveChanges : t.staffAdd,
                       isLoading: _saving,
                       onPressed: _save,
                     ),
@@ -485,7 +593,7 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                     onPressed: _saving
                         ? null
                         : () => context.go('/clinic/staff'),
-                    child: const Text('Cancel'),
+                    child: Text(t.cancel),
                   ),
                 ],
               ),
@@ -503,15 +611,17 @@ class InvitationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Invitations',
-      subtitle:
-          'Single-use links that let people join your clinic. Delivery by email/SMS is not set up: share links yourself.',
+      title: t.navInvitations,
+      subtitle: t.invitationsSubtitle,
       path: '/invitations',
       statusOptions: const ['pending', 'accepted', 'revoked'],
-      extraDropdown: const ('Type', 'kind', ['staff', 'doctor']),
-      emptyTitle: 'No invitations',
-      emptyMessage: 'Invitations appear here when you invite staff or doctors.',
+      extraDropdown: (t.fieldType, 'kind', const ['staff', 'doctor']),
+      extraOptionLabel: (context, v) =>
+          v == 'doctor' ? context.l10n.roleDoctor : context.l10n.navStaff,
+      emptyTitle: t.invitationsEmptyTitle,
+      emptyMessage: t.invitationsEmptyMessage,
       rowBuilder: (context, i) {
         final effective = '${i['effectiveStatus']}';
         return EcCard(
@@ -523,9 +633,17 @@ class InvitationsPage extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${i['email']}', style: EcTypography.bodyStrong),
+                  Text(context.ltr(i['email']), style: EcTypography.bodyStrong),
                   Text(
-                    '${Fmt.humanize(i['kind'])} · ${Fmt.humanize(i['role'])} · expires ${Fmt.date(i['expiresAt'])}',
+                    t.invitationRowMeta(
+                      switch (i['kind']) {
+                        'staff' => t.invitationKindStaff,
+                        'doctor' => t.invitationKindDoctor,
+                        final k => Fmt.humanize(k),
+                      },
+                      memberRoleLabel(t, i['role']),
+                      Fmt.date(i['expiresAt']),
+                    ),
                     style: EcTypography.bodySecondary,
                   ),
                 ],
@@ -537,7 +655,7 @@ class InvitationsPage extends ConsumerWidget {
                   statusChip(effective),
                   if (i['status'] == 'pending') ...[
                     EcSecondaryButton(
-                      label: 'Resend',
+                      label: t.invitationResend,
                       compact: true,
                       onPressed: () async {
                         try {
@@ -553,7 +671,7 @@ class InvitationsPage extends ConsumerWidget {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(failureText(e)),
+                                content: Text(failureText(e, context.l10n)),
                                 backgroundColor: EcColors.error,
                               ),
                             );
@@ -562,14 +680,14 @@ class InvitationsPage extends ConsumerWidget {
                       },
                     ),
                     EcSecondaryButton(
-                      label: 'Revoke',
+                      label: t.invitationRevoke,
                       compact: true,
                       onPressed: () async {
                         final ok = await showEcConfirmDialog(
                           context,
-                          title: 'Revoke invitation?',
-                          message: 'The link stops working immediately.',
-                          confirmLabel: 'Revoke',
+                          title: t.invitationRevokeTitle,
+                          message: t.invitationRevokeMessage,
+                          confirmLabel: t.invitationRevoke,
                         );
                         if (ok && context.mounted) {
                           await runAction(
@@ -578,7 +696,7 @@ class InvitationsPage extends ConsumerWidget {
                               'POST',
                               '/invitations/${i['invitationId']}/revoke',
                             ),
-                            success: 'Invitation revoked.',
+                            success: t.invitationRevoked,
                             after: () => ref.invalidate(pagedListProvider),
                           );
                         }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app_core/app_core.dart' show AppL10nContext, BidiTextContext;
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -41,10 +42,9 @@ class CompliancePage extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
-            const PageHeader(
-              title: 'Compliance',
-              subtitle:
-                  'Evidence for the registers that apply to your clinic. A platform reviewer approves evidence.',
+            PageHeader(
+              title: context.l10n.navCompliance,
+              subtitle: context.l10n.complianceSubtitle,
             ),
             EcInlineMessage(
               message: '${d['disclaimer']}',
@@ -54,13 +54,13 @@ class CompliancePage extends ConsumerWidget {
             Row(
               children: [
                 EcStatusChip(
-                  label: 'Status',
+                  label: context.l10n.fieldStatus,
                   tone: readinessTone(d['readiness']),
                 ),
                 const SizedBox(width: EcSpacing.sm),
                 Expanded(
                   child: Text(
-                    readinessLabel(d['readiness']),
+                    readinessLabel(context.l10n, d['readiness']),
                     key: const Key('readiness-text'),
                     style: EcTypography.body,
                   ),
@@ -69,9 +69,9 @@ class CompliancePage extends ConsumerWidget {
             ),
             const SizedBox(height: EcSpacing.lg),
             if (profiles.isEmpty)
-              const EcEmptyState(
-                title: 'No registers for your country yet',
-                message: 'Registers appear here once your country has them.',
+              EcEmptyState(
+                title: context.l10n.complianceNoRegistersForCountry,
+                message: context.l10n.complianceRegistersAppearHere,
                 icon: Icons.fact_check_outlined,
               ),
             for (final p in profiles)
@@ -112,6 +112,7 @@ class _ProfileCard extends ConsumerWidget {
     final applicability = (p['applicability']! as Map)['status'];
     final reviewed = (p['legalReview']! as Map)['status'] == 'reviewed';
     final reqs = (p['requirements']! as List).cast<Json>();
+    final t = context.l10n;
     return EcCard(
       key: Key('profile-${p['key']}'),
       child: Column(
@@ -123,19 +124,19 @@ class _ProfileCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('${p['title']}', style: EcTypography.subsectionTitle),
-              EcStatusChip(label: 'Version ${p['version']}'),
+              EcStatusChip(label: t.complianceVersion('${p['version']}')),
               EcStatusChip(
                 label: reviewed
-                    ? 'Validated by counsel'
-                    : 'Not validated by counsel',
+                    ? t.complianceValidatedByCounsel
+                    : t.complianceNotValidatedByCounsel,
                 tone: reviewed ? EcStatusTone.success : EcStatusTone.warning,
               ),
               EcStatusChip(
                 label: applicability == 'applies'
-                    ? 'Applies to your clinic'
+                    ? t.complianceAppliesToClinic
                     : applicability == 'not_applicable'
-                    ? 'Does not apply'
-                    : 'Applicability not confirmed',
+                    ? t.complianceDoesNotApply
+                    : t.complianceApplicabilityNotConfirmed,
                 tone: applicability == 'applies'
                     ? EcStatusTone.info
                     : EcStatusTone.neutral,
@@ -153,8 +154,8 @@ class _ProfileCard extends ConsumerWidget {
             const SizedBox(height: EcSpacing.md),
             Text(
               applicability == 'not_applicable'
-                  ? 'A reviewer has recorded that this register does not apply.'
-                  : 'A reviewer must confirm that this register applies before you can add evidence.',
+                  ? t.complianceRecordedNotApply
+                  : t.complianceMustConfirmApplies,
               style: EcTypography.body,
             ),
           ] else ...[
@@ -193,6 +194,7 @@ class _RequirementRow extends ConsumerWidget {
     final ev = (r['evidence']! as Map).cast<String, Object?>();
     final canUpload =
         canManage && ev['required'] == true && status != 'not_applicable';
+    final t = context.l10n;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: EcSpacing.sm),
       child: Column(
@@ -206,28 +208,29 @@ class _RequirementRow extends ConsumerWidget {
               Text('${r['title']}', style: EcTypography.bodyStrong),
               EcStatusChip(
                 key: Key('status-${r['key']}'),
-                label: complianceStatusLabel(status),
+                label: complianceStatusLabel(t, status),
                 tone: complianceStatusTone(status),
               ),
-              EcStatusChip(label: humanizeKey(r['category'])),
+              EcStatusChip(label: complianceTermLabel(t, r['category'])),
               if (r['goLiveBlocking'] == true)
-                const EcStatusChip(label: 'Needed before go-live'),
+                EcStatusChip(label: t.complianceNeededBeforeGoLive),
             ],
           ),
           Text('${r['description']}', style: EcTypography.helper),
           if (r['expiresAt'] != null)
             Text(
               status == 'expired'
-                  ? 'Expired on ${Fmt.date(r['expiresAt'])}'
-                  : 'Approval valid until ${Fmt.date(r['expiresAt'])}',
+                  ? t.complianceExpiredOn(Fmt.date(r['expiresAt']))
+                  : t.complianceApprovalValidUntil(Fmt.date(r['expiresAt'])),
               style: EcTypography.helper,
             ),
           if (r['requirementChanged'] == true)
-            const Text(
-              'This requirement changed after it was approved. New evidence is needed.',
-            ),
+            Text(t.complianceRequirementChanged),
           if (r['note'] != null && '${r['note']}'.isNotEmpty)
-            Text('Reviewer note: ${r['note']}', style: EcTypography.helper),
+            Text(
+              t.complianceReviewerNote('${r['note']}'),
+              style: EcTypography.helper,
+            ),
           const SizedBox(height: EcSpacing.xs),
           Wrap(
             spacing: EcSpacing.sm,
@@ -236,15 +239,15 @@ class _RequirementRow extends ConsumerWidget {
                 EcSecondaryButton(
                   key: Key('upload-${r['key']}'),
                   label: r['evidenceId'] == null
-                      ? 'Upload evidence'
-                      : 'Upload new evidence',
+                      ? t.complianceUploadEvidence
+                      : t.complianceUploadNewEvidence,
                   compact: true,
                   onPressed: () => _upload(context, ref),
                 ),
               if (r['evidenceId'] != null)
                 EcSecondaryButton(
                   key: Key('view-${r['key']}'),
-                  label: 'Download file',
+                  label: t.complianceDownloadFile,
                   compact: true,
                   onPressed: () => runAction(
                     context,
@@ -257,7 +260,7 @@ class _RequirementRow extends ConsumerWidget {
                         bytes,
                       );
                     },
-                    success: 'File downloaded.',
+                    success: t.complianceFileDownloaded,
                   ),
                 ),
             ],
@@ -286,7 +289,7 @@ class _RequirementRow extends ConsumerWidget {
             'requirementKey': requirement['key'],
             ...result,
           }),
-      success: 'Evidence submitted for review.',
+      success: context.l10n.complianceEvidenceSubmitted,
       after: onChanged,
     );
   }
@@ -328,18 +331,21 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
   String? _date(String? v) {
     final t = (v ?? '').trim();
     if (t.isEmpty) {
-      return widget.expiryTracked ? 'Enter the expiry date.' : null;
+      return widget.expiryTracked
+          ? context.l10n.complianceEnterExpiryDate
+          : null;
     }
     return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(t) &&
             DateTime.tryParse(t) != null
         ? null
-        : 'Use the format 2027-03-31.';
+        : context.l10n.complianceDateFormatHint;
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Upload evidence'),
+      title: Text(t.complianceUploadEvidence),
       content: SizedBox(
         width: 420,
         child: Form(
@@ -354,29 +360,30 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcDropdown<String>(
-                  label: 'Document type',
+                  label: t.complianceDocumentType,
                   items: widget.kinds.isEmpty ? const ['other'] : widget.kinds,
                   value: _kind,
-                  itemLabel: humanizeKey,
+                  itemLabel: (k) => complianceTermLabel(t, k),
                   onChanged: (v) => setState(() => _kind = v ?? _kind),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Title',
+                  label: t.complianceFieldTitle,
                   controller: _title,
-                  validator: (v) =>
-                      (v ?? '').trim().length < 3 ? 'Enter a title.' : null,
+                  validator: (v) => (v ?? '').trim().length < 3
+                      ? t.complianceEnterTitle
+                      : null,
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Document number (optional)',
+                  label: t.complianceDocumentNumberOptional,
                   controller: _number,
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
                   label: widget.expiryTracked
-                      ? 'Valid until (YYYY-MM-DD)'
-                      : 'Valid until (optional, YYYY-MM-DD)',
+                      ? t.complianceValidUntilField
+                      : t.complianceValidUntilOptionalField,
                   controller: _validTo,
                   validator: _date,
                 ),
@@ -387,7 +394,9 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
                     SizedBox(
                       width: 150,
                       child: EcSecondaryButton(
-                        label: _file == null ? 'Choose file' : 'Change file',
+                        label: _file == null
+                            ? t.complianceChooseFile
+                            : t.complianceChangeFile,
                         compact: true,
                         onPressed: () async {
                           final f = await ref.read(documentPickerProvider)();
@@ -402,9 +411,7 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
                     ),
                     const SizedBox(width: EcSpacing.sm),
                     Expanded(
-                      child: Text(
-                        _file?.name ?? 'PDF, PNG or JPEG, up to 3 MB',
-                      ),
+                      child: Text(_file?.name ?? t.complianceFileTypesHint),
                     ),
                   ],
                 ),
@@ -421,12 +428,14 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
             final ok = _form.currentState!.validate();
-            if (_file == null) setState(() => _fileError = 'Choose a file.');
+            if (_file == null) {
+              setState(() => _fileError = t.complianceChooseAFile);
+            }
             if (!ok || _file == null) return;
             Navigator.of(context).pop({
               'kind': _kind,
@@ -439,7 +448,7 @@ class _EvidenceDialogState extends ConsumerState<_EvidenceDialog> {
               'dataBase64': base64Encode(_file!.bytes),
             });
           },
-          child: const Text('Submit'),
+          child: Text(t.actionSubmit),
         ),
       ],
     );
@@ -460,8 +469,9 @@ class _CredentialsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(complianceCredentialsProvider);
+    final t = context.l10n;
     return Section(
-      title: 'Credentials and licences',
+      title: t.complianceCredentialsAndLicences,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -469,25 +479,27 @@ class _CredentialsSection extends ConsumerWidget {
             spacing: EcSpacing.sm,
             children: [
               EcStatusChip(
-                label: 'Valid: ${summary['valid']}',
+                label: t.complianceValidCount('${summary['valid']}'),
                 tone: EcStatusTone.success,
               ),
               EcStatusChip(
-                label: 'Expiring soon: ${summary['expiring']}',
+                label: t.complianceExpiringSoonCount('${summary['expiring']}'),
                 tone: EcStatusTone.warning,
               ),
               EcStatusChip(
-                label: 'Expired: ${summary['expired']}',
+                label: t.complianceExpiredCount('${summary['expired']}'),
                 tone: EcStatusTone.error,
               ),
-              EcStatusChip(label: 'Not verified: ${summary['unverified']}'),
+              EcStatusChip(
+                label: t.complianceNotVerifiedCount('${summary['unverified']}'),
+              ),
             ],
           ),
           const SizedBox(height: EcSpacing.md),
           if (canManage)
             EcSecondaryButton(
               key: const Key('add-credential'),
-              label: 'Add credential',
+              label: t.complianceAddCredential,
               compact: true,
               icon: Icons.add,
               onPressed: () async {
@@ -501,7 +513,7 @@ class _CredentialsSection extends ConsumerWidget {
                   action: () => ref
                       .read(controlPlaneRepositoryProvider)
                       .createComplianceCredential(body),
-                  success: 'Credential saved.',
+                  success: t.complianceCredentialSaved,
                   after: onChanged,
                 );
               },
@@ -513,7 +525,7 @@ class _CredentialsSection extends ConsumerWidget {
               onRetry: () => ref.invalidate(complianceCredentialsProvider),
             ),
             data: (items) => items.isEmpty
-                ? const Text('No credentials recorded yet.')
+                ? Text(t.complianceNoCredentialsYet)
                 : Column(
                     children: [
                       for (final c in items)
@@ -546,6 +558,7 @@ class _CredentialRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = credential;
     final verification = (c['verification'] as Map?)?['status'];
+    final t = context.l10n;
     return Padding(
       key: Key('credential-${c['credentialId']}'),
       padding: const EdgeInsets.symmetric(vertical: EcSpacing.sm),
@@ -558,20 +571,28 @@ class _CredentialRow extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('${c['subjectName']}', style: EcTypography.bodyStrong),
-              EcStatusChip(label: humanizeKey(c['kind'])),
+              EcStatusChip(label: complianceTermLabel(t, c['kind'])),
               EcStatusChip(
-                label: validityLabel(c['validity']),
+                label: validityLabel(t, c['validity']),
                 tone: validityTone(c['validity']),
               ),
               EcStatusChip(
-                label: verificationLabel(verification),
+                label: verificationLabel(t, verification),
                 tone: verificationTone(verification),
               ),
             ],
           ),
           Text(
-            '${c['authorityName']} · No. ${c['number']}'
-            '${c['validTo'] != null ? ' · valid until ${Fmt.date(c['validTo'])}' : ''}',
+            c['validTo'] != null
+                ? t.complianceCredentialLineValid(
+                    '${c['authorityName']}',
+                    context.ltr(c['number']),
+                    Fmt.date(c['validTo']),
+                  )
+                : t.complianceCredentialLine(
+                    '${c['authorityName']}',
+                    context.ltr(c['number']),
+                  ),
             style: EcTypography.helper,
           ),
           if (canManage)
@@ -579,7 +600,7 @@ class _CredentialRow extends ConsumerWidget {
               spacing: EcSpacing.sm,
               children: [
                 EcSecondaryButton(
-                  label: 'Attach document',
+                  label: t.complianceAttachDocument,
                   compact: true,
                   onPressed: () async {
                     final f = await ref.read(documentPickerProvider)();
@@ -592,21 +613,20 @@ class _CredentialRow extends ConsumerWidget {
                             'contentType': f.contentType,
                             'dataBase64': base64Encode(f.bytes),
                           }),
-                      success: 'Document submitted for review.',
+                      success: t.complianceDocumentSubmitted,
                       after: onChanged,
                     );
                   },
                 ),
                 EcSecondaryButton(
-                  label: 'Archive',
+                  label: t.complianceArchive,
                   compact: true,
                   onPressed: () async {
                     final ok = await showEcConfirmDialog(
                       context,
-                      title: 'Archive this credential?',
-                      message:
-                          'It will no longer be tracked or raise expiry alerts.',
-                      confirmLabel: 'Archive',
+                      title: t.complianceArchiveCredentialTitle,
+                      message: t.complianceArchiveCredentialMessage,
+                      confirmLabel: t.complianceArchive,
                     );
                     if (!ok || !context.mounted) return;
                     await runAction(
@@ -614,7 +634,7 @@ class _CredentialRow extends ConsumerWidget {
                       action: () => ref
                           .read(controlPlaneRepositoryProvider)
                           .archiveComplianceCredential('${c['credentialId']}'),
-                      success: 'Credential archived.',
+                      success: t.complianceCredentialArchived,
                       after: onChanged,
                     );
                   },
@@ -669,13 +689,14 @@ class _CredentialDialogState extends State<_CredentialDialog> {
   }
 
   String? _req(String? v, String label) =>
-      (v ?? '').trim().length < 2 ? 'Enter $label.' : null;
+      (v ?? '').trim().length < 2 ? label : null;
 
   @override
   Widget build(BuildContext context) {
     final kinds = _type == 'facility' ? _facilityKinds : _practitionerKinds;
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Add credential'),
+      title: Text(t.complianceAddCredential),
       content: SizedBox(
         width: 420,
         child: Form(
@@ -685,10 +706,10 @@ class _CredentialDialogState extends State<_CredentialDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 EcDropdown<String>(
-                  label: 'Applies to',
+                  label: t.complianceAppliesTo,
                   items: const ['facility', 'practitioner'],
                   value: _type,
-                  itemLabel: humanizeKey,
+                  itemLabel: (k) => complianceTermLabel(t, k),
                   onChanged: (v) => setState(() {
                     _type = v ?? _type;
                     _kind =
@@ -700,49 +721,49 @@ class _CredentialDialogState extends State<_CredentialDialog> {
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcDropdown<String>(
-                  label: 'Type',
+                  label: t.fieldType,
                   items: kinds,
                   value: kinds.contains(_kind) ? _kind : kinds.first,
-                  itemLabel: humanizeKey,
+                  itemLabel: (k) => complianceTermLabel(t, k),
                   onChanged: (v) => setState(() => _kind = v ?? _kind),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
                   label: _type == 'facility'
-                      ? 'Facility name'
-                      : 'Practitioner name',
+                      ? t.complianceFacilityName
+                      : t.compliancePractitionerName,
                   controller: _c['subjectName'],
-                  validator: (v) => _req(v, 'a name'),
+                  validator: (v) => _req(v, t.complianceEnterName),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Authority code (e.g. DHA, NMC)',
+                  label: t.complianceAuthorityCodeField,
                   controller: _c['authorityCode'],
-                  validator: (v) => _req(v, 'the authority code'),
+                  validator: (v) => _req(v, t.complianceEnterAuthorityCode),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Issuing authority',
+                  label: t.complianceIssuingAuthority,
                   controller: _c['authorityName'],
-                  validator: (v) => _req(v, 'the authority name'),
+                  validator: (v) => _req(v, t.complianceEnterAuthorityName),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Licence or registration number',
+                  label: t.complianceLicenceNumber,
                   controller: _c['number'],
-                  validator: (v) => _req(v, 'the number'),
+                  validator: (v) => _req(v, t.complianceEnterNumber),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Valid until (YYYY-MM-DD)',
+                  label: t.complianceValidUntilField,
                   controller: _c['validTo'],
                   validator: (v) {
-                    final t = (v ?? '').trim();
-                    if (t.isEmpty) return null;
-                    return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(t) &&
-                            DateTime.tryParse(t) != null
+                    final s = (v ?? '').trim();
+                    if (s.isEmpty) return null;
+                    return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s) &&
+                            DateTime.tryParse(s) != null
                         ? null
-                        : 'Use the format 2027-03-31.';
+                        : t.complianceDateFormatHint;
                   },
                 ),
               ],
@@ -753,23 +774,23 @@ class _CredentialDialogState extends State<_CredentialDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
-            String t(String k) => _c[k]!.text.trim();
+            String value(String k) => _c[k]!.text.trim();
             Navigator.of(context).pop({
               'subjectType': _type,
-              'subjectName': t('subjectName'),
+              'subjectName': value('subjectName'),
               'kind': _kind,
-              'authorityCode': t('authorityCode'),
-              'authorityName': t('authorityName'),
-              'number': t('number'),
-              if (t('validTo').isNotEmpty) 'validTo': t('validTo'),
+              'authorityCode': value('authorityCode'),
+              'authorityName': value('authorityName'),
+              'number': value('number'),
+              if (value('validTo').isNotEmpty) 'validTo': value('validTo'),
             });
           },
-          child: const Text('Save'),
+          child: Text(t.save),
         ),
       ],
     );

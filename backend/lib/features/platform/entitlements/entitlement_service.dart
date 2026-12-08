@@ -109,6 +109,47 @@ class EntitlementService {
   final DocumentStore _store;
   final DateTime Function() _clock;
 
+  /// How much of each plan limit the clinic uses. With a limit this is the
+  /// number of seats held, the figure the limit is enforced on; without one
+  /// it is the number of active records (all patient records), since an
+  /// unlimited plan holds no seats.
+  Future<Map<String, int>> usage(
+    String tenantId,
+    Map<String, int?> limits,
+  ) async {
+    Future<int> seats(String kind) => _store.count(
+      DocQuery(
+        'tenants/$tenantId/seats',
+        filters: [QueryFilter('kind', FilterOp.eq, kind)],
+      ),
+    );
+    Future<int> records(String collection, {bool activeOnly = true}) =>
+        _store.count(
+          DocQuery(
+            'tenants/$tenantId/$collection',
+            filters: [
+              if (activeOnly)
+                const QueryFilter('status', FilterOp.eq, 'active'),
+            ],
+          ),
+        );
+    const kinds = {
+      LimitKey.maxBranches: ('branches', 'branches', true),
+      LimitKey.maxDoctors: ('doctors', 'doctors', true),
+      LimitKey.maxStaff: ('staff', 'staff', true),
+      LimitKey.maxPatients: ('patients', 'patients', false),
+    };
+    final out = <String, int>{};
+    await Future.wait([
+      for (final e in kinds.entries)
+        (limits[e.key] != null
+                ? seats(e.value.$1)
+                : records(e.value.$2, activeOnly: e.value.$3))
+            .then((n) => out[e.key] = n),
+    ]);
+    return out;
+  }
+
   Future<Entitlements> forTenant(String tenantId) async {
     final tenant = await _store.get('tenants/$tenantId');
     if (tenant == null) {
@@ -165,6 +206,7 @@ class EntitlementService {
               'subscriptionId': sub['subscriptionId'],
               'planId': sub['planId'],
               'planName': sub['name'],
+              'billingInterval': sub['billingInterval'],
               'status': effectiveSubscriptionStatus(sub, now).wireName,
               'endsAt': (sub['endDate'] as DateTime?)
                   ?.toUtc()

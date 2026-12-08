@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,9 +8,11 @@ import 'package:go_router/go_router.dart';
 import '../../config/auth_ui_config.dart';
 import '../../regional/l10n_context.dart';
 import '../application/auth_controller.dart';
+import '../application/auth_providers.dart';
 import '../application/auth_redirect.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_state.dart';
+import '../domain/verification_cooldown.dart';
 import 'auth_layout.dart';
 
 /// Shown while the stored session is being checked. Protected routes are
@@ -80,7 +84,7 @@ class AccessDeniedPage extends ConsumerWidget {
       ),
       _ => (
         context.l10n.accessUnavailableTitle,
-        ui.deniedHint,
+        ui.deniedHintIn(context.l10n),
         Icons.lock_outline,
       ),
     };
@@ -117,34 +121,163 @@ class VerifyEmailPage extends ConsumerStatefulWidget {
   ConsumerState<VerifyEmailPage> createState() => _VerifyEmailPageState();
 }
 
-class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
-  bool _busy = false;
-  String? _message;
-  bool _isError = false;
+enum _VerifyAction { check, resend }
 
-  Future<void> _run(
-    Future<dynamic> Function() action, {
-    String? success,
-  }) async {
-    if (_busy) return;
+class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
+  /// The action in progress; both buttons are disabled while one runs.
+  _VerifyAction? _running;
+  String? _message;
+  EcStatusTone _tone = EcStatusTone.success;
+
+  /// When the last verification email was sent (from storage, then updated
+  /// locally), driving the resend cooldown.
+  DateTime? _lastSent;
+  Timer? _ticker;
+
+  AuthController get _controller => ref.read(authControllerProvider.notifier);
+
+  /// The account the cooldown belongs to.
+  String? _uid;
+
+  static String? _uidOf(AuthState state) =>
+      state is AccessDenied ? state.user?.uid : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = _uidOf(ref.read(authControllerProvider));
+    unawaited(_loadCooldown(_uid));
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  /// Shows a countdown only if an email for [uid] was really sent within the
+  /// cooldown (at sign-up or by a resend); otherwise Resend stays available.
+  Future<void> _loadCooldown(String? uid) async {
+    final at = await _controller.verificationLastSent(uid);
+    if (!mounted || uid != _uid || at == null) return;
+    // a resend may have happened while storage was being read
+    if (_lastSent != null && _lastSent!.isAfter(at)) return;
+    _startCooldown(at);
+  }
+
+  /// Another account on the same screen: its own cooldown, not the last one's.
+  void _onUserChanged(String? uid) {
+    if (uid == _uid) return;
+    _uid = uid;
+    _ticker?.cancel();
     setState(() {
-      _busy = true;
+      _lastSent = null;
       _message = null;
     });
-    final failure = await action() as AuthFailure?;
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _isError = failure != null;
-      _message = failure?.localized(context.l10n) ?? success;
+    unawaited(_loadCooldown(uid));
+  }
+
+  Duration get _remaining => verificationCooldownRemaining(
+    lastSent: _lastSent,
+    now: ref.read(authClockProvider)(),
+  );
+
+  void _startCooldown(DateTime at) {
+    _ticker?.cancel();
+    setState(() => _lastSent = at);
+    final left = _remaining;
+    if (left == Duration.zero) return;
+    // The countdown also ends after its own number of ticks, so it can never
+    // run forever if the clock stands still or jumps back.
+    final maxTicks = (left.inMilliseconds / 1000).ceil();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (timer.tick >= maxTicks) _lastSent = null;
+      });
+      if (_remaining == Duration.zero) timer.cancel();
     });
+  }
+
+  void _show(String message, EcStatusTone tone) => setState(() {
+    _message = message;
+    _tone = tone;
+  });
+
+  /// "I've verified my email": reload the Firebase user and check the flag.
+  /// Verified accounts are moved on by the router when the state changes.
+  Future<void> _checkVerified() async {
+    if (_running != null) return;
+    final l10n = context.l10n;
+    setState(() {
+      _running = _VerifyAction.check;
+      _message = null;
+    });
+    AuthFailure? failure;
+    try {
+      failure = await _controller.refreshAccess();
+    } on Object {
+      failure = const AuthFailure(AuthFailureCode.unknown);
+    }
+    if (!mounted) return;
+    setState(() => _running = null);
+    if (failure != null) {
+      _show(
+        failure.localized(l10n),
+        failure.code == AuthFailureCode.emailNotVerified
+            ? EcStatusTone.info
+            : EcStatusTone.error,
+      );
+    }
+  }
+
+  Future<void> _resend(String? email) async {
+    if (_running != null || _remaining > Duration.zero) return;
+    final l10n = context.l10n;
+    final clock = ref.read(authClockProvider);
+    setState(() {
+      _running = _VerifyAction.resend;
+      _message = null;
+    });
+    AuthFailure? failure;
+    try {
+      failure = await _controller.resendVerificationEmail();
+    } on Object {
+      failure = const AuthFailure(AuthFailureCode.unknown);
+    }
+    if (!mounted) return;
+    setState(() => _running = null);
+    if (failure == null) {
+      _startCooldown(clock());
+      _show(
+        email == null
+            ? l10n.verificationResent
+            : l10n.verificationEmailSentTo(email),
+        EcStatusTone.success,
+      );
+    } else {
+      // Firebase is already limiting this account: wait before trying again.
+      if (failure.code == AuthFailureCode.tooManyRequests) {
+        _startCooldown(clock());
+      }
+      _show(failure.localized(l10n), EcStatusTone.error);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = ref.read(authControllerProvider.notifier);
+    ref.listen<AuthState>(
+      authControllerProvider,
+      (_, next) => _onUserChanged(_uidOf(next)),
+    );
     final state = ref.watch(authControllerProvider);
     final email = state is AccessDenied ? state.user?.email : null;
+    final busy = _running != null;
+    final remaining = _remaining;
+    final waitSeconds = (remaining.inMilliseconds / 1000).ceil();
     return AuthScaffold(
       title: context.l10n.verifyEmailTitle,
       subtitle: email == null
@@ -154,10 +287,7 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_message != null) ...[
-            EcInlineMessage(
-              message: _message!,
-              tone: _isError ? EcStatusTone.error : EcStatusTone.success,
-            ),
+            EcInlineMessage(message: _message!, tone: _tone),
             const SizedBox(height: EcSpacing.lg),
           ],
           Text(
@@ -167,21 +297,19 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
           const SizedBox(height: EcSpacing.xl),
           EcPrimaryButton(
             label: context.l10n.verifiedMyEmail,
-            isLoading: _busy,
-            onPressed: () => _run(controller.refreshAccess),
+            isLoading: _running == _VerifyAction.check,
+            onPressed: busy ? null : _checkVerified,
           ),
           const SizedBox(height: EcSpacing.md),
           EcSecondaryButton(
-            label: context.l10n.resendVerification,
-            onPressed: _busy
-                ? null
-                : () => _run(
-                    controller.resendVerificationEmail,
-                    success: context.l10n.verificationResent,
-                  ),
+            label: waitSeconds > 0
+                ? context.l10n.resendVerificationIn(waitSeconds)
+                : context.l10n.resendVerification,
+            isLoading: _running == _VerifyAction.resend,
+            onPressed: busy || waitSeconds > 0 ? null : () => _resend(email),
           ),
           TextButton(
-            onPressed: _busy ? null : () => controller.signOut(),
+            onPressed: busy ? null : () => _controller.signOut(),
             child: Text(context.l10n.signOut),
           ),
         ],

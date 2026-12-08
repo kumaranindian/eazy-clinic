@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:common_models/common_models.dart';
 import 'package:test/test.dart';
 
@@ -274,6 +276,28 @@ void main() {
       expect(body, contains('XXXXXX000'));
       expect(body, isNot(contains('restrictedNotes')));
       expect(await h.status('GET', '/patients?limit=0', uid: 'recep'), 400);
+    });
+
+    test('withTotal counts every match, across pages and filters', () async {
+      Future<Map<String, Object?>> meta(String query) async {
+        final r = await h.call('GET', '/patients?$query', uid: 'recep');
+        final body = jsonDecode(await r.readAsString()) as Map;
+        return ((body['meta']! as Map)['page']! as Map).cast();
+      }
+
+      final first = await meta('limit=2&withTotal=true');
+      expect(first['total'], 3);
+      expect(first['hasMore'], isTrue);
+      final second = await meta(
+        'limit=2&withTotal=true&cursor=${first['nextCursor']}',
+      );
+      expect(second['total'], 3);
+      expect(second['hasMore'], isFalse);
+      expect((await meta('withTotal=true&q=ash'))['total'], 2);
+      expect((await meta('withTotal=true&q=MRN-000003'))['total'], 1);
+      expect((await meta('withTotal=true&gender=male'))['total'], 0);
+      // not asked: no count query
+      expect((await meta('limit=2')).containsKey('total'), isFalse);
     });
 
     test('filters: status, gender, branch', () async {

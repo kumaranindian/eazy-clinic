@@ -22,6 +22,9 @@ import '../clinical/clinical_module.dart';
 import '../compliance/compliance_profile_service.dart';
 import '../compliance/compliance_routes.dart';
 import '../compliance/tenant_compliance_service.dart';
+import '../imports/import_routes.dart';
+import '../imports/import_service.dart';
+import '../imports/import_specs.dart';
 import '../laboratory/lab_module.dart';
 import '../notifications/notification_core.dart';
 import '../notifications/notification_hub.dart';
@@ -203,6 +206,39 @@ class ClinicModule {
     exports = ExportService(deps, reports, storage);
     clinical.support.notifier = portal.notifier;
     billing.support.notifier = portal.notifier;
+    imports = ImportService(
+      deps,
+      currency: billing.support.currency,
+      targets: {
+        ImportKind.patients:
+            (t, body, {required dryRun, requestId, idempotencyKey}) =>
+                patients.patients.create(
+                  t,
+                  body,
+                  requestId: requestId,
+                  idempotencyKey: idempotencyKey,
+                  dryRun: dryRun,
+                ),
+        ImportKind.doctors:
+            (t, body, {required dryRun, requestId, idempotencyKey}) =>
+                doctors.create(t, body, requestId: requestId, dryRun: dryRun),
+        ImportKind.staff:
+            (t, body, {required dryRun, requestId, idempotencyKey}) =>
+                staff.create(t, body, requestId: requestId, dryRun: dryRun),
+        ImportKind.services:
+            (t, body, {required dryRun, requestId, idempotencyKey}) => billing
+                .catalogue
+                .create(t, body, requestId: requestId, dryRun: dryRun),
+        ImportKind.appointmentTypes:
+            (t, body, {required dryRun, requestId, idempotencyKey}) =>
+                scheduling.types.create(
+                  t,
+                  body,
+                  requestId: requestId,
+                  dryRun: dryRun,
+                ),
+      },
+    );
   }
 
   final AuthModule auth;
@@ -221,6 +257,7 @@ class ClinicModule {
   late final NotificationService notifications;
   late final ReportService reports;
   late final ExportService exports;
+  late final ImportService imports;
   late final PortalModule portal;
   late final ClinicService clinic;
   late final BranchService branches;
@@ -318,6 +355,7 @@ class ClinicModule {
     registerNotificationRoutes(this, notifications, r);
     registerReportRoutes(this, reports, exports, r);
     registerComplianceRoutes(this, compliance, r);
+    registerImportRoutes(this, imports, r);
     registerPortalRoutes(this, portal, r);
     registerPatientRoutes(
       this,

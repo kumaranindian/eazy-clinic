@@ -32,8 +32,32 @@ EcStatusTone _tone(Object? s) => switch (s) {
   _ => EcStatusTone.neutral,
 };
 
-Widget apptStatus(Object? s) =>
-    EcStatusChip(label: Fmt.humanize(s), tone: _tone(s));
+/// Status chip of an appointment, in the user's language.
+Widget apptStatus(Object? s) => Builder(
+  builder: (context) =>
+      EcStatusChip(label: statusLabel(context.l10n, s), tone: _tone(s)),
+);
+
+/// Where a booking came from (`walk_in`, `patient_app` …), or who
+/// cancelled it, in the user's language.
+String appointmentSourceLabel(AppLocalizations t, Object? wire) =>
+    switch (wire) {
+      'walk_in' => t.apptSourceWalkIn,
+      'patient_app' => t.apptSourcePatientApp,
+      'clinic_admin' => t.apptSourceClinicAdmin,
+      'doctor' => t.apptSourceDoctor,
+      'reception' => t.apptSourceReception,
+      'queue' => t.apptSourceQueue,
+      'patient' => t.apptSourcePatient,
+      'clinic' => t.apptSourceClinic,
+      'system' => t.apptSourceSystem,
+      _ => Fmt.humanize(wire),
+    };
+
+/// A booking's date and time span ("8 Dec 2026 09:00–09:15").
+String _when(BuildContext context, Json a) =>
+    '${RegionalDisplay.shortDate(a['localDate'])} '
+    '${context.ltr(RegionalDisplay.clockRange(a['startTime'], a['endTime']))}';
 
 String _monday(DateTime d) =>
     isoDate(d.subtract(Duration(days: d.weekday - 1)));
@@ -42,7 +66,11 @@ String _monday(DateTime d) =>
 /// all filtering, slot calculation and conflict marking; this page only shows
 /// what it returns.
 class AppointmentsPage extends ConsumerStatefulWidget {
-  const AppointmentsPage({super.key});
+  const AppointmentsPage({this.attentionOnly = false, super.key});
+
+  /// Opens on upcoming bookings that clash with leave or holidays (the
+  /// "Review" link of the clinic overview).
+  final bool attentionOnly;
 
   @override
   ConsumerState<AppointmentsPage> createState() => _AppointmentsState();
@@ -55,6 +83,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
   String? _status;
   String? _branch;
   String _q = '';
+  late bool _attention = widget.attentionOnly;
 
   (String, String) get _range {
     switch (_view) {
@@ -97,33 +126,35 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
         const <Json>[];
     final (from, to) = _range;
     final query = Query('/appointments', {
-      'from': from,
-      'to': to,
-      'limit': '100',
+      // attention: every upcoming flagged booking, whatever the calendar shows
+      'from': _attention ? isoDate(DateTime.now()) : from,
+      'to': _attention ? '' : to,
+      'needsAttention': _attention ? 'true' : '',
       'branchId': branch ?? '',
       'doctorId': _doctor ?? '',
       'status': _status ?? '',
       'q': _q,
     });
-    final data = ref.watch(listProvider(query));
+    // every page of the range: calendars must not lose a busy day's tail
+    final data = ref.watch(rangeProvider(query));
+    final l = context.l10n;
 
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Appointments',
-          subtitle:
-              'Calendar and list of bookings. Slots and conflicts come from the server.',
+          title: l.navAppointments,
+          subtitle: l.apptSubtitle,
           actions: [
             if (can(ref, ClinicPermission.appointmentsBook)) ...[
               EcPrimaryButton(
-                label: 'Book appointment',
+                label: l.bookAppointment,
                 icon: Icons.add,
                 compact: true,
                 onPressed: () => context.go('/clinic/appointments/new'),
               ),
               EcSecondaryButton(
-                label: 'Walk-in',
+                label: l.apptWalkIn,
                 icon: Icons.directions_walk,
                 compact: true,
                 onPressed: () => context.go('/clinic/appointments/walk-in'),
@@ -137,35 +168,40 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'day', label: Text('Day')),
-                ButtonSegment(value: 'week', label: Text('Week')),
-                ButtonSegment(value: 'month', label: Text('Month')),
-                ButtonSegment(value: 'list', label: Text('List')),
+              segments: [
+                ButtonSegment(value: 'day', label: Text(l.apptViewDay)),
+                ButtonSegment(value: 'week', label: Text(l.apptViewWeek)),
+                ButtonSegment(value: 'month', label: Text(l.apptViewMonth)),
+                ButtonSegment(value: 'list', label: Text(l.apptViewList)),
               ],
               selected: {_view},
               onSelectionChanged: (s) => setState(() => _view = s.first),
             ),
             IconButton(
-              tooltip: 'Previous',
+              tooltip: l.actionPrevious,
               onPressed: () => _shift(-1),
               icon: const Icon(Icons.chevron_left),
             ),
             Text(
               _view == 'day'
-                  ? Fmt.date('${isoDate(_date)}T00:00:00Z')
-                  : '$from → $to',
+                  ? RegionalDisplay.calendarDate(isoDate(_date))
+                  : _view == 'month'
+                  ? RegionalDisplay.monthYear(from)
+                  : l.apptRangeLabel(
+                      RegionalDisplay.shortDate(from),
+                      RegionalDisplay.shortDate(to),
+                    ),
               key: const Key('calendar-range'),
               style: EcTypography.bodyStrong,
             ),
             IconButton(
-              tooltip: 'Next',
+              tooltip: l.actionNext,
               onPressed: () => _shift(1),
               icon: const Icon(Icons.chevron_right),
             ),
             TextButton(
               onPressed: () => setState(() => _date = DateTime.now()),
-              child: const Text('Today'),
+              child: Text(l.actionToday),
             ),
           ],
         ),
@@ -178,7 +214,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
               SizedBox(
                 width: 220,
                 child: EcDropdown<String>(
-                  label: 'Branch',
+                  label: l.fieldBranch,
                   items: [for (final b in branchChoices) '${b['branchId']}'],
                   value: _branch,
                   itemLabel: (id) =>
@@ -192,7 +228,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
             SizedBox(
               width: 240,
               child: EcDropdown<String>(
-                label: 'Doctor',
+                label: l.fieldDoctor,
                 items: [for (final d in doctors) '${d['doctorId']}'],
                 value: doctors.any((d) => d['doctorId'] == _doctor)
                     ? _doctor
@@ -205,17 +241,17 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
             SizedBox(
               width: 200,
               child: EcDropdown<String>(
-                label: 'Status',
+                label: l.fieldStatus,
                 items: _statuses,
                 value: _status,
-                itemLabel: Fmt.humanize,
+                itemLabel: (s) => statusLabel(l, s),
                 onChanged: (v) => setState(() => _status = v),
               ),
             ),
             SizedBox(
               width: 260,
               child: EcTextField(
-                label: 'Search patient, MRN or reference',
+                label: l.apptSearchLabel,
                 maxLength: 60,
                 onChanged: (v) => setState(() => _q = v.trim()),
               ),
@@ -226,11 +262,30 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
                   _doctor = null;
                   _status = null;
                 }),
-                child: const Text('Clear filters'),
+                child: Text(l.actionClearFilters),
               ),
           ],
         ),
         const SizedBox(height: EcSpacing.lg),
+        if (_attention) ...[
+          Row(
+            key: const Key('attention-filter'),
+            children: [
+              Expanded(
+                child: EcInlineMessage(
+                  tone: EcStatusTone.warning,
+                  message: l.apptAttentionNote,
+                ),
+              ),
+              const SizedBox(width: EcSpacing.md),
+              TextButton(
+                onPressed: () => setState(() => _attention = false),
+                child: Text(l.actionShowAll),
+              ),
+            ],
+          ),
+          const SizedBox(height: EcSpacing.lg),
+        ],
         if (_view == 'day' && _doctor != null && branch != null)
           _DayAvailability(
             branch: branch,
@@ -239,19 +294,33 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
           ),
         AsyncBody(
           value: data,
-          onRetry: () => ref.invalidate(listProvider(query)),
-          builder: (rows) => switch (_view) {
-            'month' => _MonthGrid(
-              rows: rows,
-              month: _date,
-              onPick: (d) => setState(() {
-                _date = d;
-                _view = 'day';
-              }),
-            ),
-            'week' => _WeekColumns(rows: rows, start: _monday(_date)),
-            _ => _AppointmentRows(rows: rows),
-          },
+          onRetry: () => ref.invalidate(rangeProvider(query)),
+          builder: (range) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (range.truncated)
+                Padding(
+                  key: const Key('range-truncated'),
+                  padding: const EdgeInsets.only(bottom: EcSpacing.md),
+                  child: EcInlineMessage(
+                    tone: EcStatusTone.warning,
+                    message: l.apptRangeTruncated(range.rows.length),
+                  ),
+                ),
+              switch (_attention ? 'list' : _view) {
+                'month' => _MonthGrid(
+                  rows: range.rows,
+                  month: _date,
+                  onPick: (d) => setState(() {
+                    _date = d;
+                    _view = 'day';
+                  }),
+                ),
+                'week' => _WeekColumns(rows: range.rows, start: _monday(_date)),
+                _ => _AppointmentRows(rows: range.rows),
+              },
+            ],
+          ),
         ),
       ],
     );
@@ -278,6 +347,7 @@ class _DayAvailability extends ConsumerWidget {
       'date': date,
     });
     final v = ref.watch(slotsProvider(q));
+    final l = context.l10n;
     return v.when(
       loading: () => const SizedBox.shrink(),
       error: (e, _) => Padding(
@@ -286,36 +356,42 @@ class _DayAvailability extends ConsumerWidget {
           tone: EcStatusTone.info,
           message: e is ApiFailure
               ? e.displayMessage
-              : 'No availability information.',
+              : l.apptNoAvailabilityInfo,
         ),
       ),
       data: (d) {
         final day = (d['day'] as Map?) ?? const {};
         final slots = ((d['slots'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
-        String ranges(Object? l) => ((l as List?) ?? const [])
-            .map((e) => '${(e as Map)['from']}-${e['to']}')
-            .join(', ');
+        String ranges(Object? list) => context.ltr(
+          ((list as List?) ?? const [])
+              .map(
+                (e) =>
+                    '${RegionalDisplay.clock((e as Map)['from'])}-'
+                    '${RegionalDisplay.clock(e['to'])}',
+              )
+              .join(', '),
+        );
         return Section(
-          title: 'Availability',
+          title: l.navAvailability,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (day['closed'] == true)
                 EcInlineMessage(
                   tone: EcStatusTone.warning,
-                  message: '${day['reason'] ?? 'Not available'}',
+                  message: '${day['reason'] ?? l.apptNotAvailable}',
                 )
               else ...[
-                Text('Working: ${ranges(day['sessions'])}'),
+                Text(l.apptWorking(ranges(day['sessions']))),
                 if ((day['breaks'] as List?)?.isNotEmpty ?? false)
                   Text(
-                    'Breaks: ${ranges(day['breaks'])}',
+                    l.apptBreaksLine(ranges(day['breaks'])),
                     style: EcTypography.bodySecondary,
                   ),
                 if ((day['blocked'] as List?)?.isNotEmpty ?? false)
                   Text(
-                    'Blocked: ${ranges(day['blocked'])}',
+                    l.apptBlockedLine(ranges(day['blocked'])),
                     style: EcTypography.bodySecondary,
                   ),
                 const SizedBox(height: EcSpacing.sm),
@@ -325,12 +401,12 @@ class _DayAvailability extends ConsumerWidget {
                   children: [
                     for (final s in slots)
                       ActionChip(
-                        label: Text('${s['startTime']}'),
+                        label: Text(RegionalDisplay.clock(s['startTime'])),
                         onPressed: () => context.go(
                           '/clinic/appointments/new?branchId=$branch&doctorId=$doctor&date=$date&time=${s['startTime']}',
                         ),
                       ),
-                    if (slots.isEmpty) const Text('No open slots.'),
+                    if (slots.isEmpty) Text(l.apptNoOpenSlots),
                   ],
                 ),
               ],
@@ -355,10 +431,11 @@ class _AppointmentRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     if (rows.isEmpty) {
-      return const EcEmptyState(
-        title: 'No appointments',
-        message: 'Nothing is booked for this period and filters.',
+      return EcEmptyState(
+        title: l.apptNoAppointmentsTitle,
+        message: l.apptNoAppointmentsMessage,
       );
     }
     final live = rows
@@ -383,7 +460,8 @@ class _AppointmentRows extends StatelessWidget {
                   SizedBox(
                     width: 130,
                     child: Text(
-                      '${a['localDate']}\n${a['startTime']}-${a['endTime']}',
+                      '${RegionalDisplay.shortDate(a['localDate'])}\n'
+                      '${context.ltr(RegionalDisplay.clockRange(a['startTime'], a['endTime']))}',
                       style: EcTypography.bodyStrong,
                     ),
                   ),
@@ -392,27 +470,39 @@ class _AppointmentRows extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${a['patientName']} · ${a['patientMrn']}',
+                          '${a['patientName']} · ${context.ltr(a['patientMrn'])}',
                           style: EcTypography.bodyStrong,
                         ),
                         Text(
-                          '${a['doctorName']} · ${a['typeName']} · ${Fmt.humanize(a['source'])}${a['tokenDisplay'] == null ? '' : ' · token ${a['tokenDisplay']}'}',
+                          [
+                            '${a['doctorName']}',
+                            '${a['typeName']}',
+                            appointmentSourceLabel(l, a['source']),
+                            if (a['tokenDisplay'] != null)
+                              l.apptToken(context.ltr(a['tokenDisplay'])),
+                          ].join(' · '),
                           style: EcTypography.bodySecondary,
                         ),
                       ],
                     ),
                   ),
                   if (a['needsAttention'] == true)
-                    const Tooltip(
-                      message: 'Needs attention: the doctor is unavailable',
-                      child: Icon(Icons.warning_amber, color: EcColors.warning),
+                    Tooltip(
+                      message: l.apptNeedsAttentionTooltip,
+                      child: const Icon(
+                        Icons.warning_amber,
+                        color: EcColors.warning,
+                      ),
                     ),
                   if (live.any(
                     (o) => o != a && live.contains(a) && _overlap(a, o),
                   ))
-                    const Tooltip(
-                      message: 'Overlaps another appointment of this doctor',
-                      child: Icon(Icons.error_outline, color: EcColors.error),
+                    Tooltip(
+                      message: l.apptOverlapTooltip,
+                      child: const Icon(
+                        Icons.error_outline,
+                        color: EcColors.error,
+                      ),
                     ),
                   const SizedBox(width: EcSpacing.sm),
                   apptStatus(a['status']),
@@ -449,21 +539,34 @@ class _WeekColumns extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    Fmt.date('${d}T00:00:00Z'),
+                    // the day's count, so it can be checked against the list
+                    '${RegionalDisplay.calendarDate(d)} · '
+                    '${RegionalDisplay.number(rows.where((r) => r['localDate'] == d).length)}',
+                    key: Key('week-day-$d'),
                     style: EcTypography.bodyStrong,
                   ),
                   const Divider(),
-                  for (final a
-                      in rows.where((r) => r['localDate'] == d).take(12))
+                  // every booking of the day (no cap), in time order
+                  for (final a in rows.where((r) => r['localDate'] == d))
                     InkWell(
+                      key: Key('week-appt-${a['appointmentId']}'),
                       onTap: () => context.go(
                         '/clinic/appointments/${a['appointmentId']}',
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Text(
-                          '${a['startTime']} ${a['patientName']}${const {'cancelled', 'no_show', 'rescheduled'}.contains(a['status']) ? ' (${Fmt.humanize(a['status']).toLowerCase()})' : ''}',
+                          _weekLine(context, a),
                           overflow: TextOverflow.ellipsis,
+                          style:
+                              const {
+                                'cancelled',
+                                'rescheduled',
+                              }.contains(a['status'])
+                              ? EcTypography.bodySecondary.copyWith(
+                                  decoration: TextDecoration.lineThrough,
+                                )
+                              : null,
                         ),
                       ),
                     ),
@@ -476,6 +579,16 @@ class _WeekColumns extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "09:00 Asha Patil", plus "(cancelled)" for released bookings.
+String _weekLine(BuildContext context, Json a) {
+  final line = '${RegionalDisplay.clock(a['startTime'])} ${a['patientName']}';
+  if (!const {'cancelled', 'no_show', 'rescheduled'}.contains(a['status'])) {
+    return line;
+  }
+  final l = context.l10n;
+  return l.apptWeekRowStatus(line, statusLabel(l, a['status']).toLowerCase());
 }
 
 class _MonthGrid extends StatelessWidget {
@@ -511,10 +624,22 @@ class _MonthGrid extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('$d', style: EcTypography.bodyStrong),
                   Text(
-                    '${counts[isoDate(DateTime(first.year, first.month, d))] ?? 0} booked',
-                    style: EcTypography.helper,
+                    RegionalDisplay.number(d),
+                    style: EcTypography.bodyStrong,
+                  ),
+                  // shrinks (never cut) when the word is long, as in Tamil
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      context.l10n.apptBookedCount(
+                        counts[isoDate(DateTime(first.year, first.month, d))] ??
+                            0,
+                      ),
+                      maxLines: 1,
+                      style: EcTypography.helper,
+                    ),
                   ),
                 ],
               ),
@@ -550,33 +675,36 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
               Query('/patients', {'q': _q, 'limit': '8', 'status': 'active'}),
             ),
           );
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.selected != null)
           EcInlineMessage(
             tone: EcStatusTone.success,
-            message:
-                'Patient: ${widget.selected!['fullName']} · ${widget.selected!['mrn']}',
+            message: l.apptPickerSelected(
+              '${widget.selected!['fullName']}',
+              context.ltr(widget.selected!['mrn']),
+            ),
           ),
         SizedBox(
           width: 360,
           child: EcTextField(
             label: widget.selected == null
-                ? 'Find patient (name, MRN or phone)'
-                : 'Change patient',
+                ? l.apptFindPatient
+                : l.apptChangePatient,
             maxLength: 60,
             onChanged: (v) => setState(() => _q = v.trim()),
           ),
         ),
         if (results != null)
           results.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.all(EcSpacing.sm),
-              child: Text('Searching…'),
+            loading: () => Padding(
+              padding: const EdgeInsets.all(EcSpacing.sm),
+              child: Text(l.apptSearching),
             ),
             error: (e, _) =>
-                Text(e is ApiFailure ? e.displayMessage : 'Search failed.'),
+                Text(e is ApiFailure ? e.displayMessage : l.apptSearchFailed),
             data: (rows) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -585,11 +713,12 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
                     padding: const EdgeInsets.symmetric(vertical: EcSpacing.sm),
                     child: Row(
                       children: [
-                        const Text('No patient found. '),
+                        Text(l.apptNoPatientFound),
+                        const SizedBox(width: EcSpacing.xs),
                         if (can(ref, ClinicPermission.patientsCreate))
                           TextButton(
                             onPressed: () => context.go('/clinic/patients/new'),
-                            child: const Text('Register a new patient'),
+                            child: Text(l.apptRegisterNewPatient),
                           ),
                       ],
                     ),
@@ -598,8 +727,15 @@ class _PatientPickerState extends ConsumerState<PatientPicker> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${p['fullName']} · ${p['mrn']}'),
-                    subtitle: Text('${p['dateOfBirth']} · ${p['maskedPhone']}'),
+                    title: Text('${p['fullName']} · ${context.ltr(p['mrn'])}'),
+                    subtitle: Text(
+                      [
+                        if (p['dateOfBirth'] != null)
+                          RegionalDisplay.shortDate(p['dateOfBirth']),
+                        if (p['maskedPhone'] != null)
+                          context.ltr(p['maskedPhone']),
+                      ].join(' · '),
+                    ),
                     onTap: () {
                       widget.onPicked(p);
                       setState(() => _q = '');
@@ -672,8 +808,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
       if (!mounted || _dateChosen || _date.text.trim() != today) return;
       setState(() {
         _setDate(isoDate(DateTime.parse(today).add(const Duration(days: 1))));
-        _dateNote =
-            'No free times are left today, so tomorrow is shown. Change the date to pick another day.';
+        _dateNote = context.l10n.apptNoFreeTimesToday;
       });
     });
   }
@@ -737,28 +872,35 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
       );
       if (!mounted) return;
       setState(() => _busy = false);
-      ref.invalidate(listProvider);
+      ref
+        ..invalidate(listProvider)
+        ..invalidate(rangeProvider);
       if (widget.walkIn) {
         await showDialog<void>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Walk-in added'),
+            title: Text(context.l10n.apptWalkInAdded),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Token'),
+                Text(context.l10n.apptTokenLabel),
                 Text(
-                  '${a['tokenDisplay']}',
+                  context.ltr(a['tokenDisplay']),
                   key: const Key('walk-in-token'),
                   style: EcTypography.pageTitle,
                 ),
-                Text('Seen around ${a['startTime']} by ${a['doctorName']}'),
+                Text(
+                  context.l10n.apptSeenAround(
+                    RegionalDisplay.clock(a['startTime']),
+                    '${a['doctorName']}',
+                  ),
+                ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
+                child: Text(context.l10n.actionDone),
               ),
             ],
           ),
@@ -771,7 +913,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
           // the slot may be gone: look again, with a fresh key
           _slot = null;
           _key = newIdempotencyKey();
@@ -815,8 +957,16 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
         ? null
         : ref.watch(doctorChoicesProvider(_branch));
     final doctors = doctorValue?.asData?.value ?? const <Json>[];
-    final typeValue = ref.watch(appointmentTypeChoicesProvider);
+    // only the types this doctor offers (all types until a doctor is chosen)
+    final typeValue = ref.watch(doctorTypeChoicesProvider(_doctor));
     final types = typeValue.asData?.value ?? const <Json>[];
+    if (_type != null &&
+        typeValue.hasValue &&
+        !types.any((t) => t['typeId'] == _type)) {
+      // the chosen type is not offered by the newly chosen doctor
+      _type = null;
+      _slot = null;
+    }
     final ready =
         _patient != null && _branch != null && _doctor != null && _type != null;
     final dateOk = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(_date.text.trim());
@@ -825,6 +975,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
     if (!_dateChosen && _dateNote == null && _date.text != today) {
       _setDate(today);
     }
+    final l = context.l10n;
     final slotsQ = !widget.walkIn && ready && dateOk
         ? Query('/appointments/available-slots', {
             'branchId': _branch!,
@@ -837,10 +988,8 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: widget.walkIn ? 'Walk-in patient' : 'Book appointment',
-          subtitle: widget.walkIn
-              ? 'Adds the patient to today\'s queue in the next free slot. A full day cannot be overbooked.'
-              : 'Choose who, with whom and when. Available times come from the server.',
+          title: widget.walkIn ? l.apptWalkInTitle : l.bookAppointment,
+          subtitle: widget.walkIn ? l.apptWalkInSubtitle : l.apptBookSubtitle,
         ),
         if (_error != null)
           Padding(
@@ -848,7 +997,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
             child: EcInlineMessage(message: _error!),
           ),
         Section(
-          title: '1. Patient',
+          title: l.apptStepPatient,
           child: PatientPicker(
             selected: _patient,
             onPicked: (p) => setState(() {
@@ -858,7 +1007,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
           ),
         ),
         Section(
-          title: '2. Branch, doctor and type',
+          title: l.apptStepBranchDoctorType,
           child: Wrap(
             spacing: EcSpacing.lg,
             runSpacing: EcSpacing.md,
@@ -867,17 +1016,17 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                 width: 260,
                 child: EcDropdown<String>(
                   key: const Key('book-branch'),
-                  label: 'Branch',
+                  label: l.fieldBranch,
                   items: [for (final b in branches) '${b['branchId']}'],
                   value: _branch,
                   isLoading: branchValue.isLoading && !branchValue.hasValue,
-                  loadingText: 'Loading branches…',
+                  loadingText: l.apptLoadingBranches,
                   emptyText: branchValue.hasError
-                      ? 'Branches could not be loaded.'
-                      : 'No active branches yet.',
+                      ? l.apptBranchesLoadFailed
+                      : l.apptNoActiveBranches,
                   emptyAction: _createLink(
                     ClinicPermission.branchesCreate,
-                    'Add branch',
+                    l.apptAddBranch,
                     '/clinic/branches/new',
                   ),
                   itemLabel: (id) =>
@@ -897,25 +1046,25 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                 width: 280,
                 child: EcDropdown<String>(
                   key: const Key('book-doctor'),
-                  label: 'Doctor',
+                  label: l.fieldDoctor,
                   items: [for (final d in doctors) '${d['doctorId']}'],
                   value: doctors.any((d) => d['doctorId'] == _doctor)
                       ? _doctor
                       : null,
                   disabledText: _branch == null
-                      ? 'Choose a branch first.'
+                      ? l.schedChooseBranchFirst
                       : null,
                   isLoading:
                       doctorValue != null &&
                       doctorValue.isLoading &&
                       !doctorValue.hasValue,
-                  loadingText: 'Loading doctors…',
+                  loadingText: l.schedLoadingDoctors,
                   emptyText: doctorValue?.hasError ?? false
-                      ? 'Doctors could not be loaded.'
-                      : 'No doctors at this branch yet.',
+                      ? l.schedDoctorsLoadFailed
+                      : l.schedNoDoctorsAtBranch,
                   emptyAction: _createLink(
                     ClinicPermission.doctorsCreate,
-                    'Add doctor',
+                    l.apptAddDoctor,
                     '/clinic/doctors/new',
                   ),
                   itemLabel: (id) =>
@@ -930,21 +1079,26 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                 width: 260,
                 child: EcDropdown<String>(
                   key: const Key('book-type'),
-                  label: 'Appointment type',
+                  label: l.apptTypeField,
                   items: [for (final t in types) '${t['typeId']}'],
                   value: types.any((t) => t['typeId'] == _type) ? _type : null,
                   isLoading: typeValue.isLoading && !typeValue.hasValue,
-                  loadingText: 'Loading appointment types…',
+                  loadingText: l.apptLoadingTypes,
                   emptyText: typeValue.hasError
-                      ? 'Appointment types could not be loaded.'
-                      : 'No appointment types yet.',
+                      ? l.apptTypesLoadFailed
+                      : l.apptNoTypesYet,
                   emptyAction: _createLink(
                     ClinicPermission.appointmentTypesManage,
-                    'Create appointment type',
+                    l.apptCreateType,
                     '/clinic/appointment-types',
                   ),
-                  itemLabel: (id) =>
-                      '${types.firstWhere((t) => t['typeId'] == id)['name']} (${types.firstWhere((t) => t['typeId'] == id)['durationMinutes']} min)',
+                  itemLabel: (id) {
+                    final type = types.firstWhere((x) => x['typeId'] == id);
+                    return l.apptTypeWithDuration(
+                      '${type['name']}',
+                      type['durationMinutes'] ?? '',
+                    );
+                  },
                   onChanged: (v) => setState(() {
                     _type = v;
                     _slot = null;
@@ -956,16 +1110,29 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
         ),
         if (!widget.walkIn)
           Section(
-            title: '3. Date and time',
+            title: l.apptStepDateTime,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 220,
-                  child: EcTextField(
-                    label: 'Date (YYYY-MM-DD)',
-                    controller: _date,
-                    maxLength: 10,
+                  width: 280,
+                  // Shown in the user's language; the value sent to the API
+                  // stays an ISO date. Keyed by the date so a date the form
+                  // moves itself (today is full) is shown at once.
+                  child: EcDateField(
+                    key: ValueKey('book-date-${_date.text}'),
+                    label: l.fieldDate,
+                    value: DateTime.tryParse(_date.text.trim()),
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                    format: (d) => RegionalDisplay.calendarDate(isoDate(d)),
+                    onChanged: (d) {
+                      setState(() {
+                        _dateChosen = true;
+                        _dateNote = null;
+                      });
+                      _date.text = isoDate(d);
+                    },
                   ),
                 ),
                 if (_dateNote != null) ...[
@@ -978,9 +1145,7 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                 ],
                 const SizedBox(height: EcSpacing.md),
                 if (slotsQ == null)
-                  const Text(
-                    'Choose a patient, branch, doctor, type and date to see times.',
-                  )
+                  Text(l.apptChooseAllToSeeTimes)
                 else
                   AsyncBody(
                     value: _watchSlots(slotsQ, today),
@@ -993,8 +1158,8 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                         return EcInlineMessage(
                           tone: EcStatusTone.warning,
                           message: day['closed'] == true
-                              ? '${day['reason'] ?? 'Not available.'}'
-                              : 'No free times on this date.',
+                              ? '${day['reason'] ?? l.apptNotAvailableDot}'
+                              : l.apptNoFreeTimesOnDate,
                         );
                       }
                       return Wrap(
@@ -1003,7 +1168,9 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
                         children: [
                           for (final s in slots)
                             ChoiceChip(
-                              label: Text('${s['startTime']}'),
+                              label: Text(
+                                RegionalDisplay.clock(s['startTime']),
+                              ),
                               selected: _slot == s['startTime'],
                               onSelected: (_) => setState(() {
                                 _slot = '${s['startTime']}';
@@ -1018,28 +1185,37 @@ class _BookState extends ConsumerState<BookAppointmentPage> {
             ),
           ),
         Section(
-          title: widget.walkIn ? '3. Review' : '4. Review and confirm',
+          title: widget.walkIn ? l.apptStepReview : l.apptStepReviewConfirm,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (ready && (widget.walkIn || _slot != null))
                 Text(
                   widget.walkIn
-                      ? '${_patient!['fullName']} will be added to today\'s queue.'
-                      : '${_patient!['fullName']} on ${_date.text.trim()} at $_slot.',
+                      ? l.apptReviewWalkIn('${_patient!['fullName']}')
+                      : l.apptReviewBooking(
+                          '${_patient!['fullName']}',
+                          RegionalDisplay.calendarDate(_date.text.trim()),
+                          RegionalDisplay.clock(_slot),
+                        ),
                   key: const Key('booking-review'),
                 )
               else
-                const Text('Complete the steps above.'),
+                Text(l.apptCompleteSteps),
               const SizedBox(height: EcSpacing.md),
-              SizedBox(
-                width: 240,
-                child: EcPrimaryButton(
-                  label: widget.walkIn ? 'Add walk-in' : 'Confirm booking',
-                  isLoading: _busy,
-                  onPressed: ready && (widget.walkIn || _slot != null)
-                      ? _confirm
-                      : null,
+              // At least 240 wide, wider when the label needs it (Tamil, Hindi).
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 240),
+                child: IntrinsicWidth(
+                  child: EcPrimaryButton(
+                    label: widget.walkIn
+                        ? l.apptAddWalkIn
+                        : l.apptConfirmBooking,
+                    isLoading: _busy,
+                    onPressed: ready && (widget.walkIn || _slot != null)
+                        ? _confirm
+                        : null,
+                  ),
                 ),
               ),
             ],
@@ -1068,7 +1244,9 @@ class AppointmentDetailPage extends ConsumerWidget {
     final value = ref.watch(appointmentProvider(appointmentId));
     void reload() {
       ref.invalidate(appointmentProvider(appointmentId));
-      ref.invalidate(listProvider);
+      ref
+        ..invalidate(listProvider)
+        ..invalidate(rangeProvider);
     }
 
     final repo = ref.read(controlPlaneRepositoryProvider);
@@ -1077,6 +1255,7 @@ class AppointmentDetailPage extends ConsumerWidget {
       onRetry: reload,
       builder: (a) {
         final status = '${a['status']}';
+        final l = context.l10n;
         Future<void> act(String path, String done, {Json? body}) => runAction(
           context,
           action: () =>
@@ -1087,18 +1266,14 @@ class AppointmentDetailPage extends ConsumerWidget {
         Future<void> cancel() async {
           final reason = await askReason(
             context,
-            title: 'Cancel appointment?',
+            title: l.apptCancelTitle,
             message: status == 'checked_in'
-                ? 'The patient has checked in. Cancelling removes them from the queue.'
-                : 'The slot becomes free again. The booking stays on record.',
-            confirmLabel: 'Cancel appointment',
+                ? l.apptCancelCheckedInMessage
+                : l.apptCancelMessage,
+            confirmLabel: l.apptCancelAction,
           );
           if (reason == null || !context.mounted) return;
-          await act(
-            'cancel',
-            'Appointment cancelled.',
-            body: {'reason': reason},
-          );
+          await act('cancel', l.apptCancelled, body: {'reason': reason});
         }
 
         final history = ((a['history'] as List?) ?? const [])
@@ -1108,15 +1283,14 @@ class AppointmentDetailPage extends ConsumerWidget {
           children: [
             PageHeader(
               title: '${a['patientName']}',
-              subtitle:
-                  '${a['reference']} · ${a['localDate']} ${a['startTime']}-${a['endTime']}',
+              subtitle: '${context.ltr(a['reference'])} · ${_when(context, a)}',
               actions: [
                 apptStatus(status),
                 if (status != 'cancelled' &&
                     status != 'no_show' &&
                     can(ref, ClinicPermission.billingCreate))
                   EcSecondaryButton(
-                    label: 'Create invoice',
+                    label: l.apptCreateInvoice,
                     compact: true,
                     onPressed: () => context.go(
                       '/clinic/billing/invoices/new?appointmentId=${a['appointmentId']}'
@@ -1129,21 +1303,21 @@ class AppointmentDetailPage extends ConsumerWidget {
                 if (status == 'pending' &&
                     can(ref, ClinicPermission.appointmentsManage))
                   EcPrimaryButton(
-                    label: 'Confirm',
+                    label: l.confirm,
                     compact: true,
-                    onPressed: () => act('confirm', 'Appointment confirmed.'),
+                    onPressed: () => act('confirm', l.apptConfirmed),
                   ),
                 if (status == 'confirmed' &&
                     can(ref, ClinicPermission.appointmentsCheckIn))
                   EcPrimaryButton(
-                    label: 'Check in',
+                    label: l.apptCheckIn,
                     compact: true,
-                    onPressed: () => act('check-in', 'Patient checked in.'),
+                    onPressed: () => act('check-in', l.apptCheckedIn),
                   ),
                 if ((status == 'confirmed' || status == 'pending') &&
                     can(ref, ClinicPermission.appointmentsManage))
                   EcSecondaryButton(
-                    label: 'Reschedule',
+                    label: l.apptReschedule,
                     compact: true,
                     onPressed: () async {
                       final r = await showDialog<Map<String, Object?>>(
@@ -1157,7 +1331,9 @@ class AppointmentDetailPage extends ConsumerWidget {
                           '/appointments/$appointmentId/reschedule',
                           r,
                         );
-                        ref.invalidate(listProvider);
+                        ref
+                          ..invalidate(listProvider)
+                          ..invalidate(rangeProvider);
                         if (context.mounted) {
                           context.go(
                             '/clinic/appointments/${n['appointmentId']}',
@@ -1167,7 +1343,7 @@ class AppointmentDetailPage extends ConsumerWidget {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(failureText(e)),
+                              content: Text(failureText(e, context.l10n)),
                               backgroundColor: EcColors.error,
                             ),
                           );
@@ -1180,82 +1356,94 @@ class AppointmentDetailPage extends ConsumerWidget {
                     status == 'checked_in' &&
                         can(ref, ClinicPermission.appointmentsCancelCheckedIn))
                   EcSecondaryButton(
-                    label: 'Cancel',
+                    label: l.cancel,
                     compact: true,
                     onPressed: cancel,
                   ),
                 if (status == 'confirmed' &&
                     can(ref, ClinicPermission.appointmentsManage))
                   EcSecondaryButton(
-                    label: 'Mark no-show',
+                    label: l.apptMarkNoShow,
                     compact: true,
                     onPressed: () async {
                       final ok = await showEcConfirmDialog(
                         context,
-                        title: 'Mark as no-show?',
-                        message:
-                            'The patient did not arrive. The slot is released.',
-                        confirmLabel: 'Mark no-show',
+                        title: l.apptMarkNoShowTitle,
+                        message: l.apptNoShowMessage,
+                        confirmLabel: l.apptMarkNoShow,
                         destructive: true,
                       );
                       if (ok && context.mounted) {
-                        await act('mark-no-show', 'Marked as no-show.');
+                        await act('mark-no-show', l.apptMarkedNoShow);
                       }
                     },
                   ),
                 if (status == 'in_progress' &&
                     can(ref, ClinicPermission.appointmentsConsult))
                   EcPrimaryButton(
-                    label: 'Complete',
+                    label: l.queueActionComplete,
                     compact: true,
-                    onPressed: () => act('complete', 'Appointment completed.'),
+                    onPressed: () => act('complete', l.apptCompleted),
                   ),
                 if (status == 'checked_in')
                   EcSecondaryButton(
-                    label: 'Open queue',
+                    label: l.queueOpenQueue,
                     compact: true,
-                    onPressed: () => context.go('/clinic/queue'),
+                    onPressed: () => context.go(
+                      Uri(
+                        path: '/clinic/queue/doctor',
+                        queryParameters: {
+                          'branchId': '${a['branchId']}',
+                          'doctorId': '${a['doctorId']}',
+                        },
+                      ).toString(),
+                    ),
                   ),
               ],
             ),
             if (a['needsAttention'] == true)
-              const Padding(
-                padding: EdgeInsets.only(bottom: EcSpacing.lg),
+              Padding(
+                padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
                   tone: EcStatusTone.warning,
-                  message:
-                      'The doctor is unavailable at this time. Reschedule or cancel the appointment.',
+                  message: l.apptDoctorUnavailable,
                 ),
               ),
             Section(
-              title: 'Appointment',
+              title: l.apptSectionAppointment,
               child: KeyValues([
-                ('Reference', a['reference']),
-                ('Patient', '${a['patientName']} (${a['patientMrn']})'),
-                ('Doctor', a['doctorName']),
-                ('Type', '${a['typeName']} · ${a['durationMinutes']} min'),
+                (l.apptReference, a['reference']),
                 (
-                  'When',
-                  '${a['localDate']} ${a['startTime']}-${a['endTime']} (${a['timezone']})',
+                  l.fieldPatient,
+                  '${a['patientName']} (${context.ltr(a['patientMrn'])})',
                 ),
-                ('Booked via', Fmt.humanize(a['source'])),
-                ('Token', a['tokenDisplay']),
-                ('Notes', a['notes']),
+                (l.fieldDoctor, a['doctorName']),
+                (
+                  l.fieldType,
+                  '${a['typeName']} · ${l.minutesShort(a['durationMinutes'] ?? '')}',
+                ),
+                (
+                  l.apptWhen,
+                  '${_when(context, a)} (${context.ltr(a['timezone'])})',
+                ),
+                (l.apptBookedVia, appointmentSourceLabel(l, a['source'])),
+                (l.apptTokenLabel, a['tokenDisplay']),
+                (l.fieldNotes, a['notes']),
                 if (a['cancelReason'] != null)
                   (
-                    'Cancelled',
-                    '${a['cancelReason']} (${Fmt.humanize(a['cancelSource'])})',
+                    l.statusCancelled,
+                    '${a['cancelReason']} (${appointmentSourceLabel(l, a['cancelSource'])})',
                   ),
                 if (a['rescheduledToId'] != null)
-                  ('Rescheduled to', a['rescheduledToId']),
+                  (l.apptRescheduledTo, a['rescheduledToId']),
                 if (a['rescheduledFromId'] != null)
-                  ('Rescheduled from', a['rescheduledFromId']),
+                  (l.apptRescheduledFrom, a['rescheduledFromId']),
               ]),
             ),
             Section(
-              title: 'History',
+              title: l.apptHistory,
               child: history.isEmpty
-                  ? const Text('No history yet.')
+                  ? Text(l.apptNoHistory)
                   : Column(
                       children: [
                         for (final h in history)
@@ -1268,7 +1456,11 @@ class AppointmentDetailPage extends ConsumerWidget {
                               ),
                             ),
                             subtitle: Text(
-                              '${Fmt.dateTime(h['timestamp'])} · ${Fmt.humanize(h['actorRole'])}${h['reason'] == null ? '' : ' · ${h['reason']}'}',
+                              [
+                                Fmt.dateTime(h['timestamp']),
+                                memberRoleLabel(l, h['actorRole']),
+                                if (h['reason'] != null) '${h['reason']}',
+                              ].join(' · '),
                             ),
                           ),
                       ],
@@ -1294,6 +1486,7 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
   final _date = TextEditingController();
   final _reason = TextEditingController();
   String? _slot;
+  late String? _type = widget.appointment['typeId'] as String?;
 
   @override
   void initState() {
@@ -1313,17 +1506,23 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
   @override
   Widget build(BuildContext context) {
     final a = widget.appointment;
+    final typeValue = ref.watch(doctorTypeChoicesProvider('${a['doctorId']}'));
+    final types = typeValue.asData?.value ?? const <Json>[];
+    // a booking made before its type was limited keeps that type, but the
+    // new booking must use one this doctor offers
+    final typeOffered = types.any((t) => t['typeId'] == _type);
     final dateOk = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(_date.text.trim());
-    final q = dateOk
+    final q = dateOk && typeOffered
         ? Query('/appointments/available-slots', {
             'branchId': '${a['branchId']}',
             'doctorId': '${a['doctorId']}',
             'date': _date.text.trim(),
-            'typeId': '${a['typeId']}',
+            'typeId': _type!,
           })
         : null;
+    final l = context.l10n;
     return AlertDialog(
-      title: const Text('Reschedule appointment'),
+      title: Text(l.apptRescheduleTitle),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -1332,37 +1531,76 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Now: ${a['localDate']} ${a['startTime']} with ${a['doctorName']}. The old booking is kept as history.',
+                l.apptRescheduleNow(
+                  RegionalDisplay.shortDate(a['localDate']),
+                  RegionalDisplay.clock(a['startTime']),
+                  '${a['doctorName']}',
+                ),
               ),
               const SizedBox(height: EcSpacing.md),
-              EcTextField(
-                label: 'New date (YYYY-MM-DD)',
-                controller: _date,
-                maxLength: 10,
+              EcDateField(
+                key: ValueKey('reschedule-date-${_date.text}'),
+                label: l.apptNewDateLabel,
+                value: DateTime.tryParse(_date.text.trim()),
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+                format: (d) => RegionalDisplay.calendarDate(isoDate(d)),
+                onChanged: (d) => _date.text = isoDate(d),
               ),
+              const SizedBox(height: EcSpacing.md),
+              EcDropdown<String>(
+                key: const Key('reschedule-type'),
+                label: l.apptTypeField,
+                items: [for (final t in types) '${t['typeId']}'],
+                value: typeOffered ? _type : null,
+                isLoading: typeValue.isLoading && !typeValue.hasValue,
+                loadingText: l.apptLoadingTypes,
+                emptyText: typeValue.hasError
+                    ? l.apptTypesLoadFailed
+                    : l.apptDoctorNoTypes,
+                itemLabel: (id) =>
+                    '${types.firstWhere((t) => t['typeId'] == id)['name']}',
+                onChanged: (v) => setState(() {
+                  _type = v;
+                  _slot = null;
+                }),
+              ),
+              if (typeValue.hasValue && !typeOffered && _type != null) ...[
+                const SizedBox(height: EcSpacing.sm),
+                EcInlineMessage(
+                  key: const Key('reschedule-type-note'),
+                  tone: EcStatusTone.warning,
+                  message: l.apptTypeNotOffered(
+                    '${a['typeName'] ?? l.apptCurrentType}',
+                    '${a['doctorName']}',
+                  ),
+                ),
+              ],
               const SizedBox(height: EcSpacing.md),
               if (q != null)
                 ref
                     .watch(slotsProvider(q))
                     .when(
-                      loading: () => const Text('Loading times…'),
+                      loading: () => Text(l.apptLoadingTimes),
                       error: (e, _) => Text(
                         e is ApiFailure
                             ? e.displayMessage
-                            : 'Could not load times.',
+                            : l.apptTimesLoadFailed,
                       ),
                       data: (d) {
                         final slots = ((d['slots'] as List?) ?? const [])
                             .cast<Map<String, Object?>>();
                         if (slots.isEmpty) {
-                          return const Text('No free times on this date.');
+                          return Text(l.apptNoFreeTimesOnDate);
                         }
                         return Wrap(
                           spacing: EcSpacing.sm,
                           children: [
                             for (final s in slots)
                               ChoiceChip(
-                                label: Text('${s['startTime']}'),
+                                label: Text(
+                                  RegionalDisplay.clock(s['startTime']),
+                                ),
                                 selected: _slot == s['startTime'],
                                 onSelected: (_) =>
                                     setState(() => _slot = '${s['startTime']}'),
@@ -1372,7 +1610,11 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
                       },
                     ),
               const SizedBox(height: EcSpacing.md),
-              EcTextField(label: 'Reason', controller: _reason, maxLength: 300),
+              EcTextField(
+                label: l.fieldReason,
+                controller: _reason,
+                maxLength: 300,
+              ),
             ],
           ),
         ),
@@ -1380,10 +1622,10 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         EcPrimaryButton(
-          label: 'Reschedule',
+          label: l.apptReschedule,
           compact: true,
           onPressed: _slot == null || _reason.text.trim().length < 3
               ? null
@@ -1391,6 +1633,7 @@ class _RescheduleState extends ConsumerState<_RescheduleDialog> {
                   'date': _date.text.trim(),
                   'startTime': _slot,
                   'reason': _reason.text.trim(),
+                  if (_type != a['typeId']) 'typeId': _type,
                 }),
         ),
       ],

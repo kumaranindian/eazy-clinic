@@ -31,9 +31,11 @@ void main() {
       TextDirection.rtl,
     );
     expect(t.takeException(), isNull);
+    // form labels are translated too ("Clinic name")
+    expect(find.text('Clinic name'), findsNothing);
     // typed data survives the switch back
     await t.enterText(
-      find.widgetWithText(TextFormField, 'Clinic name'),
+      find.widgetWithText(TextFormField, 'اسم العيادة'),
       'عيادة النور',
     );
     container.read(localePreferenceProvider.notifier).choose('en');

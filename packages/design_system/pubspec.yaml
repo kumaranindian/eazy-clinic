@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Renders the custom role avatars (assets/avatars/*.svg); see DESIGN_SYSTEM.md.
+  flutter_svg: ^2.2.1
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -19,6 +21,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/avatars/
     - assets/branding/
   fonts:
     - family: Inter

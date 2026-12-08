@@ -37,36 +37,74 @@ const auditCategories = [
   'tenant',
 ];
 
+/// Localized name of an audit target type (`subscription_plan` →
+/// "Subscription plan"); unknown types are made readable.
+String auditCategoryLabel(AppLocalizations t, Object? type) => switch (type) {
+  'appointment_type' => t.auditCatAppointmentType,
+  'branch' => t.auditCatBranch,
+  'clinic' => t.auditCatClinic,
+  'clinic_application' => t.auditCatClinicApplication,
+  'compliance_credential' => t.auditCatComplianceCredential,
+  'compliance_evidence' => t.auditCatComplianceEvidence,
+  'compliance_item' => t.auditCatComplianceItem,
+  'compliance_profile' => t.auditCatComplianceProfile,
+  'country' => t.auditCatCountry,
+  'doctor' => t.auditCatDoctor,
+  'doctor_availability' => t.auditCatDoctorAvailability,
+  'invitation' => t.auditCatInvitation,
+  'member' => t.auditCatMember,
+  'payment_eligibility' => t.auditCatPaymentEligibility,
+  'platform_user' => t.auditCatPlatformUser,
+  'role' => t.auditCatRole,
+  'schedule_exception' => t.auditCatScheduleException,
+  'staff' => t.auditCatStaff,
+  'subscription' => t.auditCatSubscription,
+  'subscription_plan' => t.auditCatSubscriptionPlan,
+  'tax_policy' => t.auditCatTaxPolicy,
+  'tenant' => t.auditCatTenant,
+  _ => Fmt.humanize(type),
+};
+
+/// Who acted: a role name, or "System" for automatic actions.
+String auditActorLabel(AppLocalizations t, Object? role) => switch (role) {
+  null => t.auditActorSystem,
+  'system' => t.auditActorSystem,
+  'platform_support_admin' => t.platformSupportAdminLong,
+  _ => memberRoleLabel(t, role),
+};
+
 /// Append-only record of platform and clinic-setup actions.
 class AuditPage extends StatelessWidget {
   const AuditPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return TableListScreen(
-      title: 'Audit log',
-      subtitle:
-          'Append-only record of who did what, when and why. Entries cannot be edited or deleted.',
+      title: t.auditTitle,
+      subtitle: t.auditSubtitle,
       path: '/platform/audit-logs',
-      noun: 'entries',
-      nounOne: 'entry',
+      noun: t.auditNounMany,
+      nounOne: t.auditNounOne,
       dateFilter: const DateFilter(),
       filters: [
         ChoiceFilter(
-          'Category',
+          t.fieldCategory,
           'targetType',
-          allLabel: 'All categories',
+          allLabel: t.auditAllCategories,
           width: 210,
           // An action already names its category; the API takes one or the other.
           yieldsTo: 'action',
-          options: [for (final c in auditCategories) (c, Fmt.humanize(c))],
+          options: [
+            for (final c in auditCategories) (c, auditCategoryLabel(t, c)),
+          ],
         ),
-        const TextFilter('Action', 'action', hint: 'e.g. tenant.suspended'),
-        const TextFilter('Tenant ID', 'tenantId', hint: 'ten_…'),
-        const TextFilter('Actor UID', 'actorUid'),
+        TextFilter(t.fieldAction, 'action', hint: t.auditActionHint),
+        TextFilter(t.fieldTenantId, 'tenantId', hint: 'ten_…'),
+        TextFilter(t.fieldActorUid, 'actorUid'),
       ],
-      emptyTitle: 'No audit entries',
-      emptyMessage: 'Platform actions will be listed here as they happen.',
+      emptyTitle: t.auditEmptyTitle,
+      emptyMessage: t.auditEmptyMessage,
       onRowTap: (a) => showDialog<void>(
         context: context,
         builder: (_) => AuditEntryDialog(entry: a),
@@ -76,7 +114,7 @@ class AuditPage extends StatelessWidget {
       minTableWidth: 1180,
       columns: [
         EcTableColumn(
-          label: 'When',
+          label: t.fieldWhen,
           flex: 2,
           cell: (a) => EcTableText(
             Fmt.date(a['timestamp']),
@@ -84,7 +122,7 @@ class AuditPage extends StatelessWidget {
           ),
         ),
         EcTableColumn(
-          label: 'Action',
+          label: t.fieldAction,
           flex: 3,
           cell: (a) => EcTableText(
             Fmt.humanize(a['action']),
@@ -96,34 +134,38 @@ class AuditPage extends StatelessWidget {
           ),
         ),
         EcTableColumn(
-          label: 'Category',
+          label: t.fieldCategory,
           flex: 2,
           cell: (a) => EcTableText(
-            a['targetType'] == null ? '—' : Fmt.humanize(a['targetType']),
+            a['targetType'] == null
+                ? '—'
+                : auditCategoryLabel(t, a['targetType']),
           ),
         ),
         EcTableColumn(
-          label: 'Target',
+          label: t.fieldTarget,
           flex: 2,
           cell: (a) => EcTableText(orDash(a['targetId'])),
         ),
         EcTableColumn(
-          label: 'Clinic',
+          label: t.fieldClinic,
           flex: 2,
           cell: (a) => EcTableText(
-            a['tenantId'] == null ? 'Platform' : '${a['tenantId']}',
+            a['tenantId'] == null
+                ? t.auditPlatform
+                : context.ltr(a['tenantId']),
           ),
         ),
         EcTableColumn(
-          label: 'Actor',
+          label: t.fieldActor,
           flex: 2,
           cell: (a) => EcTableText(
-            Fmt.humanize(a['actorRole'] ?? 'system'),
+            auditActorLabel(t, a['actorRole']),
             secondary: orDash(a['actorUid']),
           ),
         ),
         EcTableColumn(
-          label: 'Reason',
+          label: t.fieldReason,
           flex: 3,
           cell: (a) => EcTableText(orDash(a['reason'])),
         ),
@@ -144,12 +186,15 @@ class AuditEntryDialog extends StatelessWidget {
     _ => '$v',
   };
 
-  Widget _changes(String title, Object? values) {
+  Widget _changes(BuildContext context, String title, Object? values) {
     final map = values is Map ? values.cast<String, Object?>() : null;
     return Section(
       title: title,
       child: map == null || map.isEmpty
-          ? Text('Nothing recorded.', style: EcTypography.bodySecondary)
+          ? Text(
+              context.l10n.auditNothingRecorded,
+              style: EcTypography.bodySecondary,
+            )
           : KeyValues([
               for (final e in map.entries)
                 (Fmt.humanize(e.key), _value(e.value)),
@@ -160,6 +205,7 @@ class AuditEntryDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = entry;
+    final t = context.l10n;
     return AlertDialog(
       title: Text(Fmt.humanize(a['action'])),
       content: SizedBox(
@@ -170,28 +216,28 @@ class AuditEntryDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Section(
-                title: 'Entry',
+                title: t.auditEntry,
                 child: KeyValues([
-                  ('When', Fmt.dateTime(a['timestamp'])),
-                  ('Action', a['action']),
-                  if (a['outcome'] != null) ('Outcome', a['outcome']),
+                  (t.fieldWhen, Fmt.dateTime(a['timestamp'])),
+                  (t.fieldAction, a['action']),
+                  if (a['outcome'] != null) (t.fieldOutcome, a['outcome']),
                   (
-                    'Category',
+                    t.fieldCategory,
                     a['targetType'] == null
                         ? null
-                        : Fmt.humanize(a['targetType']),
+                        : auditCategoryLabel(t, a['targetType']),
                   ),
-                  ('Target ID', a['targetId']),
-                  ('Tenant ID', a['tenantId'] ?? 'Platform-level'),
-                  ('Actor role', Fmt.humanize(a['actorRole'] ?? 'system')),
-                  ('Actor UID', a['actorUid']),
-                  ('Reason', a['reason']),
-                  ('Request ID', a['requestId']),
-                  ('Entry ID', a['id']),
+                  (t.fieldTargetId, a['targetId']),
+                  (t.fieldTenantId, a['tenantId'] ?? t.auditPlatformLevel),
+                  (t.fieldActorRole, auditActorLabel(t, a['actorRole'])),
+                  (t.fieldActorUid, a['actorUid']),
+                  (t.fieldReason, a['reason']),
+                  (t.fieldRequestId, a['requestId']),
+                  (t.fieldEntryId, a['id']),
                 ]),
               ),
-              _changes('Before', a['before']),
-              _changes('After', a['after']),
+              _changes(context, t.auditBefore, a['before']),
+              _changes(context, t.auditAfter, a['after']),
             ],
           ),
         ),
@@ -199,7 +245,7 @@ class AuditEntryDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(t.actionClose),
         ),
       ],
     );

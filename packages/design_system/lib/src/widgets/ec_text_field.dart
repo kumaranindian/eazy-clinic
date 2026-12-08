@@ -32,6 +32,9 @@ class EcTextField extends StatelessWidget {
     this.onTap,
     this.textDirection,
     this.autofocus = false,
+    this.focusNode,
+    this.fieldKey,
+    this.autovalidateMode = AutovalidateMode.onUserInteraction,
     super.key,
   });
 
@@ -63,6 +66,18 @@ class EcTextField extends StatelessWidget {
   /// Focus this field when it first appears (e.g. the first field of a dialog).
   final bool autofocus;
 
+  /// Lets a screen react to focus changes (e.g. validate when the field is
+  /// left).
+  final FocusNode? focusNode;
+
+  /// Key of the inner form field, so a screen can validate this one field
+  /// (`fieldKey.currentState!.validate()`).
+  final GlobalKey<FormFieldState<String>>? fieldKey;
+
+  /// When the field validates itself. Screens that drive validation (on
+  /// leaving a field) pass [AutovalidateMode.disabled].
+  final AutovalidateMode autovalidateMode;
+
   static bool _isLtrData(TextInputType? type) =>
       type == TextInputType.emailAddress ||
       type == TextInputType.phone ||
@@ -78,6 +93,8 @@ class EcTextField extends StatelessWidget {
     return Semantics(
       container: true,
       child: TextFormField(
+        key: fieldKey,
+        focusNode: focusNode,
         autofocus: autofocus,
         textDirection:
             textDirection ??
@@ -96,7 +113,7 @@ class EcTextField extends StatelessWidget {
         validator: validator,
         onChanged: onChanged,
         onFieldSubmitted: onSubmitted,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
+        autovalidateMode: autovalidateMode,
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
@@ -126,6 +143,10 @@ class EcPasswordField extends StatefulWidget {
     this.onSubmitted,
     this.textInputAction,
     this.enabled = true,
+    this.onChanged,
+    this.focusNode,
+    this.fieldKey,
+    this.autovalidateMode = AutovalidateMode.onUserInteraction,
     super.key,
   });
 
@@ -136,6 +157,13 @@ class EcPasswordField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final TextInputAction? textInputAction;
   final bool enabled;
+  final ValueChanged<String>? onChanged;
+
+  /// See [EcTextField.focusNode], [EcTextField.fieldKey] and
+  /// [EcTextField.autovalidateMode].
+  final FocusNode? focusNode;
+  final GlobalKey<FormFieldState<String>>? fieldKey;
+  final AutovalidateMode autovalidateMode;
 
   @override
   State<EcPasswordField> createState() => _EcPasswordFieldState();
@@ -152,6 +180,10 @@ class _EcPasswordFieldState extends State<EcPasswordField> {
       controller: widget.controller,
       validator: widget.validator,
       onSubmitted: widget.onSubmitted,
+      onChanged: widget.onChanged,
+      focusNode: widget.focusNode,
+      fieldKey: widget.fieldKey,
+      autovalidateMode: widget.autovalidateMode,
       textInputAction: widget.textInputAction,
       enabled: widget.enabled,
       prefixIcon: Icons.lock_outline,

@@ -1,8 +1,10 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../control_plane/providers.dart';
+import '../platform/plans_pages.dart' show planFeatureName, planLimitName;
 import '../shared/async_body.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
@@ -25,43 +27,42 @@ class ClinicHomePage extends ConsumerWidget {
         final limits = (e['limits']! as Map<String, Object?>);
         final sub = e['subscription'] as Map<String, Object?>?;
         final reason = e['reason'] as String?;
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Your clinic',
-              subtitle:
-                  'Clinic management modules will appear here as they are released.',
+              title: t.clinicHomeTitle,
+              subtitle: t.clinicHomeSubtitle,
               actions: [statusChip(level), statusChip(e['tenantStatus'])],
             ),
             if (level == 'blocked')
-              EcInlineMessage(message: _blockedMessage(reason)),
+              EcInlineMessage(message: _blockedMessage(context, reason)),
             if (level == 'read_only')
-              const EcInlineMessage(
+              EcInlineMessage(
                 tone: EcStatusTone.warning,
-                message:
-                    'Your subscription payment is overdue. You can view existing information but cannot make changes until it is renewed.',
+                message: t.clinicHomeReadOnly,
               ),
             const SizedBox(height: EcSpacing.lg),
             Section(
-              title: 'Subscription',
+              title: t.fieldSubscription,
               child: sub == null
-                  ? const Text('No subscription.')
+                  ? Text(t.tenantNoSubscription)
                   : KeyValues([
-                      ('Plan', sub['planName']),
-                      ('Status', statusChip(sub['status'])),
-                      ('Ends', Fmt.date(sub['endsAt'])),
+                      (t.fieldPlan, sub['planName']),
+                      (t.fieldStatus, statusChip(sub['status'])),
+                      (t.fieldEnds, Fmt.date(sub['endsAt'])),
                     ]),
             ),
             Section(
-              title: 'Included features',
+              title: t.clinicHomeIncludedFeatures,
               child: Wrap(
                 spacing: EcSpacing.sm,
                 runSpacing: EcSpacing.sm,
                 children: [
                   for (final entry in features.entries)
                     EcStatusChip(
-                      label: Fmt.humanize(entry.key),
+                      label: planFeatureName(t, entry.key),
                       tone: entry.value == true
                           ? EcStatusTone.success
                           : EcStatusTone.neutral,
@@ -70,10 +71,15 @@ class ClinicHomePage extends ConsumerWidget {
               ),
             ),
             Section(
-              title: 'Limits',
+              title: t.fieldLimits,
               child: KeyValues([
                 for (final entry in limits.entries)
-                  (Fmt.humanize(entry.key), Fmt.limit(entry.value)),
+                  (
+                    planLimitName(t, entry.key),
+                    entry.value is int
+                        ? RegionalDisplay.number(entry.value! as int)
+                        : t.planUnlimited,
+                  ),
               ]),
             ),
           ],
@@ -82,18 +88,18 @@ class ClinicHomePage extends ConsumerWidget {
     );
   }
 
-  String _blockedMessage(String? reason) => switch (reason) {
-    'tenant_suspended' =>
-      'Your clinic is suspended. Contact EazyClinic support.',
-    'tenant_closed' => 'Your clinic account is closed.',
-    'tenant_provisioning' =>
-      'Your clinic is still being set up. Please check back shortly.',
-    'subscription_expired' =>
-      'Your subscription has expired. Contact EazyClinic to renew it.',
-    'subscription_cancelled' => 'Your subscription was cancelled.',
-    'subscription_suspended' =>
-      'Your subscription is suspended. Contact EazyClinic support.',
-    'no_subscription' => 'Your clinic does not have a subscription yet.',
-    _ => 'Access to your clinic is restricted. Contact EazyClinic support.',
-  };
+  String _blockedMessage(BuildContext context, String? reason) {
+    final t = context.l10n;
+    final brand = context.ltr('EazyClinic');
+    return switch (reason) {
+      'tenant_suspended' => t.clinicHomeSuspended(brand),
+      'tenant_closed' => t.clinicHomeClosed,
+      'tenant_provisioning' => t.clinicHomeProvisioning,
+      'subscription_expired' => t.clinicHomeExpired(brand),
+      'subscription_cancelled' => t.clinicHomeCancelled,
+      'subscription_suspended' => t.clinicHomeSubSuspended(brand),
+      'no_subscription' => t.clinicHomeNoSubscription,
+      _ => t.clinicHomeRestricted(brand),
+    };
+  }
 }

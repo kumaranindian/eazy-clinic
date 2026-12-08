@@ -34,6 +34,9 @@ class StoreException implements Exception {
   String toString() => 'StoreException: $message';
 }
 
+/// Query operators. `eq` with a null value matches documents whose field is
+/// stored as null (Firestore IS_NULL); documents without the field do not
+/// match.
 enum FilterOp { eq, lt, lte, gt, gte, arrayContains, inList }
 
 class QueryFilter {

@@ -4,7 +4,6 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:validation/validation.dart';
 
 import '../control_plane/data/control_plane_repository.dart';
 import '../shared/async_body.dart';
@@ -22,33 +21,43 @@ const branchTypeChoices = [
   'other',
 ];
 
+/// Branch type in the user's language.
+String branchTypeLabel(AppLocalizations t, Object? type) => switch (type) {
+  'main' => t.branchTypeMain,
+  'satellite' => t.branchTypeSatellite,
+  'clinic' => t.branchTypeClinic,
+  'diagnostic' => t.branchTypeDiagnostic,
+  'other' => t.branchTypeOther,
+  _ => Fmt.humanize(type),
+};
+
 class BranchesPage extends ConsumerWidget {
   const BranchesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     return ListScreen(
-      title: 'Branches',
-      subtitle: 'Locations of your clinic. Limits come from your subscription.',
+      title: t.navBranches,
+      subtitle: t.branchesSubtitle,
       path: '/branches',
-      searchHint: 'Search name or code',
+      searchHint: t.branchesSearchHint,
       statusOptions: const ['active', 'inactive'],
-      emptyTitle: 'No branches yet',
-      emptyMessage:
-          'Create your first branch to start assigning doctors and staff.',
+      emptyTitle: t.branchesEmptyTitle,
+      emptyMessage: t.branchesEmptyMessage,
       actions: [
         if (can(ref, ClinicPermission.branchesCreate))
           EcPrimaryButton(
-            label: 'New branch',
+            label: t.branchNew,
             icon: Icons.add,
             compact: true,
             onPressed: () => context.go('/clinic/branches/new'),
           ),
       ],
       rowBuilder: (context, b) => RowCard(
-        title: '${b['name']} (${b['code']})',
+        title: '${b['name']} (${context.ltr(b['code'])})',
         subtitle:
-            '${Fmt.humanize(b['type'])} · ${(b['address'] as Map<String, Object?>?)?['city'] ?? ''}',
+            '${branchTypeLabel(t, b['type'])} · ${(b['address'] as Map<String, Object?>?)?['city'] ?? ''}',
         status: b['status'],
         onTap: () => context.go('/clinic/branches/${b['branchId']}'),
       ),
@@ -79,32 +88,35 @@ class BranchDetailPage extends ConsumerWidget {
         final staff = (b['staff']! as List).cast<Map<String, Object?>>();
         final repo = ref.read(controlPlaneRepositoryProvider);
         final active = b['status'] == 'active';
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
               title: '${b['name']}',
-              subtitle: 'Code ${b['code']} · ${b['branchId']}',
+              subtitle: t.branchCodeLine(
+                context.ltr(b['code']),
+                context.ltr(b['branchId']),
+              ),
               actions: [
                 statusChip(b['status']),
                 if (can(ref, ClinicPermission.branchesUpdate))
                   EcSecondaryButton(
-                    label: 'Edit',
+                    label: t.actionEdit,
                     compact: true,
                     onPressed: () =>
                         context.go('/clinic/branches/$branchId/edit'),
                   ),
                 if (active && can(ref, ClinicPermission.branchesDeactivate))
                   EcSecondaryButton(
-                    label: 'Deactivate',
+                    label: t.actionDeactivate,
                     compact: true,
                     onPressed: () async {
                       final ok = await showEcConfirmDialog(
                         context,
-                        title: 'Deactivate branch?',
-                        message:
-                            'The branch stays on record with its history but can no longer be used. A clinic needs at least one active branch.',
-                        confirmLabel: 'Deactivate',
+                        title: t.branchDeactivateTitle,
+                        message: t.branchDeactivateMessage,
+                        confirmLabel: t.actionDeactivate,
                       );
                       if (ok && context.mounted) {
                         await runAction(
@@ -113,7 +125,7 @@ class BranchDetailPage extends ConsumerWidget {
                             'POST',
                             '/branches/$branchId/deactivate',
                           ),
-                          success: 'Branch deactivated.',
+                          success: t.branchDeactivated,
                           after: reload,
                         );
                       }
@@ -123,26 +135,29 @@ class BranchDetailPage extends ConsumerWidget {
                     b['status'] == 'inactive' &&
                     can(ref, ClinicPermission.branchesActivate))
                   EcPrimaryButton(
-                    label: 'Activate',
+                    label: t.actionActivate,
                     compact: true,
                     onPressed: () => runAction(
                       context,
                       action: () =>
                           repo.sendMap('POST', '/branches/$branchId/activate'),
-                      success: 'Branch activated.',
+                      success: t.branchActivated,
                       after: reload,
                     ),
                   ),
               ],
             ),
             Section(
-              title: 'Details',
+              title: t.crumbDetails,
               child: KeyValues([
-                ('Type', Fmt.humanize(b['type'])),
-                ('Email', b['email']),
-                ('Phone', b['phone']),
+                (t.fieldType, branchTypeLabel(t, b['type'])),
+                (t.email, b['email'] == null ? null : context.ltr(b['email'])),
                 (
-                  'Address',
+                  t.fieldPhone,
+                  b['phone'] == null ? null : context.ltr(b['phone']),
+                ),
+                (
+                  t.addressSection,
                   [
                     address['line1'],
                     address['line2'],
@@ -151,33 +166,38 @@ class BranchDetailPage extends ConsumerWidget {
                     address['postalCode'],
                   ].where((e) => e != null && '$e'.isNotEmpty).join(', '),
                 ),
-                ('Time zone', b['timezone'] ?? 'Clinic default'),
+                (
+                  t.branchTimeZone,
+                  b['timezone'] == null
+                      ? t.branchClinicDefault
+                      : context.ltr(b['timezone']),
+                ),
               ]),
             ),
             Section(
-              title: 'Operating hours',
+              title: t.branchOperatingHours,
               child: hours == null
-                  ? const Text('Uses the clinic hours.')
+                  ? Text(t.branchUsesClinicHours)
                   : Column(
                       children: [
                         for (var d = 1; d <= 7; d++)
                           KeyValues([
                             (
-                              weekdayNames[d - 1],
+                              weekdayName(t, d),
                               ((hours['$d']
                                           as Map<String, Object?>?)?['open'] ==
                                       true)
-                                  ? '${(hours['$d'] as Map)['from']} – ${(hours['$d'] as Map)['to']}'
-                                  : 'Closed',
+                                  ? '${RegionalDisplay.clock((hours['$d'] as Map)['from'])} – ${RegionalDisplay.clock((hours['$d'] as Map)['to'])}'
+                                  : t.hoursClosed,
                             ),
                           ]),
                       ],
                     ),
             ),
             Section(
-              title: 'Doctors (${doctors.length})',
+              title: t.branchDoctorsCount(doctors.length),
               child: doctors.isEmpty
-                  ? const Text('No doctors assigned.')
+                  ? Text(t.branchNoDoctors)
                   : Column(
                       children: [
                         for (final d in doctors)
@@ -192,16 +212,16 @@ class BranchDetailPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Staff (${staff.length})',
+              title: t.branchStaffCount(staff.length),
               child: staff.isEmpty
-                  ? const Text('No staff assigned.')
+                  ? Text(t.branchNoStaff)
                   : Column(
                       children: [
                         for (final s in staff)
                           ListTile(
                             dense: true,
                             title: Text('${s['fullName']}'),
-                            subtitle: Text(Fmt.humanize(s['role'])),
+                            subtitle: Text(memberRoleLabel(t, s['role'])),
                             trailing: statusChip(s['status']),
                             onTap: () =>
                                 context.go('/clinic/staff/${s['staffId']}'),
@@ -330,7 +350,7 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     }
@@ -350,10 +370,11 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
         },
       );
     }
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        PageHeader(title: _editing ? 'Edit branch' : 'New branch'),
+        PageHeader(title: _editing ? t.branchEditTitle : t.branchNew),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: EcSpacing.lg),
@@ -365,19 +386,20 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Section(
-                title: 'Branch',
+                title: t.fieldBranch,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Branch name',
+                      label: t.branchName,
                       controller: _f['name'],
-                      validator: (v) => requiredText(v, min: 2, label: 'Name'),
+                      validator: (v) =>
+                          requiredText(v, min: 2, label: t.fieldName, t: t),
                       maxLength: 80,
                     ),
                     TextRow(
-                      label: 'Branch code',
+                      label: t.branchCode,
                       controller: _f['code'],
                       enabled: !_editing,
                       validator: (v) =>
@@ -385,93 +407,102 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
                             r'^[A-Za-z0-9\-]{2,12}$',
                           ).hasMatch((v ?? '').trim())
                           ? null
-                          : 'Use 2–12 letters, digits or hyphens.',
+                          : t.branchCodeInvalid,
                       width: 200,
                       maxLength: 12,
                     ),
                     SizedBox(
                       width: 220,
                       child: EcDropdown<String>(
-                        label: 'Type',
+                        label: t.fieldType,
                         items: branchTypeChoices,
                         value: _type,
-                        itemLabel: Fmt.humanize,
+                        itemLabel: (v) => branchTypeLabel(t, v),
                         onChanged: (v) => setState(() => _type = v ?? _type),
                       ),
                     ),
                     TextRow(
-                      label: 'Email',
+                      label: t.email,
                       controller: _f['email'],
                       validator: (v) => (v ?? '').trim().isEmpty
                           ? null
-                          : Validators.email(v)?.message,
+                          : emailFieldError(v, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Phone',
+                      label: t.fieldPhone,
                       controller: _f['phone'],
-                      validator: (v) => phoneFieldError(v, required: false),
+                      validator: (v) =>
+                          phoneFieldError(v, required: false, t: context.l10n),
                     ),
                   ],
                 ),
               ),
               Section(
-                title: 'Address',
+                title: t.addressSection,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Address line 1',
+                      label: t.addressLine1,
                       controller: _f['line1'],
-                      validator: (v) =>
-                          requiredText(v, min: 3, label: 'Address'),
+                      validator: (v) => requiredText(
+                        v,
+                        min: 3,
+                        label: t.addressSection,
+                        t: t,
+                      ),
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'Address line 2',
+                      label: t.addressLine2,
                       controller: _f['line2'],
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'City',
+                      label: t.addressCity,
                       controller: _f['city'],
-                      validator: (v) => requiredText(v, min: 2, label: 'City'),
+                      validator: (v) =>
+                          requiredText(v, min: 2, label: t.addressCity, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'State',
+                      label: t.addressState,
                       controller: _f['state'],
-                      validator: (v) => requiredText(v, min: 2, label: 'State'),
+                      validator: (v) =>
+                          requiredText(v, min: 2, label: t.addressState, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'Country',
+                      label: t.country,
                       controller: _f['country'],
                       validator: (v) =>
-                          requiredText(v, min: 2, label: 'Country'),
+                          requiredText(v, min: 2, label: t.country, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'PIN / postal code',
+                      label: t.addressPostalCode,
                       controller: _f['postalCode'],
-                      validator: (v) =>
-                          requiredText(v, min: 3, label: 'PIN code'),
+                      validator: (v) => requiredText(
+                        v,
+                        min: 3,
+                        label: t.addressPinCode,
+                        t: t,
+                      ),
                       maxLength: 10,
                     ),
                   ],
                 ),
               ),
               Section(
-                title: 'Operating hours',
+                title: t.branchOperatingHours,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('This branch has its own hours'),
-                      subtitle: const Text(
-                        'Otherwise it follows the clinic hours.',
-                      ),
+                      title: Text(t.branchOwnHours),
+                      subtitle: Text(t.branchOwnHoursHelp),
                       value: _ownHours,
                       onChanged: (v) => setState(() => _ownHours = v),
                     ),
@@ -488,7 +519,7 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
                   SizedBox(
                     width: 200,
                     child: EcPrimaryButton(
-                      label: _editing ? 'Save changes' : 'Create branch',
+                      label: _editing ? t.actionSaveChanges : t.branchCreate,
                       isLoading: _saving,
                       onPressed: _save,
                     ),
@@ -498,7 +529,7 @@ class _BranchFormState extends ConsumerState<BranchFormPage> {
                     onPressed: _saving
                         ? null
                         : () => context.go('/clinic/branches'),
-                    child: const Text('Cancel'),
+                    child: Text(t.cancel),
                   ),
                 ],
               ),

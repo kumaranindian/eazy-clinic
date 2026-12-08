@@ -13,27 +13,48 @@ import '../shared/table_list_screen.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 
-String _interval(Object? i) => switch ('$i') {
-  'monthly' => 'month',
-  'yearly' => 'year',
-  _ => '$i',
-};
-
-String _trial(Object? days) =>
-    days == null || days == 0 ? 'No trial' : '$days days';
+String _trial(AppLocalizations t, Object? days) =>
+    days is int && days > 0 ? t.planTrialDays(days) : t.planNoTrial;
 
 /// "3 doctors" / "1 branch" / "Unlimited doctors".
-String _limitText(
-  Map<String, Object?> limits,
-  String key,
-  String one, [
-  String? many,
-]) {
+String _limitText(AppLocalizations t, Map<String, Object?> limits, String key) {
   final v = limits[key];
-  final plural = many ?? '${one}s';
-  if (v == null) return 'Unlimited $plural';
-  return v == 1 ? '1 $one' : '$v $plural';
+  final n = v is int ? v : null;
+  return switch (key) {
+    LimitKey.maxDoctors =>
+      n == null ? t.planUnlimitedDoctors : t.planDoctorsLimit(n),
+    LimitKey.maxBranches =>
+      n == null ? t.planUnlimitedBranches : t.planBranchesLimit(n),
+    LimitKey.maxStaff => n == null ? t.planUnlimitedStaff : t.planStaffLimit(n),
+    LimitKey.maxPatients =>
+      n == null ? t.planUnlimitedPatients : t.planPatientsLimit(n),
+    _ => n == null ? t.planUnlimited : RegionalDisplay.number(n),
+  };
 }
+
+/// Name of a usage limit (`max_doctors` → "Max doctors").
+String planLimitName(AppLocalizations t, String key) => switch (key) {
+  LimitKey.maxBranches => t.planLimitMaxBranches,
+  LimitKey.maxDoctors => t.planLimitMaxDoctors,
+  LimitKey.maxStaff => t.planLimitMaxStaff,
+  LimitKey.maxPatients => t.planLimitMaxPatients,
+  _ => Fmt.humanize(key),
+};
+
+/// Name of a plan feature (`patient_mobile_app` → "Patient mobile app").
+String planFeatureName(AppLocalizations t, String key) => switch (key) {
+  FeatureKey.appointments => t.planFeatureAppointments,
+  FeatureKey.patientManagement => t.planFeaturePatientManagement,
+  FeatureKey.doctorWorkspace => t.planFeatureDoctorWorkspace,
+  FeatureKey.prescriptions => t.planFeaturePrescriptions,
+  FeatureKey.billing => t.planFeatureBilling,
+  FeatureKey.reports => t.planFeatureReports,
+  FeatureKey.laboratory => t.planFeatureLaboratory,
+  FeatureKey.patientMobileApp => t.planFeaturePatientMobileApp,
+  FeatureKey.multipleBranches => t.planFeatureMultipleBranches,
+  FeatureKey.advancedAnalytics => t.planFeatureAdvancedAnalytics,
+  _ => Fmt.humanize(key),
+};
 
 /// Plan catalogue: totals, filters and one row per plan.
 class PlansPage extends ConsumerWidget {
@@ -45,119 +66,119 @@ class PlansPage extends ConsumerWidget {
         .watch(platformPermissionsProvider)
         .contains(Permission.managePlans);
     final summary = ref.watch(planSummaryProvider).value;
+    final t = context.l10n;
     return TableListScreen(
-      title: 'Subscription plans',
-      subtitle:
-          'The plan catalogue: price, usage limits and included features. Limits are enforced by the backend.',
+      title: t.plansTitle,
+      subtitle: t.plansSubtitle,
       path: '/platform/subscription-plans',
-      noun: 'plans',
-      nounOne: 'plan',
+      noun: t.plansNounMany,
+      nounOne: t.plansNounOne,
       summary: summary == null
           ? null
           : SummaryStrip([
-              ('Plans in catalogue', summary['totalPlans']),
-              ('Active plans', summary['activePlans']),
-              ('Inactive plans', summary['inactivePlans']),
-              ('Live subscriptions', summary['liveSubscriptions']),
+              (t.plansInCatalogue, summary['totalPlans']),
+              (t.plansActive, summary['activePlans']),
+              (t.plansInactive, summary['inactivePlans']),
+              (t.plansLiveSubscriptions, summary['liveSubscriptions']),
             ]),
-      dateFilter: const DateFilter(label: 'Created'),
+      dateFilter: DateFilter(label: t.fieldCreated),
       filters: [
         ChoiceFilter(
-          'Status',
+          t.fieldStatus,
           'status',
-          allLabel: 'All statuses',
+          allLabel: t.filterAllStatuses,
           options: [
             for (final s in PlanStatus.values)
-              (s.wireName, Fmt.humanize(s.wireName)),
+              (s.wireName, statusLabel(t, s.wireName)),
           ],
         ),
         ChoiceFilter(
-          'Billing',
+          t.fieldBilling,
           'billingInterval',
-          allLabel: 'All intervals',
+          allLabel: t.plansAllIntervals,
           options: [
             for (final i in BillingInterval.values)
-              (i.wireName, Fmt.humanize(i.wireName)),
+              (i.wireName, statusLabel(t, i.wireName)),
           ],
         ),
       ],
-      emptyTitle: 'No plans yet',
-      emptyMessage:
-          'Create a plan, then activate it so tenants can be assigned to it.',
+      emptyTitle: t.plansEmptyTitle,
+      emptyMessage: t.plansEmptyMessage,
       actions: [
         if (canManage)
           EcPrimaryButton(
-            label: 'New plan',
+            label: t.planNew,
             icon: Icons.add,
             compact: true,
             onPressed: () => context.go('/platform/plans/new'),
           ),
       ],
       onRowTap: (p) => context.go('/platform/plans/${p['planId']}'),
-      rowSemanticLabel: (p) => 'Plan ${p['name']}, ${p['status']}',
+      rowSemanticLabel: (p) =>
+          t.planRowSemantic('${p['name']}', statusLabel(t, p['status'])),
       minTableWidth: 1080,
       columns: [
         EcTableColumn(
-          label: 'Plan',
+          label: t.fieldPlan,
           flex: 3,
           cell: (p) => EcTableText(
             '${p['name']}',
             strong: true,
             secondary: ((p['description'] as String?)?.isNotEmpty ?? false)
                 ? '${p['description']}'
-                : '${p['planId']}',
+                : context.ltr(p['planId']),
           ),
         ),
         EcTableColumn(
-          label: 'Price',
+          label: t.fieldPrice,
           flex: 2,
           numeric: true,
           cell: (p) => EcTableText(
             Fmt.money(p['priceMinor'], p['currency']),
-            secondary: 'per ${_interval(p['billingInterval'])}',
+            secondary: t.planPerInterval('${p['billingInterval']}'),
           ),
         ),
         EcTableColumn(
-          label: 'Trial',
-          cell: (p) => EcTableText(_trial(p['trialDays'])),
+          label: t.fieldTrial,
+          cell: (p) => EcTableText(_trial(t, p['trialDays'])),
         ),
         EcTableColumn(
-          label: 'Limits',
+          label: t.fieldLimits,
           flex: 2,
           cell: (p) {
             final l = (p['limits'] as Map?)?.cast<String, Object?>() ?? {};
             return EcTableText(
-              '${_limitText(l, LimitKey.maxDoctors, 'doctor')} · ${_limitText(l, LimitKey.maxBranches, 'branch', 'branches')}',
+              '${_limitText(t, l, LimitKey.maxDoctors)} · ${_limitText(t, l, LimitKey.maxBranches)}',
               secondary:
-                  '${_limitText(l, LimitKey.maxStaff, 'staff', 'staff')} · ${_limitText(l, LimitKey.maxPatients, 'patient')}',
+                  '${_limitText(t, l, LimitKey.maxStaff)} · ${_limitText(t, l, LimitKey.maxPatients)}',
             );
           },
         ),
         EcTableColumn(
-          label: 'Features',
+          label: t.fieldFeatures,
           numeric: true,
           cell: (p) {
             final f = (p['features'] as Map?) ?? const {};
             final on = FeatureKey.all.where((k) => f[k] == true).length;
-            return EcTableText('$on of ${FeatureKey.all.length}');
+            return EcTableText(t.countOfTotal(on, FeatureKey.all.length));
           },
         ),
         EcTableColumn(
-          label: 'Clinics',
+          label: t.fieldClinics,
           numeric: true,
           cell: (p) => EcTableText(orDash(p['liveSubscriptions'])),
         ),
         EcTableColumn(
-          label: 'Status',
+          label: t.fieldStatus,
           width: 120,
           cell: (p) => statusChip(p['status']),
         ),
         EcTableColumn(
-          label: 'Updated',
+          label: t.fieldUpdated,
           flex: 2,
           cell: (p) => EcTableText(
             Fmt.date(p['updatedAt'] ?? p['createdAt']),
-            secondary: 'Version ${p['version']}',
+            secondary: t.planVersionLabel('${p['version']}'),
           ),
         ),
       ],
@@ -188,6 +209,7 @@ class PlanDetailPage extends ConsumerWidget {
         final tenants = (p['assignedTenants']! as List)
             .cast<Map<String, Object?>>();
         final repo = ref.read(controlPlaneRepositoryProvider);
+        final t = context.l10n;
         final active = p['status'] == 'active';
         final included = [
           for (final k in FeatureKey.all)
@@ -199,59 +221,64 @@ class PlanDetailPage extends ConsumerWidget {
         ];
 
         final pricing = Section(
-          title: 'Pricing and billing',
+          title: t.planPricingSection,
           child: KeyValues([
-            ('Billing interval', Fmt.humanize(p['billingInterval'])),
+            (t.fieldBillingInterval, statusLabel(t, p['billingInterval'])),
             (
-              'Price',
-              '${Fmt.money(p['priceMinor'], p['currency'])} per ${_interval(p['billingInterval'])}',
+              t.fieldPrice,
+              t.planPriceEveryInterval(
+                Fmt.money(p['priceMinor'], p['currency']),
+                '${p['billingInterval']}',
+              ),
             ),
-            ('Currency', p['currency']),
-            ('Trial period', _trial(p['trialDays'])),
+            (t.fieldCurrency, p['currency']),
+            (t.fieldTrialPeriod, _trial(t, p['trialDays'])),
           ]),
         );
         final usage = Section(
-          title: 'Usage limits',
+          title: t.planUsageLimits,
           child: KeyValues([
             for (final k in LimitKey.all)
-              (Fmt.humanize(k), Fmt.limit(limits[k])),
+              (
+                planLimitName(t, k),
+                limits[k] is int
+                    ? RegionalDisplay.number(limits[k]! as int)
+                    : t.planUnlimited,
+              ),
           ]),
         );
         final featureSection = Section(
-          title: 'Features',
+          title: t.fieldFeatures,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Included (${included.length})',
+                t.planIncludedCount(included.length),
                 style: EcTypography.bodyStrong,
               ),
               const SizedBox(height: EcSpacing.xs),
               if (included.isEmpty)
-                Text(
-                  'No features included.',
-                  style: EcTypography.bodySecondary,
-                ),
+                Text(t.planNoFeatures, style: EcTypography.bodySecondary),
               for (final k in included)
-                _FeatureLine(label: Fmt.humanize(k), included: true),
+                _FeatureLine(label: planFeatureName(t, k), included: true),
               const SizedBox(height: EcSpacing.md),
               Text(
-                'Not included (${excluded.length})',
+                t.planNotIncludedCount(excluded.length),
                 style: EcTypography.bodyStrong,
               ),
               const SizedBox(height: EcSpacing.xs),
               for (final k in excluded)
-                _FeatureLine(label: Fmt.humanize(k), included: false),
+                _FeatureLine(label: planFeatureName(t, k), included: false),
             ],
           ),
         );
         final record = Section(
-          title: 'Record',
+          title: t.planRecordSection,
           child: KeyValues([
-            ('Plan ID', p['planId']),
-            ('Version', p['version']),
-            ('Created', Fmt.dateTime(p['createdAt'])),
-            ('Last updated', Fmt.dateTime(p['updatedAt'])),
+            (t.fieldPlanId, p['planId']),
+            (t.fieldVersion, p['version']),
+            (t.fieldCreated, Fmt.dateTime(p['createdAt'])),
+            (t.fieldLastUpdated, Fmt.dateTime(p['updatedAt'])),
           ]),
         );
 
@@ -262,27 +289,26 @@ class PlanDetailPage extends ConsumerWidget {
               title: '${p['name']}',
               subtitle: ((p['description'] as String?)?.isNotEmpty ?? false)
                   ? '${p['description']}'
-                  : 'Plan ${p['planId']}',
+                  : t.planIdSubtitle(context.ltr(p['planId'])),
               actions: [
                 statusChip(p['status']),
                 if (canManage)
                   EcSecondaryButton(
-                    label: 'Edit',
+                    label: t.actionEdit,
                     compact: true,
                     onPressed: () => context.go('/platform/plans/$planId/edit'),
                   ),
                 if (canManage)
                   EcSecondaryButton(
-                    label: active ? 'Deactivate' : 'Activate',
+                    label: active ? t.actionDeactivate : t.actionActivate,
                     compact: true,
                     onPressed: () async {
                       if (active) {
                         final ok = await showEcConfirmDialog(
                           context,
-                          title: 'Deactivate plan?',
-                          message:
-                              'New subscriptions can no longer use this plan. Plans with live subscriptions cannot be deactivated.',
-                          confirmLabel: 'Deactivate',
+                          title: t.planDeactivateTitle,
+                          message: t.planDeactivateMessage,
+                          confirmLabel: t.actionDeactivate,
                         );
                         if (!ok || !context.mounted) return;
                       }
@@ -290,9 +316,7 @@ class PlanDetailPage extends ConsumerWidget {
                         context,
                         action: () =>
                             repo.setPlanActive(planId, active: !active),
-                        success: active
-                            ? 'Plan deactivated.'
-                            : 'Plan activated.',
+                        success: active ? t.planDeactivated : t.planActivated,
                         after: reload,
                       );
                     },
@@ -301,17 +325,14 @@ class PlanDetailPage extends ConsumerWidget {
             ),
             SummaryStrip([
               (
-                'Price per ${_interval(p['billingInterval'])}',
+                t.planPricePerLabel('${p['billingInterval']}'),
                 Fmt.money(p['priceMinor'], p['currency']),
               ),
-              ('Trial', _trial(p['trialDays'])),
+              (t.fieldTrial, _trial(t, p['trialDays'])),
+              (t.planClinicsOnPlan, p['liveSubscriptions'] ?? tenants.length),
               (
-                'Clinics on this plan',
-                p['liveSubscriptions'] ?? tenants.length,
-              ),
-              (
-                'Features included',
-                '${included.length} of ${FeatureKey.all.length}',
+                t.planFeaturesIncluded,
+                t.countOfTotal(included.length, FeatureKey.all.length),
               ),
             ]),
             const SizedBox(height: EcSpacing.lg),
@@ -330,34 +351,35 @@ class PlanDetailPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Clinics on this plan',
+              title: t.planClinicsOnPlan,
               child: tenants.isEmpty
-                  ? const Text('No live subscriptions use this plan.')
+                  ? Text(t.planNoLiveSubscriptions)
                   : EcDataTable<Map<String, Object?>>(
                       minWidth: 560,
                       rows: tenants,
-                      onRowTap: (t) =>
-                          context.go('/platform/tenants/${t['tenantId']}'),
-                      rowSemanticLabel: (t) => 'Clinic ${t['clinicName']}',
+                      onRowTap: (c) =>
+                          context.go('/platform/tenants/${c['tenantId']}'),
+                      rowSemanticLabel: (c) =>
+                          t.planClinicSemantic('${c['clinicName']}'),
                       columns: [
                         EcTableColumn(
-                          label: 'Clinic',
+                          label: t.fieldClinic,
                           flex: 3,
-                          cell: (t) => EcTableText(
-                            orDash(t['clinicName']),
+                          cell: (c) => EcTableText(
+                            orDash(c['clinicName']),
                             strong: true,
-                            secondary: '${t['tenantId']}',
+                            secondary: context.ltr(c['tenantId']),
                           ),
                         ),
                         EcTableColumn(
-                          label: 'Subscription',
+                          label: t.fieldSubscription,
                           flex: 2,
-                          cell: (t) => EcTableText(orDash(t['subscriptionId'])),
+                          cell: (c) => EcTableText(orDash(c['subscriptionId'])),
                         ),
                         EcTableColumn(
-                          label: 'Status',
+                          label: t.fieldStatus,
                           width: 130,
-                          cell: (t) => statusChip(t['subscriptionStatus']),
+                          cell: (c) => statusChip(c['subscriptionStatus']),
                         ),
                       ],
                     ),
@@ -385,12 +407,16 @@ class _FeatureLine extends StatelessWidget {
             included ? Icons.check_circle : Icons.remove_circle_outline,
             size: EcIconSizes.sm,
             color: included ? EcColors.success : EcColors.disabledForeground,
-            semanticLabel: included ? 'Included' : 'Not included',
+            semanticLabel: included
+                ? context.l10n.planIncluded
+                : context.l10n.planNotIncluded,
           ),
           const SizedBox(width: EcSpacing.sm),
-          Text(
-            label,
-            style: included ? EcTypography.body : EcTypography.bodySecondary,
+          Flexible(
+            child: Text(
+              label,
+              style: included ? EcTypography.body : EcTypography.bodySecondary,
+            ),
           ),
         ],
       ),
@@ -460,10 +486,12 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
   }
 
   String? _wholeNumber(String? v, {bool allowEmpty = false}) {
-    final t = (v ?? '').trim();
-    if (t.isEmpty) return allowEmpty ? null : 'Required.';
-    final n = int.tryParse(t);
-    return n == null || n < 0 ? 'Enter a whole number (0 or more).' : null;
+    final s = (v ?? '').trim();
+    if (s.isEmpty) {
+      return allowEmpty ? null : context.l10n.validationRequiredShort;
+    }
+    final n = int.tryParse(s);
+    return n == null || n < 0 ? context.l10n.planWholeNumber : null;
   }
 
   /// `24,990`, `24990` and `24,990.00` all mean the same amount.
@@ -472,18 +500,14 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
 
   String? _priceError(String? v) {
     final n = _amount(v);
-    return n == null || n < 0
-        ? 'Enter an amount in rupees, e.g. 999.00.'
-        : null;
+    return n == null || n < 0 ? context.l10n.planPriceInvalid : null;
   }
 
   Future<void> _save() async {
     if (_saving) return;
     if (!_form.currentState!.validate()) {
       // The field messages may be scrolled out of view: say so by the button.
-      setState(
-        () => _error = 'Some fields need attention. Check the form above.',
-      );
+      setState(() => _error = context.l10n.formFixFields);
       return;
     }
     setState(() {
@@ -517,7 +541,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     } on Object {
@@ -525,8 +549,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error =
-              'The plan could not be saved. Check the plan list before trying again.';
+          _error = context.l10n.planSaveFailed;
         });
       }
     }
@@ -548,6 +571,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
       );
     }
     Widget field(Widget child) => SizedBox(width: 240, child: child);
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
@@ -559,10 +583,8 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PageHeader(
-                  title: _editing ? 'Edit plan' : 'New plan',
-                  subtitle: _editing
-                      ? 'Saving creates a new plan version. Existing subscriptions keep the terms they were assigned with.'
-                      : 'New plans start inactive. Activate the plan when it is ready to be assigned.',
+                  title: _editing ? t.planEdit : t.planNew,
+                  subtitle: _editing ? t.planEditSubtitle : t.planNewSubtitle,
                 ),
                 Form(
                   key: _form,
@@ -570,22 +592,21 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Section(
-                        title: 'Plan details',
+                        title: t.planDetailsSection,
                         child: Column(
                           children: [
                             EcTextField(
-                              label: 'Plan name',
+                              label: t.planName,
                               controller: _name,
                               enabled: !_saving,
                               validator: (v) => (v ?? '').trim().length < 2
-                                  ? 'Enter a name (2–80 characters).'
+                                  ? t.planNameInvalid
                                   : null,
                             ),
                             const SizedBox(height: EcSpacing.lg),
                             EcTextField(
-                              label: 'Description',
-                              helperText:
-                                  'Shown to platform admins when assigning plans.',
+                              label: t.fieldDescription,
+                              helperText: t.planDescriptionHelper,
                               controller: _description,
                               maxLines: 2,
                               maxLength: 500,
@@ -595,17 +616,17 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                         ),
                       ),
                       Section(
-                        title: 'Pricing and billing',
+                        title: t.planPricingSection,
                         child: Wrap(
                           spacing: EcSpacing.lg,
                           runSpacing: EcSpacing.lg,
                           children: [
                             field(
                               EcDropdown<BillingInterval>(
-                                label: 'Billing interval',
+                                label: t.fieldBillingInterval,
                                 items: BillingInterval.values,
                                 value: _interval,
-                                itemLabel: (i) => Fmt.humanize(i.wireName),
+                                itemLabel: (i) => statusLabel(t, i.wireName),
                                 onChanged: _saving
                                     ? null
                                     : (v) => setState(
@@ -615,8 +636,9 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                             ),
                             field(
                               EcTextField(
-                                label:
-                                    'Price (${RegionalDisplay.currencyLabel()})',
+                                label: t.planPriceField(
+                                  RegionalDisplay.currencyLabel(),
+                                ),
                                 controller: _price,
                                 enabled: !_saving,
                                 keyboardType: TextInputType.number,
@@ -625,8 +647,8 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                             ),
                             field(
                               EcTextField(
-                                label: 'Trial (days)',
-                                helperText: '0 for no trial.',
+                                label: t.planTrialDaysField,
+                                helperText: t.planTrialHelper,
                                 controller: _trial,
                                 enabled: !_saving,
                                 keyboardType: TextInputType.number,
@@ -637,12 +659,12 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                         ),
                       ),
                       Section(
-                        title: 'Usage limits',
+                        title: t.planUsageLimits,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Leave a limit empty for unlimited.',
+                              t.planLimitsHelp,
                               style: EcTypography.bodySecondary,
                             ),
                             const SizedBox(height: EcSpacing.md),
@@ -653,7 +675,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                                 for (final k in LimitKey.all)
                                   field(
                                     EcTextField(
-                                      label: Fmt.humanize(k),
+                                      label: planLimitName(t, k),
                                       controller: _limits[k],
                                       enabled: !_saving,
                                       keyboardType: TextInputType.number,
@@ -667,9 +689,12 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                         ),
                       ),
                       Section(
-                        title: 'Features included',
+                        title: t.planFeaturesIncluded,
                         trailing: Text(
-                          '${_features.values.where((v) => v).length} of ${FeatureKey.all.length}',
+                          t.countOfTotal(
+                            _features.values.where((v) => v).length,
+                            FeatureKey.all.length,
+                          ),
                           style: EcTypography.bodySecondary,
                         ),
                         child: Wrap(
@@ -683,7 +708,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                                   controlAffinity:
                                       ListTileControlAffinity.leading,
                                   value: _features[k],
-                                  title: Text(Fmt.humanize(k)),
+                                  title: Text(planFeatureName(t, k)),
                                   onChanged: _saving
                                       ? null
                                       : (v) => setState(
@@ -707,7 +732,9 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                           SizedBox(
                             width: 200,
                             child: EcPrimaryButton(
-                              label: _editing ? 'Save changes' : 'Create plan',
+                              label: _editing
+                                  ? t.actionSaveChanges
+                                  : t.planCreate,
                               isLoading: _saving,
                               onPressed: _save,
                             ),
@@ -721,7 +748,7 @@ class _PlanFormPageState extends ConsumerState<PlanFormPage> {
                                         ? '/platform/plans/${widget.planId}'
                                         : '/platform/plans',
                                   ),
-                            child: const Text('Cancel'),
+                            child: Text(t.cancel),
                           ),
                         ],
                       ),

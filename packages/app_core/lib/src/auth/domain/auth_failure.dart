@@ -10,6 +10,10 @@ enum AuthFailureCode {
   tooManyRequests,
   network,
   requiresRecentLogin,
+
+  /// "I have verified my email" was pressed, but the provider still reports
+  /// the address as unverified.
+  emailNotVerified,
   unknown,
 }
 
@@ -39,6 +43,9 @@ class AuthFailure implements Exception {
       'Cannot reach the server. Check your internet connection and try again.',
     AuthFailureCode.requiresRecentLogin =>
       'For your security, please sign in again to continue.',
+    AuthFailureCode.emailNotVerified =>
+      "Your email isn't verified yet. Please open the link we sent, then try "
+          'again.',
     AuthFailureCode.unknown => 'Something went wrong. Please try again.',
   };
 
@@ -52,6 +59,7 @@ class AuthFailure implements Exception {
     AuthFailureCode.tooManyRequests => l10n.authTooManyRequests,
     AuthFailureCode.network => l10n.errorNetwork,
     AuthFailureCode.requiresRecentLogin => l10n.authRequiresRecentLogin,
+    AuthFailureCode.emailNotVerified => l10n.emailNotVerifiedYet,
     AuthFailureCode.unknown => l10n.errorGeneric,
   };
 

@@ -481,6 +481,7 @@ Map<String, Object?> entitlementsJson({
   },
   'features': {'appointments': level != 'blocked', 'billing': false},
   'limits': {'max_branches': 1, 'max_doctors': 3, 'max_patients': null},
+  'usage': {'max_branches': 1, 'max_doctors': 1, 'max_patients': 0},
 };
 
 /// Answers the clinic-admin read endpoints for a clinic owner (tests only).

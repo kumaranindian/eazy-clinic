@@ -527,11 +527,17 @@ class PatientService {
 
   // ----------------------------------------------------------------- create
 
+  /// Registers a patient.
+  ///
+  /// With [dryRun] the request is fully checked (fields, permissions, branch
+  /// scope, uniqueness) and nothing is written: bulk imports use it to
+  /// validate a file before importing it.
   Future<Map<String, Object?>> create(
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
     String? idempotencyKey,
+    bool dryRun = false,
   }) async {
     t.require(ClinicPermission.patientsCreate);
     // A retry of a registration that already succeeded (the response was
@@ -663,6 +669,7 @@ class PatientService {
       );
     }
 
+    if (dryRun) return const {'valid': true};
     final id = 'pt_${newId(length: 12)}';
     final consentId = 'cn_${newId(length: 12)}';
     final now = _s.d.now;
@@ -1011,6 +1018,7 @@ class PatientService {
     String? gender,
     String? from,
     String? to,
+    bool withTotal = false,
   }) async {
     t.require(ClinicPermission.patientsView);
     if (status != null && !patientStatuses.contains(status)) {
@@ -1078,7 +1086,12 @@ class PatientService {
         ),
         req,
       );
-      return Paged(page.docs.where((d) => visible(d.data)).toList(), page.meta);
+      final shown = page.docs.where((d) => visible(d.data)).toList();
+      // An identifier matches a handful of records: they all fit one page.
+      return Paged(
+        shown,
+        withTotal ? page.meta.withTotal(shown.length) : page.meta,
+      );
     }
     final filters = <QueryFilter>[
       if (status != null) QueryFilter('status', FilterOp.eq, status),
@@ -1108,11 +1121,15 @@ class PatientService {
         );
       }
     }
-    return runPaged(
-      _s.d.store,
-      DocQuery(_s.d.path(t, collection), filters: filters, orderBy: order),
-      req,
+    final query = DocQuery(
+      _s.d.path(t, collection),
+      filters: filters,
+      orderBy: order,
     );
+    final page = await runPaged(_s.d.store, query, req);
+    if (!withTotal) return page;
+    // A count aggregation (one read per 1000 matches), for "21-40 of 135".
+    return Paged(page.docs, page.meta.withTotal(await _s.d.store.count(query)));
   }
 
   /// List rows: identification and masked contact details only. No clinical

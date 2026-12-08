@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -10,26 +11,33 @@ import '../clinic_admin/providers.dart';
 import '../control_plane/data/control_plane_repository.dart';
 import '../patients/dialogs.dart';
 import '../shared/async_body.dart';
-import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 import 'appointments_pages.dart';
 import 'scheduling_providers.dart';
 
-/// Live queue of one doctor at one branch for one day. The backend owns every
-/// state change; the page reads a fresh snapshot every [pollSeconds] seconds
-/// and ignores a snapshot older than the one it already shows.
-class QueuePage extends ConsumerStatefulWidget {
-  const QueuePage({this.pollSeconds = 10, super.key});
+/// Live queue of one doctor at one branch for one day, where the front desk
+/// calls, skips and completes patients (opened from the queue board). The
+/// backend owns every state change; the page reads a fresh snapshot every
+/// [pollSeconds] seconds and ignores a snapshot older than the one it shows.
+class DoctorQueuePage extends ConsumerStatefulWidget {
+  const DoctorQueuePage({
+    this.pollSeconds = 10,
+    this.initialBranch,
+    this.initialDoctor,
+    super.key,
+  });
 
   final int pollSeconds;
+  final String? initialBranch;
+  final String? initialDoctor;
 
   @override
-  ConsumerState<QueuePage> createState() => _QueueState();
+  ConsumerState<DoctorQueuePage> createState() => _QueueState();
 }
 
-class _QueueState extends ConsumerState<QueuePage> {
-  String? _branch;
-  String? _doctor;
+class _QueueState extends ConsumerState<DoctorQueuePage> {
+  late String? _branch = widget.initialBranch;
+  late String? _doctor = widget.initialDoctor;
   Timer? _timer;
   int _shownVersion = -1;
   Json? _shown;
@@ -51,7 +59,9 @@ class _QueueState extends ConsumerState<QueuePage> {
 
   void _refresh() {
     ref.invalidate(mapProvider);
-    ref.invalidate(listProvider);
+    ref
+      ..invalidate(listProvider)
+      ..invalidate(rangeProvider);
   }
 
   @override
@@ -79,20 +89,29 @@ class _QueueState extends ConsumerState<QueuePage> {
         ? null
         : Query('/queues/current', {'branchId': branch, 'doctorId': doctor});
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final l = context.l10n;
 
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Queue',
-          subtitle: 'Today\'s patients for one doctor.',
+          title: l.crumbDoctorQueue,
+          subtitle: l.queueDoctorSubtitle,
           actions: [
-            const Tooltip(
-              message: 'The page refreshes itself every few seconds.',
-              child: EcStatusChip(label: 'Live', tone: EcStatusTone.success),
+            TextButton.icon(
+              onPressed: () => context.go('/clinic/queue'),
+              icon: const Icon(Icons.view_carousel_outlined),
+              label: Text(l.filterAllDoctors),
+            ),
+            Tooltip(
+              message: l.queueLiveTooltip,
+              child: EcStatusChip(
+                label: l.queueLive,
+                tone: EcStatusTone.success,
+              ),
             ),
             IconButton(
-              tooltip: 'Refresh now',
+              tooltip: l.queueRefreshNow,
               onPressed: _refresh,
               icon: const Icon(Icons.refresh),
             ),
@@ -106,7 +125,7 @@ class _QueueState extends ConsumerState<QueuePage> {
               SizedBox(
                 width: 240,
                 child: EcDropdown<String>(
-                  label: 'Branch',
+                  label: l.fieldBranch,
                   items: [for (final b in branches) '${b['branchId']}'],
                   value: branch,
                   itemLabel: (id) =>
@@ -121,7 +140,7 @@ class _QueueState extends ConsumerState<QueuePage> {
             SizedBox(
               width: 280,
               child: EcDropdown<String>(
-                label: 'Doctor',
+                label: l.fieldDoctor,
                 items: [for (final d in doctors) '${d['doctorId']}'],
                 value: doctor,
                 itemLabel: (id) =>
@@ -137,9 +156,9 @@ class _QueueState extends ConsumerState<QueuePage> {
         ),
         const SizedBox(height: EcSpacing.lg),
         if (queueQ == null)
-          const EcEmptyState(
-            title: 'Choose a doctor',
-            message: 'Pick the branch and doctor whose queue you want to run.',
+          EcEmptyState(
+            title: l.schedChooseDoctorTitle,
+            message: l.queueChooseDoctorMessage,
           )
         else
           AsyncBody(
@@ -194,8 +213,17 @@ class _QueueBody extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$value', key: key, style: EcTypography.sectionTitle),
-          Text(label, style: EcTypography.bodySecondary),
+          Text(
+            value is num ? RegionalDisplay.number(value) : '${value ?? 0}',
+            key: key,
+            style: EcTypography.sectionTitle,
+          ),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: EcTypography.bodySecondary,
+          ),
         ],
       ),
     ),
@@ -203,6 +231,7 @@ class _QueueBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final current = summary['currentToken'] as Map<String, Object?>?;
     final next = summary['nextToken'] as Map<String, Object?>?;
     final operate = can(ref, ClinicPermission.queueOperate);
@@ -234,16 +263,16 @@ class _QueueBody extends ConsumerWidget {
           spacing: EcSpacing.md,
           runSpacing: EcSpacing.md,
           children: [
-            _tile('Scheduled', summary['scheduledAppointments']),
-            _tile('Checked in', summary['checkedIn']),
+            _tile(l.statusScheduled, summary['scheduledAppointments']),
+            _tile(l.statusCheckedIn, summary['checkedIn']),
             _tile(
-              'Waiting',
+              l.statusWaiting,
               summary['waiting'],
               key: const Key('count-waiting'),
             ),
-            _tile('In consultation', summary['inConsultation']),
-            _tile('Completed', summary['completed']),
-            _tile('No-show', summary['noShow']),
+            _tile(l.statusInConsultation, summary['inConsultation']),
+            _tile(l.statusCompleted, summary['completed']),
+            _tile(l.queueNoShow, summary['noShow']),
           ],
         ),
         const SizedBox(height: EcSpacing.lg),
@@ -253,9 +282,11 @@ class _QueueBody extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Now serving', style: EcTypography.bodySecondary),
+                  Text(l.queueNowServing, style: EcTypography.bodySecondary),
                   Text(
-                    current == null ? '—' : '${current['displayToken']}',
+                    current == null
+                        ? '—'
+                        : context.ltr(current['displayToken']),
                     key: const Key('current-token'),
                     style: EcTypography.pageTitle,
                   ),
@@ -266,9 +297,9 @@ class _QueueBody extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Next', style: EcTypography.bodySecondary),
+                  Text(l.queueNext, style: EcTypography.bodySecondary),
                   Text(
-                    next == null ? '—' : '${next['displayToken']}',
+                    next == null ? '—' : context.ltr(next['displayToken']),
                     key: const Key('next-token'),
                     style: EcTypography.sectionTitle,
                   ),
@@ -280,7 +311,7 @@ class _QueueBody extends ConsumerWidget {
                 SizedBox(
                   width: 300,
                   child: EcPrimaryButton(
-                    label: 'Call next',
+                    label: l.queueCallNext,
                     compact: true,
                     icon: Icons.campaign_outlined,
                     onPressed: () => runAction(
@@ -289,7 +320,7 @@ class _QueueBody extends ConsumerWidget {
                         'POST',
                         '/queues/${summary['queueId']}/call-next',
                       ),
-                      success: 'Next patient called.',
+                      success: l.queueNextCalled,
                       after: onChanged,
                     ),
                   ),
@@ -301,7 +332,9 @@ class _QueueBody extends ConsumerWidget {
         Text(
           updated == null
               ? ''
-              : 'Updated ${updated!.hour.toString().padLeft(2, '0')}:${updated!.minute.toString().padLeft(2, '0')}:${updated!.second.toString().padLeft(2, '0')}',
+              : l.queueUpdatedAt(
+                  '${updated!.hour.toString().padLeft(2, '0')}:${updated!.minute.toString().padLeft(2, '0')}:${updated!.second.toString().padLeft(2, '0')}',
+                ),
           style: EcTypography.helper,
         ),
         const SizedBox(height: EcSpacing.sm),
@@ -310,9 +343,9 @@ class _QueueBody extends ConsumerWidget {
           onRetry: () => ref.invalidate(listProvider(entriesQuery!)),
           builder: (rows) {
             if (rows.isEmpty) {
-              return const EcEmptyState(
-                title: 'Nobody checked in yet',
-                message: 'Patients appear here after check-in or as walk-ins.',
+              return EcEmptyState(
+                title: l.queueEmptyTitle,
+                message: l.queueEmptyMessage,
               );
             }
             return Column(
@@ -325,7 +358,7 @@ class _QueueBody extends ConsumerWidget {
                         children: [
                           SizedBox(
                             width: 70,
-                            child: Text(
+                            child: EcLtrText(
                               '${e['displayToken']}',
                               style: EcTypography.sectionTitle,
                             ),
@@ -339,7 +372,15 @@ class _QueueBody extends ConsumerWidget {
                                   style: EcTypography.bodyStrong,
                                 ),
                                 Text(
-                                  '${e['queuePosition'] == null ? '' : 'Position ${e['queuePosition']} · '}${e['source'] == 'walk_in' ? 'Walk-in' : 'Scheduled'}${e['priority'] == 'priority' ? ' · Priority' : ''}',
+                                  [
+                                    if (e['queuePosition'] != null)
+                                      l.queuePosition(e['queuePosition']!),
+                                    e['source'] == 'walk_in'
+                                        ? l.apptWalkIn
+                                        : l.statusScheduled,
+                                    if (e['priority'] == 'priority')
+                                      l.queuePriority,
+                                  ].join(' · '),
                                   style: EcTypography.bodySecondary,
                                 ),
                               ],
@@ -377,6 +418,7 @@ class _QueueBody extends ConsumerWidget {
     bool cancelCheckedIn,
     Future<void> Function(String, String, String, {Json? body}) act,
   ) {
+    final l = context.l10n;
     final id = '${e['entryId']}';
     final status = '${e['status']}';
     Widget b(String label, VoidCallback f) => Padding(
@@ -392,7 +434,7 @@ class _QueueBody extends ConsumerWidget {
       final reason = await askReason(
         context,
         title: title,
-        message: 'This is recorded in the queue history.',
+        message: l.queueReasonRecorded,
         confirmLabel: confirm,
       );
       if (reason == null || !context.mounted) return;
@@ -401,55 +443,64 @@ class _QueueBody extends ConsumerWidget {
 
     return [
       if (status == 'waiting' && operate)
-        b('Call', () => act(id, 'call', 'Patient called.')),
+        b(l.queueActionCall, () => act(id, 'call', l.queuePatientCalled)),
       if (status == 'waiting' && operate)
-        b('Skip', () => act(id, 'skip', 'Patient skipped.')),
+        b(l.queueActionSkip, () => act(id, 'skip', l.queuePatientSkipped)),
       if (status == 'waiting' && priority)
-        b('Priority', () async {
+        b(l.queuePriority, () async {
           final reason = await askReason(
             context,
-            title: 'Give priority?',
-            message: 'Only for urgent cases. The reason is recorded.',
-            confirmLabel: 'Give priority',
+            title: l.queueGivePriorityTitle,
+            message: l.queueGivePriorityMessage,
+            confirmLabel: l.queueGivePriority,
           );
           if (reason == null || !context.mounted) return;
           await act(
             id,
             'priority',
-            'Priority set.',
+            l.queuePrioritySet,
             body: {'priority': 'priority', 'reason': reason},
           );
         }),
       if (status == 'called' && operate)
-        b('Recall', () => act(id, 'recall', 'Patient recalled.')),
+        b(l.queueActionRecall, () => act(id, 'recall', l.queuePatientRecalled)),
       if (status == 'called' && consult)
-        b('Start', () => act(id, 'start', 'Consultation started.')),
+        b(
+          l.queueActionStart,
+          () => act(id, 'start', l.queueConsultationStarted),
+        ),
       if (status == 'called' && operate)
-        b('Skip', () => act(id, 'skip', 'Patient skipped.')),
+        b(l.queueActionSkip, () => act(id, 'skip', l.queuePatientSkipped)),
       if (status == 'called' && operate)
         b(
-          'No-show',
+          l.queueNoShow,
           () => withReason(
             'no-show',
-            'Mark as no-show?',
-            'Marked as no-show.',
-            'Mark no-show',
+            l.apptMarkNoShowTitle,
+            l.apptMarkedNoShow,
+            l.apptMarkNoShow,
           ),
         ),
       if (status == 'skipped' && operate)
-        b('Restore', () => act(id, 'restore', 'Patient back in the queue.')),
+        b(
+          l.queueActionRestore,
+          () => act(id, 'restore', l.queuePatientRestored),
+        ),
       if (status == 'in_progress' && consult)
-        b('Complete', () => act(id, 'complete', 'Consultation completed.')),
+        b(
+          l.queueActionComplete,
+          () => act(id, 'complete', l.queueConsultationCompleted),
+        ),
       if ((status == 'waiting' || status == 'called' || status == 'skipped') &&
           operate &&
           cancelCheckedIn)
         b(
-          'Cancel',
+          l.cancel,
           () => withReason(
             'cancel',
-            'Remove from queue?',
-            'Removed from the queue.',
-            'Remove',
+            l.queueRemoveTitle,
+            l.queueRemoved,
+            l.actionRemove,
           ),
         ),
     ];
@@ -465,6 +516,7 @@ class PatientAppointmentsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/patients/$patientId/appointments', {'limit': '50'});
+    final l = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
@@ -472,7 +524,7 @@ class PatientAppointmentsTab extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Visits and bookings at this clinic, newest first. No clinical notes are shown here.',
+                l.apptPatientTabIntro,
                 style: EcTypography.bodySecondary,
               ),
             ),
@@ -480,7 +532,7 @@ class PatientAppointmentsTab extends ConsumerWidget {
               SizedBox(
                 width: 300,
                 child: EcSecondaryButton(
-                  label: 'Book',
+                  label: l.apptBook,
                   compact: true,
                   onPressed: () => context.go(
                     '/clinic/appointments/new?patientId=$patientId',
@@ -494,9 +546,9 @@ class PatientAppointmentsTab extends ConsumerWidget {
           value: ref.watch(listProvider(q)),
           onRetry: () => ref.invalidate(listProvider(q)),
           builder: (rows) => rows.isEmpty
-              ? const EcEmptyState(
-                  title: 'No appointments',
-                  message: 'This patient has no bookings yet.',
+              ? EcEmptyState(
+                  title: l.apptNoAppointmentsTitle,
+                  message: l.apptPatientNoBookings,
                 )
               : Column(
                   children: [
@@ -514,11 +566,24 @@ class PatientAppointmentsTab extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${a['localDate']} ${a['startTime']} · ${a['doctorName']}',
+                                      '${RegionalDisplay.shortDate(a['localDate'])} '
+                                      '${RegionalDisplay.clock(a['startTime'])} · '
+                                      '${a['doctorName']}',
                                       style: EcTypography.bodyStrong,
                                     ),
                                     Text(
-                                      '${a['typeName']} · ${Fmt.humanize(a['source'])}${a['tokenDisplay'] == null ? '' : ' · token ${a['tokenDisplay']}'}${a['cancelReason'] == null ? '' : ' · ${a['cancelReason']}'}${a['rescheduledToId'] == null ? '' : ' · rescheduled'}',
+                                      [
+                                        '${a['typeName']}',
+                                        appointmentSourceLabel(l, a['source']),
+                                        if (a['tokenDisplay'] != null)
+                                          l.apptToken(
+                                            context.ltr(a['tokenDisplay']),
+                                          ),
+                                        if (a['cancelReason'] != null)
+                                          '${a['cancelReason']}',
+                                        if (a['rescheduledToId'] != null)
+                                          l.apptRescheduledNote,
+                                      ].join(' · '),
                                       style: EcTypography.bodySecondary,
                                     ),
                                   ],

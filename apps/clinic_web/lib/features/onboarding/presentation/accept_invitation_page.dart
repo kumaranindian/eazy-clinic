@@ -53,6 +53,7 @@ class _AcceptState extends ConsumerState<AcceptInvitationPage> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final email = auth is Authenticated ? auth.user.email : null;
+    final t = context.l10n;
     return Scaffold(
       backgroundColor: EcColors.background,
       body: Center(
@@ -67,7 +68,7 @@ class _AcceptState extends ConsumerState<AcceptInvitationPage> {
                 const Center(child: EcBrandLogo.full(height: 110)),
                 const SizedBox(height: EcSpacing.xl),
                 Text(
-                  'Join a clinic',
+                  t.inviteJoinClinic,
                   style: EcTypography.pageTitle,
                   textAlign: TextAlign.center,
                 ),
@@ -75,10 +76,7 @@ class _AcceptState extends ConsumerState<AcceptInvitationPage> {
                 EcCard(
                   padding: const EdgeInsets.all(EcSpacing.xl),
                   child: widget.token == null
-                      ? const EcInlineMessage(
-                          message:
-                              'This invitation link is incomplete. Ask the clinic to send it again.',
-                        )
+                      ? EcInlineMessage(message: t.inviteLinkIncomplete)
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -87,12 +85,16 @@ class _AcceptState extends ConsumerState<AcceptInvitationPage> {
                               const SizedBox(height: EcSpacing.lg),
                             ],
                             Text(
-                              'You are signed in as ${email ?? 'your account'}. The invitation only works for the email address it was sent to.',
+                              t.inviteSignedInAs(
+                                email == null
+                                    ? t.inviteYourAccount
+                                    : context.ltr(email),
+                              ),
                               style: EcTypography.bodySecondary,
                             ),
                             const SizedBox(height: EcSpacing.lg),
                             EcPrimaryButton(
-                              label: 'Accept invitation',
+                              label: t.inviteAccept,
                               isLoading: _busy,
                               onPressed: _accept,
                             ),
@@ -103,7 +105,7 @@ class _AcceptState extends ConsumerState<AcceptInvitationPage> {
                                   : () => ref
                                         .read(authControllerProvider.notifier)
                                         .signOut(),
-                              child: const Text('Use a different account'),
+                              child: Text(t.inviteUseDifferentAccount),
                             ),
                           ],
                         ),

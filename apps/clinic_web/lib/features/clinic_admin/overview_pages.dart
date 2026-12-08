@@ -1,15 +1,12 @@
 import 'dart:convert';
 
 import 'package:app_core/app_core.dart';
-import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:validation/validation.dart';
 
 import '../control_plane/data/control_plane_repository.dart';
-import '../control_plane/providers.dart';
 import '../shared/async_body.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
@@ -27,112 +24,18 @@ const clinicTypeChoices = [
   'other',
 ];
 
-/// Clinic overview: profile summary, logo, what the subscription includes.
-class ClinicOverviewPage extends ConsumerWidget {
-  const ClinicOverviewPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(clinicProfileProvider);
-    final ent = ref.watch(entitlementsProvider);
-    final logo = ref.watch(clinicLogoProvider).asData?.value;
-    final canEdit = can(ref, ClinicPermission.clinicUpdate);
-    return AsyncBody(
-      value: profile,
-      onRetry: () => ref.invalidate(clinicProfileProvider),
-      builder: (p) {
-        final pr = (p['profile']! as Map<String, Object?>);
-        final address = (pr['address'] as Map<String, Object?>?) ?? const {};
-        return ListView(
-          padding: const EdgeInsets.all(EcSpacing.lg),
-          children: [
-            PageHeader(
-              title: '${pr['name']}',
-              subtitle: 'Clinic ID ${p['tenantId']}',
-              actions: [
-                statusChip(p['status']),
-                statusChip(p['verificationStatus']),
-                if (canEdit)
-                  EcPrimaryButton(
-                    label: 'Edit profile',
-                    compact: true,
-                    onPressed: () => context.go('/clinic/profile'),
-                  ),
-              ],
-            ),
-            Section(
-              title: 'Profile',
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (logo != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: EcSpacing.lg,
-                      ),
-                      child: Image.memory(
-                        logo,
-                        height: 72,
-                        key: const Key('clinic-logo'),
-                      ),
-                    ),
-                  Expanded(
-                    child: KeyValues([
-                      ('Type', Fmt.humanize(pr['type'])),
-                      (
-                        'Specialities',
-                        ((pr['specialities'] as List?) ?? const []).join(', '),
-                      ),
-                      ('Registration number', pr['registrationNumber']),
-                      ('Email', pr['email']),
-                      ('Phone', pr['phone']),
-                      ('Alternate phone', pr['alternatePhone']),
-                      ('Website', pr['website']),
-                      (
-                        'Address',
-                        [
-                          address['line1'],
-                          address['line2'],
-                          address['city'],
-                          address['state'],
-                          address['postalCode'],
-                          address['country'],
-                        ].where((e) => e != null && '$e'.isNotEmpty).join(', '),
-                      ),
-                    ]),
-                  ),
-                ],
-              ),
-            ),
-            ent.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (e) => Section(
-                title: 'Your plan',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    KeyValues([
-                      (
-                        'Plan',
-                        (e['subscription']
-                            as Map<String, Object?>?)?['planName'],
-                      ),
-                      ('Access', statusChip(e['accessLevel'])),
-                      for (final l
-                          in (e['limits']! as Map<String, Object?>).entries)
-                        (Fmt.humanize(l.key), Fmt.limit(l.value)),
-                    ]),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
+/// Clinic type in the user's language.
+String clinicTypeLabel(AppLocalizations t, Object? type) => switch (type) {
+  'general_medicine' => t.clinicTypeGeneralMedicine,
+  'paediatrics' => t.clinicTypePaediatrics,
+  'dentistry' => t.clinicTypeDentistry,
+  'dermatology' => t.clinicTypeDermatology,
+  'gynaecology' => t.clinicTypeGynaecology,
+  'physiotherapy' => t.clinicTypePhysiotherapy,
+  'multi_specialty' => t.clinicTypeMultiSpecialty,
+  'other' => t.clinicTypeOther,
+  _ => Fmt.humanize(type),
+};
 
 /// Profile editor and logo upload.
 class ClinicProfileEditPage extends ConsumerStatefulWidget {
@@ -246,7 +149,7 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     }
@@ -274,14 +177,14 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
       if (mounted) {
         setState(() {
           _uploading = false;
-          _notice = 'Logo updated.';
+          _notice = context.l10n.clinicProfileLogoUpdated;
         });
       }
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
           _uploading = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     }
@@ -302,13 +205,13 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
       );
     }
     final logo = ref.watch(clinicLogoProvider).asData?.value;
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'Edit clinic profile',
-          subtitle:
-              'Identity, ownership and verification status cannot be edited here.',
+        PageHeader(
+          title: t.clinicProfileEditTitle,
+          subtitle: t.clinicProfileEditSubtitle,
         ),
         if (_error != null) ...[
           EcInlineMessage(message: _error!),
@@ -319,7 +222,7 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
           const SizedBox(height: EcSpacing.lg),
         ],
         Section(
-          title: 'Logo',
+          title: t.clinicProfileLogo,
           child: Row(
             children: [
               if (logo != null)
@@ -332,7 +235,9 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
                   ),
                 ),
               EcSecondaryButton(
-                label: logo == null ? 'Upload logo' : 'Change logo',
+                label: logo == null
+                    ? t.clinicProfileUploadLogo
+                    : t.clinicProfileChangeLogo,
                 icon: Icons.upload_outlined,
                 compact: true,
                 isLoading: _uploading,
@@ -341,7 +246,7 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
               const SizedBox(width: EcSpacing.md),
               Flexible(
                 child: Text(
-                  'PNG, JPEG or WebP, up to 512 KB.',
+                  t.clinicProfileLogoHelp,
                   style: EcTypography.helper,
                 ),
               ),
@@ -354,42 +259,49 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Section(
-                title: 'Clinic',
+                title: t.clinicProfileClinic,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Clinic name',
+                      label: t.clinicProfileName,
                       controller: _f['name'],
-                      validator: (v) =>
-                          requiredText(v, min: 2, label: 'Clinic name'),
+                      validator: (v) => requiredText(
+                        v,
+                        min: 2,
+                        label: t.clinicProfileName,
+                        t: t,
+                      ),
                       maxLength: 120,
                     ),
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Type',
+                        label: t.fieldType,
                         items: clinicTypeChoices,
                         value: _type,
-                        itemLabel: Fmt.humanize,
+                        itemLabel: (v) => clinicTypeLabel(t, v),
                         onChanged: (v) => setState(() => _type = v ?? _type),
                       ),
                     ),
                     TextRow(
-                      label: 'Specialities (comma separated)',
+                      label: t.clinicProfileSpecialities,
                       controller: _f['specialities'],
                       width: 620,
                       maxLength: 400,
                     ),
                     TextRow(
-                      label: 'Registration number',
+                      label: t.doctorRegistrationNumber,
                       controller: _f['registrationNumber'],
                       maxLength: 50,
                     ),
-                    TextRow(label: 'Website', controller: _f['website']),
                     TextRow(
-                      label: 'Description',
+                      label: t.clinicProfileWebsite,
+                      controller: _f['website'],
+                    ),
+                    TextRow(
+                      label: t.fieldDescription,
                       controller: _f['description'],
                       width: 620,
                       lines: 3,
@@ -399,78 +311,89 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
                 ),
               ),
               Section(
-                title: 'Contact',
+                title: t.clinicProfileContact,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Email',
+                      label: t.email,
                       controller: _f['email'],
-                      validator: (v) => Validators.email(v)?.message,
+                      validator: (v) => emailFieldError(v, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Alternate email',
+                      label: t.clinicProfileAltEmail,
                       controller: _f['alternateEmail'],
                       validator: (v) => (v ?? '').trim().isEmpty
                           ? null
-                          : Validators.email(v)?.message,
+                          : emailFieldError(v, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Phone',
+                      label: t.fieldPhone,
                       controller: _f['phone'],
-                      validator: (v) => phoneFieldError(v),
+                      validator: (v) => phoneFieldError(v, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Alternate phone',
+                      label: t.clinicProfileAltPhone,
                       controller: _f['alternatePhone'],
-                      validator: (v) => phoneFieldError(v, required: false),
+                      validator: (v) =>
+                          phoneFieldError(v, required: false, t: context.l10n),
                     ),
                   ],
                 ),
               ),
               Section(
-                title: 'Address',
+                title: t.addressSection,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Address line 1',
+                      label: t.addressLine1,
                       controller: _f['line1'],
-                      validator: (v) =>
-                          requiredText(v, min: 3, label: 'Address'),
+                      validator: (v) => requiredText(
+                        v,
+                        min: 3,
+                        label: t.addressSection,
+                        t: t,
+                      ),
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'Address line 2',
+                      label: t.addressLine2,
                       controller: _f['line2'],
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'City',
+                      label: t.addressCity,
                       controller: _f['city'],
-                      validator: (v) => requiredText(v, min: 2, label: 'City'),
+                      validator: (v) =>
+                          requiredText(v, min: 2, label: t.addressCity, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'State',
+                      label: t.addressState,
                       controller: _f['state'],
-                      validator: (v) => requiredText(v, min: 2, label: 'State'),
+                      validator: (v) =>
+                          requiredText(v, min: 2, label: t.addressState, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'Country',
+                      label: t.country,
                       controller: _f['country'],
                       validator: (v) =>
-                          requiredText(v, min: 2, label: 'Country'),
+                          requiredText(v, min: 2, label: t.country, t: t),
                       maxLength: 60,
                     ),
                     TextRow(
-                      label: 'PIN / postal code',
+                      label: t.addressPostalCode,
                       controller: _f['postalCode'],
-                      validator: (v) =>
-                          requiredText(v, min: 3, label: 'PIN code'),
+                      validator: (v) => requiredText(
+                        v,
+                        min: 3,
+                        label: t.addressPinCode,
+                        t: t,
+                      ),
                       maxLength: 10,
                     ),
                   ],
@@ -481,7 +404,7 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
                   SizedBox(
                     width: 200,
                     child: EcPrimaryButton(
-                      label: 'Save changes',
+                      label: t.actionSaveChanges,
                       isLoading: _saving,
                       onPressed: _save,
                     ),
@@ -489,7 +412,7 @@ class _ProfileEditState extends ConsumerState<ClinicProfileEditPage> {
                   const SizedBox(width: EcSpacing.md),
                   TextButton(
                     onPressed: _saving ? null : () => context.go('/clinic'),
-                    child: const Text('Cancel'),
+                    child: Text(t.cancel),
                   ),
                 ],
               ),

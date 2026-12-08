@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/ec_colors.dart';
 import '../tokens/ec_dimensions.dart';
+import 'ec_texts.dart';
 
 /// A named, ready-made date range ("Last 7 days").
 typedef EcDateRangePreset = ({String label, DateTimeRange range});
@@ -14,8 +15,8 @@ class EcDateRangeFilter extends StatelessWidget {
   const EcDateRangeFilter({
     required this.value,
     required this.onChanged,
-    this.label = 'Date range',
-    this.anyLabel = 'Any time',
+    this.label,
+    this.anyLabel,
     this.firstDate,
     this.lastDate,
     this.now,
@@ -24,8 +25,12 @@ class EcDateRangeFilter extends StatelessWidget {
 
   final DateTimeRange? value;
   final ValueChanged<DateTimeRange?> onChanged;
-  final String label;
-  final String anyLabel;
+
+  /// Field label; defaults to "Date range" in the user's language.
+  final String? label;
+
+  /// Text when no range is chosen; defaults to "Any time".
+  final String? anyLabel;
 
   /// Bounds of the custom-range calendar (default: 2020 to a year ahead).
   final DateTime? firstDate;
@@ -37,7 +42,10 @@ class EcDateRangeFilter extends StatelessWidget {
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   /// Presets relative to [now], newest-first periods ending today.
-  static List<EcDateRangePreset> presets(DateTime now) {
+  static List<EcDateRangePreset> presets(
+    DateTime now, [
+    EcTexts texts = EcTexts.english,
+  ]) {
     final today = _day(now);
     DateTimeRange back(int days) => DateTimeRange(
       start: today.subtract(Duration(days: days - 1)),
@@ -46,36 +54,43 @@ class EcDateRangeFilter extends StatelessWidget {
     final monthStart = DateTime(today.year, today.month);
     final lastMonthStart = DateTime(today.year, today.month - 1);
     return [
-      (label: 'Today', range: DateTimeRange(start: today, end: today)),
+      (label: texts.today, range: DateTimeRange(start: today, end: today)),
       (
-        label: 'Yesterday',
+        label: texts.yesterday,
         range: DateTimeRange(
           start: today.subtract(const Duration(days: 1)),
           end: today.subtract(const Duration(days: 1)),
         ),
       ),
-      (label: 'Last 7 days', range: back(7)),
-      (label: 'Last 30 days', range: back(30)),
+      (label: texts.last7Days, range: back(7)),
+      (label: texts.last30Days, range: back(30)),
       (
-        label: 'This month',
+        label: texts.thisMonth,
         range: DateTimeRange(start: monthStart, end: today),
       ),
       (
-        label: 'Last month',
+        label: texts.lastMonth,
         range: DateTimeRange(
           start: lastMonthStart,
           end: monthStart.subtract(const Duration(days: 1)),
         ),
       ),
-      (label: 'Last 12 months', range: back(365)),
+      (label: texts.last12Months, range: back(365)),
     ];
   }
 
-  String _describe(BuildContext context, DateTime today) {
+  String _describe(BuildContext context, DateTime today, EcTexts texts) {
     final v = value;
-    if (v == null) return anyLabel;
-    for (final p in presets(today)) {
+    if (v == null) return anyLabel ?? texts.anyTime;
+    for (final p in presets(today, texts)) {
       if (p.range == v) return p.label;
+    }
+    final format = texts.formatDay;
+    if (format != null) {
+      // The app's own date format (language-aware, always with the year).
+      return v.start == v.end
+          ? format(v.start)
+          : '${format(v.start)} – ${format(v.end)}';
     }
     final l = MaterialLocalizations.of(context);
     // formatMediumDate has no year ("Fri, Oct 9"); a filter must show it.
@@ -104,7 +119,10 @@ class EcDateRangeFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = _day(now ?? DateTime.now());
-    final text = _describe(context, today);
+    final texts = EcTexts.of(context);
+    final label = this.label ?? texts.dateRange;
+    final anyLabel = this.anyLabel ?? texts.anyTime;
+    final text = _describe(context, today, texts);
     return PopupMenuButton<Object>(
       tooltip: '$label: $text',
       position: PopupMenuPosition.under,
@@ -120,16 +138,16 @@ class EcDateRangeFilter extends StatelessWidget {
       itemBuilder: (_) => [
         PopupMenuItem(value: #any, child: Text(anyLabel)),
         const PopupMenuDivider(),
-        for (final p in presets(today))
+        for (final p in presets(today, texts))
           PopupMenuItem(value: p.range, child: Text(p.label)),
         const PopupMenuDivider(),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: #custom,
           child: Row(
             children: [
-              Icon(Icons.date_range_outlined, size: EcIconSizes.sm),
-              SizedBox(width: EcSpacing.sm),
-              Text('Custom range…'),
+              const Icon(Icons.date_range_outlined, size: EcIconSizes.sm),
+              const SizedBox(width: EcSpacing.sm),
+              Text(texts.customRange),
             ],
           ),
         ),
@@ -145,7 +163,7 @@ class EcDateRangeFilter extends StatelessWidget {
           suffixIcon: value == null
               ? const Icon(Icons.arrow_drop_down)
               : IconButton(
-                  tooltip: 'Clear dates',
+                  tooltip: texts.clearDates,
                   icon: const Icon(Icons.close, size: EcIconSizes.sm),
                   onPressed: () => onChanged(null),
                 ),

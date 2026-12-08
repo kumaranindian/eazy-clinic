@@ -93,3 +93,25 @@ class PagedListNotifier extends Notifier<PagedState> {
 
 final pagedListProvider = NotifierProvider.autoDispose
     .family<PagedListNotifier, PagedState, ListQuery>(PagedListNotifier.new);
+
+/// One page of a numbered table: the list, the page cursor (null for the
+/// first page), the page size and whether to ask for the total count.
+typedef TablePageRequest = ({
+  ListQuery query,
+  String? cursor,
+  int size,
+  bool withTotal,
+});
+
+/// A single page of a list, for tables with numbered pages. Invalidate the
+/// whole family after a change that adds or removes rows.
+final tablePageProvider = FutureProvider.autoDispose
+    .family<ApiResult, TablePageRequest>(
+      retry: (count, error) => null,
+      (ref, r) => ref.read(controlPlaneRepositoryProvider).list(r.query.path, {
+        ...r.query.params,
+        'limit': '${r.size}',
+        'cursor': ?r.cursor,
+        if (r.withTotal) 'withTotal': 'true',
+      }),
+    );

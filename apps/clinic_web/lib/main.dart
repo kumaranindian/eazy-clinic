@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:utilities/utilities.dart';
 
 import 'app.dart';
+import 'core/config/app_info.dart';
 import 'core/config/client_config_provider.dart';
 
 /// Build-time configuration, supplied with
@@ -77,6 +78,9 @@ Future<void> main() async {
                 'Creating an account does not give access to a clinic. Access is granted by your clinic or by EazyClinic.',
             deniedHint:
                 'Your account is signed in but has not been given access to a clinic yet. Ask your clinic administrator to invite you.',
+            localizedAudienceLabel: _audience,
+            localizedRegistrationNote: _registrationNote,
+            localizedDeniedHint: _deniedHint,
           ),
         ),
       ],
@@ -84,3 +88,8 @@ Future<void> main() async {
     ),
   );
 }
+
+String _audience(AppLocalizations t) => t.authClinicAudience;
+String _registrationNote(AppLocalizations t) =>
+    t.authClinicRegistrationNote(AppInfo.name);
+String _deniedHint(AppLocalizations t) => t.authClinicDeniedHint;

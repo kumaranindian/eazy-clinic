@@ -15,7 +15,7 @@
 ## Rollout
 1. Deploy backend (adds the field and templates; old apps ignore unknown fields).
 2. Release apps. No backend flag is required.
-3. Optional: ask native speakers to review `tool/gen_arb.py` tables before announcing Arabic/Hindi/Tamil.
+3. Optional: ask native speakers to review the ARB files (`packages/app_core/lib/l10n/app_{ar,hi,ta}.arb`) before announcing Arabic/Hindi/Tamil.
 
 ## Rollback
 * Redeploy the previous apps/backend: the extra `preferredLanguage` field is ignored; nothing needs cleaning up.

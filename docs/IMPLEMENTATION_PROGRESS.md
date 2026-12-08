@@ -336,3 +336,78 @@ Production readiness is unchanged: **not ready** (`docs/phase-11/`).
 | Audit log: table (when, action, category, target, clinic, actor, reason), date range + category / action / tenant / actor filters that combine, entry details with before/after | Implemented, tested | `audit_page.dart`; `platform_list_filters_test.dart` |
 | 12 composite indexes for the new filter combinations | Added, **not deployed** (deploy with the indexes before releasing the backend change) | `firebase/firestore.indexes.json`; index test in `platform_list_filters_test.dart` |
 | Compact buttons no longer stretch: header actions, button rows and dialog actions (all three apps) take their label's width, still filling tight slots; full-size buttons unchanged; loading keeps the width | Fixed, tested | `ec_button.dart` (`EcSizes.compactButtonMinWidth`); `packages/design_system/test/button_layout_test.dart`; full `check_all.sh` |
+
+## Bulk CSV import, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Import of patients, doctors, staff, services (with prices) and appointment types: template download, column guide, server-side check without writes, review of problems by line, import of valid rows with progress, report of rows not imported (re-importable), recent imports | Implemented, tested | `docs/api/BULK_IMPORT.md`; `/clinic/import/{kind}`; `apps/clinic_web/test/imports_test.dart` |
+| Backend `/imports` API (spec, template, check, start, chunks, complete, history, detail); create services gained `dryRun` | Implemented, tested | `backend/lib/features/imports/`; `backend/test/features/imports/import_test.dart` |
+| Shared RFC 4180 CSV reader/writer (comma or semicolon, quotes, line breaks, BOM, formula-safe output) | Implemented, tested | `packages/utilities/lib/src/csv.dart`; `csv_test.dart` |
+| Known limits (TTL policy for `import_chunks`, fields not importable, page must stay open) | Open | TD-142 |
+
+## Clinic web layout and patient table, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Clinic frame: navy side panel grouped into Front desk, Laboratory, Billing & finance, Insights, Practice setup and Administration (role-filtered, collapsible, drawer on phones); header with breadcrumb, branch selector, language, notifications and account menu (clinic profile, sign out); footer with legal line, tagline and environment badge; only the page changes on navigation (no transition) | Implemented, tested | `clinic_shell.dart`; `packages/design_system/lib/src/widgets/ec_app_layout.dart`; `clinic_layout_test.dart`; `app_layout_test.dart` |
+| Patients as a data table, 20 per page: patient (initials, preferred name, app link), MRN, age / sex, date of birth, masked phone, branch (when several), registered, status; search, status and gender filters; "Showing 21–40 of 45 patients", first / previous / next, "Page 2 of 3" | Implemented, tested | `patients_pages.dart`; `table_list_screen.dart` (`pageSize`); `EcPagination` |
+| `GET /patients?withTotal=true` returns `meta.page.total` | Implemented, tested | `patient_service.dart`; `patient_management_test.dart` |
+| Other clinic lists (doctors, staff, appointments, invoices, ...) still use cards / "Load more"; clinic overview is still a profile page, not a dashboard | Open | Next step |
+
+## Queue board, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Queue menu: today at the selected branch as a carousel of doctor cards (doctor, booked / waiting / done, now serving and next token, every appointment in time order with token and live state, link to the appointment); summary of the branch day; arrows and sideways scroll; refreshes every 15 s; branch picker when the header shows all branches | Implemented, tested | `queue_board_page.dart`; `queue_board_test.dart` |
+| Single-doctor queue (call, skip, priority, complete) moved to `/clinic/queue/doctor`, opened from a card or an appointment | Implemented, tested | `queue_page.dart`; `scheduling_test.dart` |
+| `GET /queues/board` | Implemented, tested | `queue_service.dart` (`board`); `queue_test.dart` ("day board") |
+
+## Clinic overview dashboard, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| `/clinic` is the owner / front-desk dashboard for the selected branch: greeting and date in the branch time zone; Book / Walk-in / Register buttons; amber "needs attention" strip (unverified profile, doctors without hours, bookings clashing with leave or holidays, draft invoices), each row linking to a filtered list; KPIs (appointments today, next patient, walk-ins, collected today); today's schedule with check-in chips; doctors today; coming up; bookings this week bar chart (holiday / closed / leave baselines, today navy, fully booked red); plan usage and clinic profile | Implemented, tested | `features/dashboard/overview_page.dart`, `overview_logic.dart`; `overview_logic_test.dart` (18), `overview_page_test.dart` (10) |
+| Each card loads and fails on its own (retry per card); results are kept 60 s so returning to the page shows them at once and refreshes in the background; refresh button and pull-to-refresh | Implemented, tested | `overview_page_test.dart` |
+| Cards, buttons and attention rows follow `/members/current/permissions` and the appointments feature | Implemented, tested | `overview_page_test.dart` ("cards the user may not open") |
+| `/clinic/overview` redirects to `/clinic`; Appointments accepts `?attention=1`; Invoices accepts `?status=draft` | Implemented, tested | `app_router.dart`; `overview_page_test.dart` |
+| `GET /front-desk/today`, `GET /front-desk/week`; `usage` and `billingInterval` on entitlements | Implemented, tested | `front_desk_service.dart`; `front_desk_test.dart` (5) |
+| Reported bug "`/doctors?status=active&branchId=` returns one doctor" | Not reproduced: dev data and the backend query return all 3 assigned doctors; regression test added | `front_desk_test.dart` ("doctors of a branch") |
+| Upgrade link on the plan card | Not built: Clinic web has no plan / upgrade screen yet | — |
+
+## Dev QA fixes, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Root cause | Fix | Evidence |
+|---|---|---|---|
+| Doctors missing from the branch doctor list | Not reproduced. Dev data has 3 active `doctor_branch_assignments` for the branch; the backend query reads exactly those; every `/doctors?status=active&branchId=br_MbXj…` call in the Cloud Run log (07:35–09:05 UTC) returned 3,298 bytes, the same as the 3-doctor unfiltered list. No backfill needed | Regression tests only | `qa_dev_8dec_test.dart` (backend: assign after creation, unassign; web: availability and booking pickers) |
+| Doctor leave also shown as a branch holiday | `GET /schedule-exceptions?branchId=` filtered by branch only, so a doctor's leave at the branch came back with the holidays; its Cancel then called the branch route, which 404s for a doctor's record | `scope=branch|doctor` (+ `doctorId`) on the API; `FilterOp.eq` with null maps to Firestore `IS_NULL`; the holidays card asks for `scope=branch` | backend and web `qa_dev_8dec_test.dart`; store contract test |
+| Week view cuts off days | The week column drew `take(12)` rows a day without saying so; and week/month asked for one page of 100, so a week over 100 bookings lost rows at random inside a day | Calendars read every page (`rangeProvider`, up to 2,000 rows, then a warning); the week shows every booking with the day's count; cancelled/rescheduled struck through | web `qa_dev_8dec_test.dart` (two pages, 26 on one day, month counts, cap warning) |
+| Appointment type not limited to the doctor | `specialities` was stored on types but never applied; the form did not show it | `doctorIds` added; rule enforced in every booking path (422); `/appointment-types?doctorId=`; form "Available for"; Book / Walk-in / Reschedule list the doctor's types | backend and web `qa_dev_8dec_test.dart` |
+| `#/clinic/overview` "no routes" on dev | Route missing in the deployed build | Redirect to `/clinic` (in the overview change, not yet deployed) | `overview_page_test.dart` |
+
+## Team profile cards and role avatars, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| 25 custom SVG role avatars (8 roles × female / male / emblem + generic), generated from `packages/design_system/tool/generate_role_avatars.dart` into `assets/illustrations/avatars/` and the design_system package | Implemented, tested | `role_avatar_test.dart` (every asset bundled, plain shapes only) |
+| `EcRoleAvatar`, `EcProfileCard`, `EcRoleChoiceTile` in the design system; gallery sections | Implemented, tested | `role_avatar_test.dart` (labels, 340/800 px layouts, tile semantics) |
+| Add / edit doctor and staff: live profile card preview (name, role, gender, designation, contacts); optional gender chips; staff role chosen from illustrated role tiles | Implemented, tested | `team_profiles_test.dart` (8) |
+| Doctor and staff profile pages open with the profile card; lists show the avatar on every row | Implemented, tested | `team_profiles_test.dart` |
+| Staff `gender` (optional, validated like doctors) on create, update, detail and CSV import; doctors already had it but the form did not ask | Implemented, tested | `staff_invitation_test.dart` |
+| Role and gender labels on these screens are English; localization of Clinic web is a separate change | Resolved by the localization change below | `l10n_screens_test.dart` |
+
+## Clinic web localization, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Every Clinic web page, dialog, side-panel entry, section header, breadcrumb (including New / Edit / Import / Details), the footer, status chips, unread counts, roles and the "7 y · Female" format come from the one `app_core` ARB bundle (116 → 2,486 keys; no second i18n system) in en, ta, hi and ar | Implemented, tested | `l10n_shell_test.dart` (5), `l10n_screens_test.dart` (3: every nav page plus 15 sub-pages and the Day/Week/Month/List views per language) |
+| API statuses, roles, sex, payment methods, appointment sources, branch/clinic types and notification channels map to labels (`statusLabel`, `memberRoleLabel`, `sexLabel` and per-feature helpers); wire values unchanged | Implemented, tested | `display_l10n_test.dart` |
+| Counts use ICU plurals (no concatenation); Latin tokens in translated sentences are isolated with `context.ltr` in RTL | Implemented, tested | `display_l10n_test.dart`, `localization_test.dart` |
+| Dates and clock times via `RegionalDisplay` (`shortDate`, `calendarDate`, `dayMonth`, `monthYear`, `clock`, `clockRange`); Arabic always uses Western digits (also after Flutter registers its Arabic-Indic date symbols); stored and API values stay ISO | Implemented, tested | `display_l10n_test.dart`; digit guard in `l10n_screens_test.dart` |
+| Booking and reschedule dates use the date picker and show the day in the user's language; the value sent is still `YYYY-MM-DD` | Implemented, tested | `scheduling_test.dart` |
+| Long Tamil/Hindi labels: buttons end with an ellipsis instead of overflowing; booking confirm button and month-cell counts grow or shrink to fit | Implemented, tested | `l10n_screens_test.dart` (fails on any overflow) |
+| Completeness check: `tool/l10n_report.dart --check` (in `check_all.sh`) fails when ta, hi or ar lacks an English key, has an extra or empty key, or a placeholder differs; real ICU parsing | Implemented, tested | `localization_test.dart`; verified by removing one Arabic key (exit 1) |
+| `tool/gen_arb.py` retired (it would overwrite the ARB files with its 116 keys) | Done | `scripts/l10n_merge.js` replaces it |
+| Visual check of Notifications, Patients, Appointments (Day/Week/Month/List, next week), Book appointment in all four languages; Arabic mirrors with correct arrows | Done (rendered screenshots, not committed) | — |
+| Server-provided text (notification titles, consent catalogue, API errors, import row errors, audit codes, report definitions) stays English | Known limitation | TD-103 |
+| Translations are machine-assisted and need native-speaker review | Known limitation | `docs/phase-13/TRANSLATION_COMPLETENESS.md` |
