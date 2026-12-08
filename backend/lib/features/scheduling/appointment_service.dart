@@ -378,6 +378,8 @@ class AppointmentService {
         'createdBy': t.uid,
         'updatedBy': t.uid,
       };
+      // a local copy: type promotion does not survive the awaits below
+      final Slot chosen = slot;
       try {
         return await _s.d.store.transaction((tx) async {
           final curPatient = await _patients.loadIn(tx, t, patientId);
@@ -391,8 +393,8 @@ class AppointmentService {
           final lane = _slots.freeLane(
             occ,
             comp.plan.capacity,
-            slot!.start,
-            slot.reservedUntil,
+            chosen.start,
+            chosen.reservedUntil,
           );
           if (lane == null) {
             throw const ApiException(
@@ -406,8 +408,8 @@ class AppointmentService {
             t,
             patientId,
             localDate,
-            slot.start,
-            slot.end,
+            chosen.start,
+            chosen.end,
           );
           final ops = <WriteOp>[
             CreateOp(_s.d.path(t, collection, id), {...doc, 'lane': lane}),
@@ -428,8 +430,8 @@ class AppointmentService {
               localDate,
               id,
               lane,
-              slot.start,
-              slot.reservedUntil,
+              chosen.start,
+              chosen.reservedUntil,
             ),
             _s.audit(
               t,
@@ -831,6 +833,8 @@ class AppointmentService {
       final now = _s.d.now;
       final startUtc = comp.zone.toUtc(date, slot.start);
       final endUtc = comp.zone.toUtc(date, slot.end);
+      // a local copy: type promotion does not survive the awaits below
+      final String day = date;
       try {
         return await _s.d.store.transaction((tx) async {
           final cur = await tx.get(_s.d.path(t, collection, id));
@@ -840,11 +844,11 @@ class AppointmentService {
               'The appointment cannot be rescheduled.',
             );
           }
-          final occ = await _slots.occupancy(t, doctorId, date!, tx: tx);
+          final occ = await _slots.occupancy(t, doctorId, day, tx: tx);
           final mine = await _reservationsOf(tx, t, id);
           // the appointment's own old cells do not block its new time
           for (final m in mine) {
-            if (m.data['localDate'] == date) {
+            if (m.data['localDate'] == day) {
               occ[m.data['cell']! as int]?.remove(m.data['lane']);
             }
           }
@@ -863,7 +867,7 @@ class AppointmentService {
             tx,
             t,
             '${cur['patientId']}',
-            date,
+            day,
             slot.start,
             slot.end,
             exceptId: id,
@@ -874,7 +878,7 @@ class AppointmentService {
             'reference': reference,
             'typeId': newTypeId,
             'typeName': type['name'],
-            'localDate': date,
+            'localDate': day,
             'startTime': Hm.format(slot.start),
             'endTime': Hm.format(slot.end),
             'startUtc': startUtc,
@@ -902,7 +906,7 @@ class AppointmentService {
               t,
               doctorId,
               '${cur['branchId']}',
-              date,
+              day,
               newId0,
               lane,
               slot.start,
@@ -937,7 +941,7 @@ class AppointmentService {
               after: {
                 'status': 'rescheduled',
                 'newAppointmentId': newId0,
-                'date': date,
+                'date': day,
                 'startTime': Hm.format(slot.start),
               },
             ),

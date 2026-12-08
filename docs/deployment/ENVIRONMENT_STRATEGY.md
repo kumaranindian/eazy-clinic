@@ -1,6 +1,6 @@
 # Environment Strategy
 
-Status: **Documented.** No Firebase project was created or modified, and nothing was deployed in Phase 0.
+Status: **Documented.** Nothing was deployed in Phase 0. Dev has been deployed since 8 Dec 2026 (section 7); staging and production have not.
 
 ## 1. Environments
 
@@ -54,3 +54,19 @@ Rollback: redeploy previous container/hosting release; data migrations must be b
 
 - [ ] Project and billing created by owner · [ ] rules and indexes deployed to that project only · [ ] service accounts least-privilege · [ ] secrets in store ·
 [ ] CORS origins exact · [ ] `APP_ENV` and project IDs verified in `/health`-independent config check · [ ] logging/monitoring and alerts on · [ ] backups configured (prod).
+
+## 7. Dev deployment (first done 8 Dec 2026)
+
+Only **dev** (`eazy-clinic-dev`) is deployed. Staging and production are not.
+
+| Part | Where | How it was deployed |
+|---|---|---|
+| Backend | Cloud Run `eazyclinic-backend`, `asia-south1` (same region as Firestore), public ingress, min 0 / max 3 instances, 512 MiB | Image built by Cloud Build from the repo root with `backend/Dockerfile` into Artifact Registry `asia-south1-docker.pkg.dev/eazy-clinic-dev/eazyclinic/backend:<commit>`; `gcloud run deploy` |
+| Backend identity | Service account `eazyclinic-backend@eazy-clinic-dev` | Roles: `datastore.user`, `firebaseauth.admin`, `firebasecloudmessaging.admin` (project); `storage.objectAdmin` on the dev bucket only. No keys created. |
+| Backend config | Cloud Run env vars | `APP_ENV=dev`, `LOG_LEVEL=info`, `FIREBASE_PROJECT_ID`, `STORAGE_BUCKET`, `TRUST_FORWARDED_FOR=true`, `DEPLOYMENT_REGION=asia-south1`, `CORS_ALLOWED_ORIGINS` = the two dev Hosting origins + `localhost:5000/5001`. No payment credentials. |
+| clinic_web | Firebase Hosting default site `https://eazy-clinic-dev.web.app` | `flutter build web --release` with a copy of `environments/dev/app.json` whose `API_BASE_URL` is the Cloud Run URL; output copied to `firebase/build/clinic_web` (git-ignored; Hosting cannot serve outside `firebase/`); `firebase deploy --only hosting` |
+| Rules and indexes | Firestore + Storage | `firebase deploy --only firestore:rules,firestore:indexes,storage` from `firebase/` |
+
+Hosting headers are in `firebase/firebase.json`. The Content-Security-Policy is **report-only** in dev until it has been checked against the running app. In Hosting, a later header rule overrides an earlier one for the same key, so the order of the cache rules matters.
+
+The local `environments/dev/app.json` keeps `http://localhost:8080`, so `flutter run` still uses a local backend.

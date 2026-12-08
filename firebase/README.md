@@ -10,5 +10,6 @@ Security rules and index definitions for the three Firebase projects
 - `.firebaserc.example`: copy to `.firebaserc` (git-ignored) and fill in your
   project IDs.
 
-Nothing here has been deployed. Deploying to staging or production requires
+Rules, indexes and the clinic_web Hosting config are deployed to **dev** only
+(docs/deployment/ENVIRONMENT_STRATEGY.md section 7). Deploying to staging or production requires
 explicit approval (CLAUDE.md, section 19).
