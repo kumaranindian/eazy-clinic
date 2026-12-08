@@ -77,6 +77,11 @@ abstract final class EcSizes {
   static const double bottomNavHeight = 64;
   static const double sideNavWidth = 248;
   static const double sideNavWidthCollapsed = 72;
+
+  /// Web application frame: header, footer and side-panel entries.
+  static const double headerHeight = 64;
+  static const double footerHeight = 40;
+  static const double navItemHeight = 40;
   static const double maxContentWidth = 1200;
   static const double maxFormWidth = 440;
   static const double borderWidth = 1;

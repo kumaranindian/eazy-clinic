@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,38 +18,36 @@ Future<void> showInviteLinkDialog(BuildContext context, Json invitation) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Invitation created'),
+      title: Text(context.l10n.inviteCreatedTitle),
       content: SizedBox(
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const EcInlineMessage(
+            EcInlineMessage(
               tone: EcStatusTone.warning,
-              message:
-                  'No email or SMS was sent: delivery is not configured. Copy this link and send it to the invitee. It is shown only once and works for one person only.',
+              message: context.l10n.inviteNotSentWarning,
             ),
             const SizedBox(height: EcSpacing.lg),
             Text(
-              'Invitee: ${invitation['email']}',
+              context.l10n.inviteInvitee(context.ltr(invitation['email'])),
               style: EcTypography.bodyStrong,
             ),
             const SizedBox(height: EcSpacing.sm),
             SelectableText(
-              link,
+              context.ltr(link),
               key: const Key('invite-link'),
               style: EcTypography.body,
             ),
             const SizedBox(height: EcSpacing.sm),
             Text(
-              'Expires ${invitation['expiresAt']}',
+              context.l10n.inviteExpires(
+                RegionalDisplay.dateTime(invitation['expiresAt']),
+              ),
               style: EcTypography.helper,
             ),
-            Text(
-              'They must sign in (or register) with exactly this email address.',
-              style: EcTypography.helper,
-            ),
+            Text(context.l10n.inviteSameEmail, style: EcTypography.helper),
           ],
         ),
       ),
@@ -57,17 +56,17 @@ Future<void> showInviteLinkDialog(BuildContext context, Json invitation) {
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: link));
             if (context.mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Link copied.')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l10n.inviteLinkCopied)),
+              );
             }
           },
           icon: const Icon(Icons.copy, size: 18),
-          label: const Text('Copy link'),
+          label: Text(context.l10n.inviteCopyLink),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
+          child: Text(context.l10n.actionDone),
         ),
       ],
     ),

@@ -6,11 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../clinic_admin/providers.dart';
 import '../control_plane/data/control_plane_repository.dart';
+import '../imports/import_flow.dart';
+import '../imports/import_page.dart';
 import '../patients/dialogs.dart';
 import '../shared/async_body.dart';
 import '../shared/paged_list.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
+import 'appointment_type_dialog.dart';
 import 'scheduling_providers.dart';
 
 // ------------------------------------------------------ appointment types
@@ -18,76 +21,56 @@ import 'scheduling_providers.dart';
 class AppointmentTypesPage extends ConsumerWidget {
   const AppointmentTypesPage({super.key});
 
-  static const _fields = [
-    FieldSpec('name', 'Name', required: true, maxLength: 60),
-    FieldSpec('description', 'Description', maxLength: 300),
-    FieldSpec(
-      'durationMinutes',
-      'Duration (minutes)',
-      required: true,
-      maxLength: 3,
-    ),
-    FieldSpec('bufferMinutes', 'Buffer after (minutes)', maxLength: 3),
-    FieldSpec('defaultFeeMinor', 'Default fee (paise, optional)', maxLength: 9),
-  ];
-
-  Map<String, Object?> _body(Map<String, Object?> r) => {
-    for (final e in r.entries)
-      e.key:
-          [
-            'durationMinutes',
-            'bufferMinutes',
-            'defaultFeeMinor',
-          ].contains(e.key)
-          ? int.tryParse('${e.value}') ?? e.value
-          : e.value,
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final repo = ref.read(controlPlaneRepositoryProvider);
     final manage = can(ref, ClinicPermission.appointmentTypesManage);
     void reload() {
-      ref.invalidate(pagedListProvider);
-      ref.invalidate(appointmentTypeChoicesProvider);
+      ref
+        ..invalidate(pagedListProvider)
+        ..invalidate(appointmentTypeChoicesProvider)
+        ..invalidate(doctorTypeChoicesProvider);
     }
 
     return ListScreen(
-      title: 'Appointment types',
-      subtitle:
-          'Visit kinds with their duration and buffer. Slots are built from these.',
+      title: l.navAppointmentTypes,
+      subtitle: l.apptTypesSubtitle,
       path: '/appointment-types',
       statusOptions: const ['active', 'inactive'],
-      emptyTitle: 'No appointment types yet',
-      emptyMessage: 'Add a type such as "General consultation" before booking.',
+      emptyTitle: l.apptTypesEmptyTitle,
+      emptyMessage: l.apptTypesEmptyMessage,
       actions: [
         if (manage)
           EcPrimaryButton(
-            label: 'New type',
+            label: l.apptTypesNew,
             icon: Icons.add,
             compact: true,
             onPressed: () async {
-              final r = await showRecordDialog(
-                context,
-                title: 'New appointment type',
-                fields: _fields,
-                confirmLabel: 'Create',
-              );
+              final r = await showAppointmentTypeDialog(context);
               if (r == null || !context.mounted) return;
               await runAction(
                 context,
-                action: () =>
-                    repo.sendMap('POST', '/appointment-types', _body(r)),
-                success: 'Appointment type created.',
+                action: () => repo.sendMap('POST', '/appointment-types', r),
+                success: l.apptTypeCreated,
                 after: reload,
               );
             },
           ),
+        const ImportButton(ImportTarget.appointmentTypes),
       ],
       rowBuilder: (context, t) => RowCard(
         title: '${t['name']}',
-        subtitle:
-            '${t['durationMinutes']} min${(t['bufferMinutes'] ?? 0) == 0 ? '' : ' + ${t['bufferMinutes']} min buffer'}${t['description'] == null ? '' : ' · ${t['description']}'}',
+        subtitle: [
+          (t['bufferMinutes'] ?? 0) == 0
+              ? l.minutesShort(t['durationMinutes'] ?? '')
+              : l.apptTypeDurationWithBuffer(
+                  t['durationMinutes'] ?? '',
+                  t['bufferMinutes'] ?? '',
+                ),
+          if (t['description'] != null) '${t['description']}',
+          ?audienceLabel(l, t),
+        ].join(' · '),
         status: t['status'],
         onTap: !manage
             ? () {}
@@ -100,24 +83,24 @@ class AppointmentTypesPage extends ConsumerWidget {
                     children: [
                       SimpleDialogOption(
                         onPressed: () => Navigator.of(context).pop('edit'),
-                        child: const Text('Edit'),
+                        child: Text(l.actionEdit),
                       ),
                       SimpleDialogOption(
                         onPressed: () => Navigator.of(
                           context,
                         ).pop(active ? 'deactivate' : 'activate'),
-                        child: Text(active ? 'Deactivate' : 'Activate'),
+                        child: Text(
+                          active ? l.actionDeactivate : l.actionActivate,
+                        ),
                       ),
                     ],
                   ),
                 );
                 if (choice == null || !context.mounted) return;
                 if (choice == 'edit') {
-                  final r = await showRecordDialog(
+                  final r = await showAppointmentTypeDialog(
                     context,
-                    title: 'Edit appointment type',
-                    fields: _fields,
-                    initial: t,
+                    existing: t,
                   );
                   if (r == null || !context.mounted) return;
                   await runAction(
@@ -125,9 +108,9 @@ class AppointmentTypesPage extends ConsumerWidget {
                     action: () => repo.sendMap(
                       'PATCH',
                       '/appointment-types/${t['typeId']}',
-                      _body(r),
+                      r,
                     ),
-                    success: 'Appointment type updated.',
+                    success: l.apptTypeUpdated,
                     after: reload,
                   );
                 } else {
@@ -137,7 +120,9 @@ class AppointmentTypesPage extends ConsumerWidget {
                       'POST',
                       '/appointment-types/${t['typeId']}/$choice',
                     ),
-                    success: 'Appointment type ${choice}d.',
+                    success: choice == 'activate'
+                        ? l.apptTypeActivated
+                        : l.apptTypeDeactivated,
                     after: reload,
                   );
                 }
@@ -149,15 +134,39 @@ class AppointmentTypesPage extends ConsumerWidget {
 
 // ------------------------------------------------------------ availability
 
-const _dayNames = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+/// Weekday names, Monday first (ISO weekday order of the API).
+List<String> _dayNames(AppLocalizations t) => [
+  t.weekdayMonday,
+  t.weekdayTuesday,
+  t.weekdayWednesday,
+  t.weekdayThursday,
+  t.weekdayFriday,
+  t.weekdaySaturday,
+  t.weekdaySunday,
 ];
+
+/// Localized name of a schedule exception type (`doctor_leave` …).
+String scheduleExceptionTypeLabel(AppLocalizations t, Object? wire) =>
+    switch (wire) {
+      'clinic_holiday' => t.schedExceptionClinicHoliday,
+      'branch_closure' => t.schedExceptionBranchClosure,
+      'emergency_unavailability' => t.schedExceptionEmergency,
+      'doctor_leave' => t.schedExceptionDoctorLeave,
+      'personal_leave' => t.schedExceptionPersonalLeave,
+      'sick_leave' => t.schedExceptionSickLeave,
+      'special_working_day' => t.schedExceptionSpecialDay,
+      _ => Fmt.humanize(wire),
+    };
+
+/// Time ranges for display ("09:00-13:00, 17:00-20:00"), each time in the
+/// active language; kept left to right inside right-to-left text.
+String _shownRanges(BuildContext context, Object? raw) {
+  final text = [
+    for (final e in (raw as List? ?? const []))
+      '${RegionalDisplay.clock((e as Map)['from'])}-${RegionalDisplay.clock(e['to'])}',
+  ].join(', ');
+  return text.isEmpty ? text : context.ltr(text);
+}
 
 /// "09:00-13:00, 17:00-20:00" → [{from,to}…]; null when malformed.
 List<Map<String, String>>? parseRanges(String text) {
@@ -193,6 +202,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final branches =
         ref
             .watch(branchChoicesProvider)
@@ -218,8 +228,11 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
           });
     final holidayQ = _branch == null
         ? null
+        // branch-wide records only: a doctor's leave belongs to the doctor
+        // card above, and is cancelled through the doctor's route
         : Query('/schedule-exceptions', {
             'limit': '50',
+            'scope': 'branch',
             'branchId': _branch!,
             'from': isoDate(DateTime.now()),
           });
@@ -233,6 +246,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
     Future<void> reload() async {
       ref
         ..invalidate(listProvider)
+        ..invalidate(rangeProvider)
         ..invalidate(slotsProvider);
       for (final q in [schedQ, excQ, holidayQ]) {
         if (q == null) continue;
@@ -264,7 +278,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                 '/doctors/$_doctor/availability/${existing['scheduleId']}',
                 result,
               ),
-        success: 'Schedule saved.',
+        success: l.schedSaved,
         after: reload,
       );
     }
@@ -276,21 +290,18 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
       if (branchId == null) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Choose a branch first.')));
+        ).showSnackBar(SnackBar(content: Text(l.schedChooseBranchFirst)));
         return;
       }
       final r = await showRecordDialog(
         context,
-        title: branchWide
-            ? 'Branch holiday or closure'
-            : 'Doctor leave or special hours',
-        confirmLabel: 'Add',
-        note:
-            'Existing appointments in the period are not cancelled: they are listed so you can reschedule or cancel them yourself.',
+        title: branchWide ? l.schedBranchHolidayTitle : l.schedDoctorLeaveTitle,
+        confirmLabel: l.actionAdd,
+        note: l.schedExceptionNote,
         fields: [
           FieldSpec(
             'type',
-            'Type',
+            l.fieldType,
             kind: FieldKind.choice,
             required: true,
             options: branchWide
@@ -306,35 +317,20 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                     'emergency_unavailability',
                     'special_working_day',
                   ],
+            optionLabel: scheduleExceptionTypeLabel,
           ),
-          const FieldSpec(
+          FieldSpec(
             'startDate',
-            'First day',
+            l.schedFirstDay,
             kind: FieldKind.date,
             required: true,
           ),
-          const FieldSpec(
-            'endDate',
-            'Last day (optional)',
-            kind: FieldKind.date,
-          ),
-          const FieldSpec(
-            'fromTime',
-            'Only from (HH:MM, optional)',
-            maxLength: 5,
-          ),
-          const FieldSpec(
-            'toTime',
-            'Only until (HH:MM, optional)',
-            maxLength: 5,
-          ),
+          FieldSpec('endDate', l.schedLastDayOptional, kind: FieldKind.date),
+          FieldSpec('fromTime', l.schedOnlyFrom, maxLength: 5),
+          FieldSpec('toTime', l.schedOnlyUntil, maxLength: 5),
           if (!branchWide)
-            const FieldSpec(
-              'sessions',
-              'Working hours for a special day (09:00-13:00)',
-              maxLength: 80,
-            ),
-          const FieldSpec('reason', 'Reason', required: true, maxLength: 300),
+            FieldSpec('sessions', l.schedSpecialDayHours, maxLength: 80),
+          FieldSpec('reason', l.fieldReason, required: true, maxLength: 300),
         ],
       );
       if (r == null || !context.mounted) return;
@@ -365,22 +361,23 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
           await showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
-              title: Text('${affected.length} appointment(s) need attention'),
+              title: Text(l.schedAffectedTitle(affected.length)),
               content: SizedBox(
                 width: 460,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const EcInlineMessage(
+                    EcInlineMessage(
                       tone: EcStatusTone.warning,
-                      message:
-                          'They are still booked. Open each one to reschedule or cancel it.',
+                      message: l.schedAffectedMessage,
                     ),
                     const SizedBox(height: EcSpacing.md),
                     for (final a in affected.cast<Map<String, Object?>>())
                       Text(
-                        '${a['localDate']} ${a['startTime']} · ${a['patientName']} · ${a['reference']}',
+                        '${RegionalDisplay.shortDate(a['localDate'])} '
+                        '${RegionalDisplay.clock(a['startTime'])} · '
+                        '${a['patientName']} · ${context.ltr(a['reference'])}',
                       ),
                   ],
                 ),
@@ -388,7 +385,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Close'),
+                  child: Text(l.actionClose),
                 ),
               ],
             ),
@@ -396,13 +393,13 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
         } else if (context.mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Saved.')));
+          ).showSnackBar(SnackBar(content: Text(l.schedSavedShort)));
         }
       } on ApiFailure catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(failureText(e)),
+              content: Text(failureText(e, context.l10n)),
               backgroundColor: EcColors.error,
             ),
           );
@@ -413,11 +410,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'Doctor availability',
-          subtitle:
-              'Weekly hours per branch, leave, holidays and special days.',
-        ),
+        PageHeader(title: l.schedTitle, subtitle: l.schedSubtitle),
         Wrap(
           spacing: EcSpacing.lg,
           runSpacing: EcSpacing.md,
@@ -425,7 +418,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
             SizedBox(
               width: 260,
               child: EcDropdown<String>(
-                label: 'Branch',
+                label: l.fieldBranch,
                 items: [for (final b in branches) '${b['branchId']}'],
                 value: _branch,
                 itemLabel: (id) =>
@@ -440,19 +433,19 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
               width: 280,
               child: EcDropdown<String>(
                 key: const Key('availability-doctor'),
-                label: 'Doctor',
+                label: l.fieldDoctor,
                 items: [for (final d in doctors) '${d['doctorId']}'],
                 value: doctors.any((d) => d['doctorId'] == _doctor)
                     ? _doctor
                     : null,
                 // a field with no items ignores clicks: say why instead
                 isLoading: doctorValue.isLoading && !doctorValue.hasValue,
-                loadingText: 'Loading doctors…',
+                loadingText: l.schedLoadingDoctors,
                 emptyText: doctorValue.hasError
-                    ? 'Doctors could not be loaded.'
+                    ? l.schedDoctorsLoadFailed
                     : _branch == null
-                    ? 'No doctors yet.'
-                    : 'No doctors at this branch yet.',
+                    ? l.schedNoDoctorsYet
+                    : l.schedNoDoctorsAtBranch,
                 itemLabel: (id) =>
                     '${doctors.firstWhere((d) => d['doctorId'] == id)['fullName']}',
                 onChanged: (v) => setState(() => _doctor = v),
@@ -462,19 +455,18 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
         ),
         const SizedBox(height: EcSpacing.lg),
         if (_doctor == null)
-          const EcEmptyState(
-            title: 'Choose a doctor',
-            message:
-                'Pick a branch and a doctor to see or edit their schedule.',
+          EcEmptyState(
+            title: l.schedChooseDoctorTitle,
+            message: l.schedChooseDoctorMessage,
           )
         else ...[
           Section(
-            title: 'Weekly schedules',
+            title: l.schedWeeklyTitle,
             trailing: manage
                 ? SizedBox(
                     width: 300,
                     child: EcPrimaryButton(
-                      label: 'New schedule',
+                      label: l.schedNew,
                       compact: true,
                       icon: Icons.add,
                       onPressed: () => editSchedule(null),
@@ -485,7 +477,7 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
               value: ref.watch(listProvider(schedQ!)),
               onRetry: () => ref.invalidate(listProvider(schedQ)),
               builder: (rows) => rows.isEmpty
-                  ? const Text('No schedule yet: this doctor cannot be booked.')
+                  ? Text(l.schedNone)
                   : Column(
                       children: [
                         for (final s in rows)
@@ -501,7 +493,28 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          '${_branchName(branches, s['branchId'])} · from ${s['effectiveFrom']}${s['effectiveTo'] == null ? '' : ' to ${s['effectiveTo']}'}',
+                                          s['effectiveTo'] == null
+                                              ? l.schedFrom(
+                                                  _branchName(
+                                                    branches,
+                                                    s['branchId'],
+                                                  ),
+                                                  RegionalDisplay.shortDate(
+                                                    s['effectiveFrom'],
+                                                  ),
+                                                )
+                                              : l.schedFromTo(
+                                                  _branchName(
+                                                    branches,
+                                                    s['branchId'],
+                                                  ),
+                                                  RegionalDisplay.shortDate(
+                                                    s['effectiveFrom'],
+                                                  ),
+                                                  RegionalDisplay.shortDate(
+                                                    s['effectiveTo'],
+                                                  ),
+                                                ),
                                           style: EcTypography.bodyStrong,
                                         ),
                                       ),
@@ -510,11 +523,19 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                                   ),
                                   for (var d = 1; d <= 7; d++)
                                     Text(
-                                      '${_dayNames[d - 1]}: ${_dayText(s, d)}',
+                                      l.schedDayHours(
+                                        _dayNames(l)[d - 1],
+                                        _dayText(context, s, d),
+                                      ),
                                       style: EcTypography.bodySecondary,
                                     ),
                                   Text(
-                                    'Default ${s['defaultDurationMinutes']} min, buffer ${s['bufferMinutes']} min, ${s['maxPerSlot']} per slot · ${s['timezone']}',
+                                    l.schedDefaults(
+                                      s['defaultDurationMinutes'] ?? '',
+                                      s['bufferMinutes'] ?? '',
+                                      s['maxPerSlot'] ?? '',
+                                      context.ltr(s['timezone']),
+                                    ),
                                     style: EcTypography.helper,
                                   ),
                                   if (manage && s['status'] == 'active')
@@ -522,18 +543,19 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                                       children: [
                                         TextButton(
                                           onPressed: () => editSchedule(s),
-                                          child: const Text('Edit'),
+                                          child: Text(l.actionEdit),
                                         ),
                                         TextButton(
                                           onPressed: () async {
-                                            final ok = await showEcConfirmDialog(
-                                              context,
-                                              title: 'End this schedule?',
-                                              message:
-                                                  'The doctor cannot be booked for these dates any more. The schedule is kept as history.',
-                                              confirmLabel: 'End schedule',
-                                              destructive: true,
-                                            );
+                                            final ok =
+                                                await showEcConfirmDialog(
+                                                  context,
+                                                  title: l.schedEndTitle,
+                                                  message: l.schedEndMessage,
+                                                  confirmLabel:
+                                                      l.schedEndAction,
+                                                  destructive: true,
+                                                );
                                             if (!ok || !context.mounted) return;
                                             await runAction(
                                               context,
@@ -542,11 +564,11 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
                                                     '/doctors/$_doctor/availability/${s['scheduleId']}',
                                                   )
                                                   .then((_) {}),
-                                              success: 'Schedule ended.',
+                                              success: l.schedEnded,
                                               after: reload,
                                             );
                                           },
-                                          child: const Text('End schedule'),
+                                          child: Text(l.schedEndAction),
                                         ),
                                       ],
                                     ),
@@ -559,12 +581,12 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
             ),
           ),
           Section(
-            title: 'Leave and special days',
+            title: l.schedLeaveTitle,
             trailing: manage
                 ? SizedBox(
                     width: 300,
                     child: EcSecondaryButton(
-                      label: 'Add leave',
+                      label: l.schedAddLeave,
                       compact: true,
                       icon: Icons.event_busy,
                       onPressed: () => addException(branchWide: false),
@@ -581,12 +603,12 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
         ],
         if (_branch != null)
           Section(
-            title: 'Branch holidays and closures',
+            title: l.schedHolidaysTitle,
             trailing: can(ref, ClinicPermission.availabilityManage)
                 ? SizedBox(
                     width: 300,
                     child: EcSecondaryButton(
-                      label: 'Add holiday',
+                      label: l.schedAddHoliday,
                       compact: true,
                       icon: Icons.beach_access_outlined,
                       onPressed: () => addException(branchWide: true),
@@ -611,12 +633,15 @@ class _AvailabilityState extends ConsumerState<AvailabilityPage> {
     return '$id';
   }
 
-  static String _dayText(Json s, int d) {
+  static String _dayText(BuildContext context, Json s, int d) {
+    final l = context.l10n;
     final day = (s['weeklyHours'] as Map?)?['$d'] as Map?;
-    final sessions = formatRanges(day?['sessions']);
-    if (sessions.isEmpty) return 'closed';
-    final breaks = formatRanges(day?['breaks']);
-    return breaks.isEmpty ? sessions : '$sessions (breaks $breaks)';
+    final sessions = _shownRanges(context, day?['sessions']);
+    if (sessions.isEmpty) return l.schedClosed;
+    final breaks = _shownRanges(context, day?['breaks']);
+    return breaks.isEmpty
+        ? sessions
+        : l.schedSessionsWithBreaks(sessions, breaks);
   }
 }
 
@@ -635,33 +660,35 @@ class _ExceptionList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final repo = ref.read(controlPlaneRepositoryProvider);
     return AsyncBody(
       value: ref.watch(listProvider(query)),
       onRetry: () => ref.invalidate(listProvider(query)),
       builder: (rows) {
         final active = rows.where((e) => e['status'] == 'active').toList();
-        if (active.isEmpty) return const Text('Nothing upcoming.');
+        if (active.isEmpty) return Text(l.schedNothingUpcoming);
         return Column(
           children: [
             for (final e in active)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '${Fmt.humanize(e['type'])}: ${e['startDate']}${e['endDate'] == e['startDate'] ? '' : ' to ${e['endDate']}'}${e['fullDay'] == false && e['fromTime'] != null ? ' (${e['fromTime']}-${e['toTime']})' : ''}',
-                ),
+                title: Text(_exceptionTitle(context, e)),
                 subtitle: Text(
-                  '${e['reason']}${e['approval'] == 'self_declared' ? ' · declared by the doctor' : ''}',
+                  [
+                    '${e['reason']}',
+                    if (e['approval'] == 'self_declared')
+                      l.schedDeclaredByDoctor,
+                  ].join(' · '),
                 ),
                 trailing: manage
                     ? TextButton(
                         onPressed: () async {
                           final ok = await showEcConfirmDialog(
                             context,
-                            title: 'Cancel this entry?',
-                            message:
-                                'The doctor becomes bookable again for these dates.',
-                            confirmLabel: 'Cancel entry',
+                            title: l.schedCancelEntryTitle,
+                            message: l.schedCancelEntryMessage,
+                            confirmLabel: l.schedCancelEntryAction,
                             destructive: true,
                           );
                           if (!ok || !context.mounted) return;
@@ -674,11 +701,11 @@ class _ExceptionList extends ConsumerWidget {
                                       : '/doctors/$doctorId/schedule-exceptions/${e['exceptionId']}',
                                 )
                                 .then((_) {}),
-                            success: 'Entry cancelled.',
+                            success: l.schedEntryCancelled,
                             after: onChanged,
                           );
                         },
-                        child: const Text('Cancel'),
+                        child: Text(l.cancel),
                       )
                     : null,
               ),
@@ -687,6 +714,27 @@ class _ExceptionList extends ConsumerWidget {
       },
     );
   }
+}
+
+/// "Doctor leave: 2 Jun 2026 to 4 Jun 2026 (09:00-13:00)".
+String _exceptionTitle(BuildContext context, Json e) {
+  final l = context.l10n;
+  final type = scheduleExceptionTypeLabel(l, e['type']);
+  final start = RegionalDisplay.shortDate(e['startDate']);
+  final days = e['endDate'] == null || e['endDate'] == e['startDate']
+      ? l.schedExceptionDay(type, start)
+      : l.schedExceptionDays(
+          type,
+          start,
+          RegionalDisplay.shortDate(e['endDate']),
+        );
+  if (e['fullDay'] != false || e['fromTime'] == null) return days;
+  return l.schedExceptionHours(
+    days,
+    context.ltr(
+      '${RegionalDisplay.clock(e['fromTime'])}-${RegionalDisplay.clock(e['toTime'])}',
+    ),
+  );
 }
 
 /// Weekly editor: one line per day with sessions and breaks as time ranges.
@@ -766,7 +814,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
   }
 
   String? _ranges(String? v) =>
-      parseRanges(v ?? '') == null ? 'Use 09:00-13:00, 17:00-20:00' : null;
+      parseRanges(v ?? '') == null ? context.l10n.schedRangesInvalid : null;
 
   void _submit() {
     if (!_form.currentState!.validate()) return;
@@ -791,7 +839,9 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(
-      widget.existing == null ? 'New weekly schedule' : 'Edit weekly schedule',
+      widget.existing == null
+          ? context.l10n.schedNewWeekly
+          : context.l10n.schedEditWeekly,
     ),
     content: SizedBox(
       width: 640,
@@ -802,20 +852,20 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const EcInlineMessage(
+              EcInlineMessage(
                 tone: EcStatusTone.info,
-                message:
-                    'Write each day as time ranges, for example 09:00-13:00, 17:00-20:00. Leave a day empty when the doctor does not work. Times are in the branch time zone.',
+                message: context.l10n.schedWeeklyHelp,
               ),
               const SizedBox(height: EcSpacing.md),
               if (widget.existing == null)
                 EcDropdown<String>(
-                  label: 'Branch',
+                  label: context.l10n.fieldBranch,
                   items: [for (final b in widget.branches) '${b['branchId']}'],
                   value: _branch,
                   itemLabel: (id) =>
                       '${widget.branches.firstWhere((b) => b['branchId'] == id)['name']}',
-                  validator: (v) => v == null ? 'Choose a branch.' : null,
+                  validator: (v) =>
+                      v == null ? context.l10n.schedChooseBranch : null,
                   onChanged: (v) => setState(() => _branch = v),
                 ),
               for (var d = 0; d < 7; d++)
@@ -823,10 +873,17 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   padding: const EdgeInsets.only(top: EcSpacing.md),
                   child: Row(
                     children: [
-                      SizedBox(width: 90, child: Text(_dayNames[d])),
+                      SizedBox(
+                        width: 90,
+                        child: Text(
+                          _dayNames(context.l10n)[d],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       Expanded(
                         child: EcTextField(
-                          label: 'Sessions',
+                          label: context.l10n.schedSessions,
                           controller: _sessions[d],
                           validator: _ranges,
                           maxLength: 60,
@@ -835,7 +892,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                       const SizedBox(width: EcSpacing.md),
                       Expanded(
                         child: EcTextField(
-                          label: 'Breaks',
+                          label: context.l10n.schedBreaks,
                           controller: _breaks[d],
                           validator: _ranges,
                           maxLength: 60,
@@ -852,7 +909,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   SizedBox(
                     width: 140,
                     child: EcTextField(
-                      label: 'Slot (min)',
+                      label: context.l10n.schedSlotMin,
                       controller: _duration,
                       maxLength: 3,
                     ),
@@ -860,7 +917,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   SizedBox(
                     width: 140,
                     child: EcTextField(
-                      label: 'Buffer (min)',
+                      label: context.l10n.schedBufferMin,
                       controller: _buffer,
                       maxLength: 3,
                     ),
@@ -868,7 +925,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   SizedBox(
                     width: 140,
                     child: EcTextField(
-                      label: 'Per slot',
+                      label: context.l10n.schedPerSlot,
                       controller: _capacity,
                       maxLength: 2,
                     ),
@@ -876,7 +933,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   SizedBox(
                     width: 180,
                     child: EcTextField(
-                      label: 'Effective from (YYYY-MM-DD)',
+                      label: context.l10n.schedEffectiveFrom,
                       controller: _from,
                       maxLength: 10,
                     ),
@@ -884,7 +941,7 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
                   SizedBox(
                     width: 180,
                     child: EcTextField(
-                      label: 'Until (optional)',
+                      label: context.l10n.schedUntilOptional,
                       controller: _to,
                       maxLength: 10,
                     ),
@@ -899,10 +956,10 @@ class _WeeklyDialogState extends State<_WeeklyDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       EcPrimaryButton(
-        label: 'Save schedule',
+        label: context.l10n.schedSaveSchedule,
         compact: true,
         onPressed: _submit,
       ),

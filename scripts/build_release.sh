@@ -34,7 +34,11 @@ echo "env=$ENVN" >> "$OUT/MANIFEST.txt"
 
 (cd backend && dart pub get >/dev/null && dart compile exe bin/server.dart -o "$OUT/server")
 for app in clinic_web doctor_mobile; do
-  (cd "apps/$app" && flutter pub get >/dev/null && flutter build web --release --dart-define-from-file="$APPJSON")
+  # Clean first: a cached build can keep a stale web plugin registrant, so a
+  # plugin added since then is never registered and fails at runtime (TD-141).
+  # No offline-first service worker: it keeps serving the previous bundle
+  # after a deploy.
+  (cd "apps/$app" && flutter clean >/dev/null && flutter pub get >/dev/null && flutter build web --release --pwa-strategy=none --dart-define-from-file="$APPJSON")
   rm -rf "$OUT/$app-web" && cp -r "apps/$app/build/web" "$OUT/$app-web"
 done
 if [ -n "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ] && [ -f apps/patient_mobile/android/key.properties ]; then

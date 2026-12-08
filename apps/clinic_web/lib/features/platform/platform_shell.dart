@@ -99,21 +99,25 @@ class PlatformShell extends ConsumerWidget {
         const SizedBox(width: EcSpacing.md),
         Flexible(
           child: Text(
-            'Platform admin',
+            context.l10n.platformAdminTitle,
             overflow: TextOverflow.ellipsis,
             style: EcTypography.subsectionTitle,
           ),
         ),
         if (!size.isCompact) ...[
           const SizedBox(width: EcSpacing.md),
-          EcStatusChip(label: role == null ? 'No role' : _roleLabel(role)),
+          EcStatusChip(
+            label: role == null
+                ? context.l10n.platformNoRole
+                : _roleLabel(context, role),
+          ),
         ],
       ],
     );
     final actions = [
       const LanguageSelector(),
       IconButton(
-        tooltip: 'Sign out',
+        tooltip: context.l10n.signOut,
         icon: const Icon(Icons.logout),
         onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
       ),
@@ -127,9 +131,9 @@ class PlatformShell extends ConsumerWidget {
     if (items.isEmpty) {
       return Scaffold(
         appBar: appBar,
-        body: const EcEmptyState(
-          title: 'No access',
-          message: 'Your platform role has no sections.',
+        body: EcEmptyState(
+          title: context.l10n.shellNoAccessTitle,
+          message: context.l10n.platformNoAccessMessage,
         ),
       );
     }
@@ -143,7 +147,7 @@ class PlatformShell extends ConsumerWidget {
                 for (var i = 0; i < items.length; i++)
                   ListTile(
                     leading: Icon(items[i].icon),
-                    title: Text(items[i].label),
+                    title: Text(_navLabel(context, items[i])),
                     selected: i == selected,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -161,10 +165,7 @@ class PlatformShell extends ConsumerWidget {
       appBar: appBar,
       destinations: [
         for (final d in items)
-          EcNavDestination(
-            label: d.path == '/platform' ? context.l10n.navDashboard : d.label,
-            icon: d.icon,
-          ),
+          EcNavDestination(label: _navLabel(context, d), icon: d.icon),
       ],
       selectedIndex: selected,
       onSelected: (i) => context.go(items[i].path),
@@ -172,6 +173,25 @@ class PlatformShell extends ConsumerWidget {
     );
   }
 
-  static String _roleLabel(PlatformRole r) =>
-      r == PlatformRole.superAdmin ? 'Super admin' : 'Support admin';
+  static String _roleLabel(BuildContext context, PlatformRole r) =>
+      r == PlatformRole.superAdmin
+      ? context.l10n.roleSuperAdmin
+      : context.l10n.rolePlatformSupportAdmin;
+}
+
+/// Navigation label in the user's language.
+String _navLabel(BuildContext context, _Dest d) {
+  final t = context.l10n;
+  return switch (d.path) {
+    '/platform' => t.navDashboard,
+    '/platform/applications' => t.navApplications,
+    '/platform/tenants' => t.navTenants,
+    '/platform/plans' => t.navPlans,
+    '/platform/subscriptions' => t.navSubscriptions,
+    '/platform/compliance' => t.navCompliance,
+    '/platform/countries' => t.navCountries,
+    '/platform/admins' => t.navAdministrators,
+    '/platform/audit' => t.navAuditLog,
+    _ => d.label,
+  };
 }

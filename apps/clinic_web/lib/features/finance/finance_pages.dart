@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../clinic_admin/providers.dart';
 import '../control_plane/data/control_plane_repository.dart';
+import '../imports/import_flow.dart';
+import '../imports/import_page.dart';
 import '../patients/dialogs.dart';
 import '../scheduling/scheduling_providers.dart';
 import '../shared/async_body.dart';
@@ -54,38 +56,43 @@ class FinanceDashboardPage extends ConsumerWidget {
             .cast<Map<String, Object?>>();
         Widget tiles(List<MoneyTile> t) =>
             Wrap(spacing: EcSpacing.md, runSpacing: EcSpacing.md, children: t);
+        final t = context.l10n;
+        int count(Object? v) => v is int ? v : 0;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Finance',
-              subtitle:
-                  'As of ${d['asOf']}. Collections are money received, not profit.',
+              title: t.navFinance,
+              subtitle: t.financeAsOf(
+                d['asOf'] == null
+                    ? t.noValue
+                    : RegionalDisplay.shortDate(d['asOf']),
+              ),
               actions: [
                 if (d['truncated'] == true)
-                  const EcStatusChip(
-                    label: 'Partial data: narrow the period',
+                  EcStatusChip(
+                    label: t.financePartialData,
                     tone: EcStatusTone.warning,
                   ),
               ],
             ),
             Section(
-              title: 'Today',
+              title: t.actionToday,
               child: tiles([
                 MoneyTile(
-                  'Collected',
+                  t.financeCollected,
                   today['collected'],
                   currency: cur,
                   tileKey: 'today-collected',
                 ),
                 MoneyTile(
-                  'Refunded',
+                  t.statusRefunded,
                   today['refunded'],
                   currency: cur,
                   tileKey: 'today-refunded',
                 ),
                 MoneyTile(
-                  'Net collected',
+                  t.financeNetCollected,
                   today['netCollected'],
                   currency: cur,
                   tileKey: 'today-net',
@@ -93,52 +100,60 @@ class FinanceDashboardPage extends ConsumerWidget {
               ]),
             ),
             Section(
-              title: 'Last 7 days',
+              title: t.financeLast7Days,
               child: tiles([
-                MoneyTile('Collected', week['collected'], currency: cur),
-                MoneyTile('Refunded', week['refunded'], currency: cur),
-                MoneyTile('Net collected', week['netCollected'], currency: cur),
+                MoneyTile(t.financeCollected, week['collected'], currency: cur),
+                MoneyTile(t.statusRefunded, week['refunded'], currency: cur),
+                MoneyTile(
+                  t.financeNetCollected,
+                  week['netCollected'],
+                  currency: cur,
+                ),
               ]),
             ),
             Section(
-              title: 'This month',
+              title: t.financeThisMonth,
               child: tiles([
                 MoneyTile(
-                  'Invoiced',
+                  t.financeInvoiced,
                   month['invoiced'],
                   currency: cur,
                   tileKey: 'month-invoiced',
                 ),
-                MoneyTile('Collected', month['collected'], currency: cur),
-                MoneyTile('Refunded', month['refunded'], currency: cur),
                 MoneyTile(
-                  'Net collected',
+                  t.financeCollected,
+                  month['collected'],
+                  currency: cur,
+                ),
+                MoneyTile(t.statusRefunded, month['refunded'], currency: cur),
+                MoneyTile(
+                  t.financeNetCollected,
                   month['netCollected'],
                   currency: cur,
                 ),
                 MoneyTile(
-                  'Expenses approved',
+                  t.financeExpensesApproved,
                   month['expensesApproved'],
                   currency: cur,
                 ),
                 MoneyTile(
-                  'Expenses paid',
+                  t.financeExpensesPaid,
                   month['expensesPaid'],
                   currency: cur,
                 ),
               ]),
             ),
             Section(
-              title: 'Outstanding',
+              title: t.statusOutstanding,
               child: tiles([
                 MoneyTile(
-                  'Outstanding (${out['invoices']} invoices)',
+                  t.financeOutstandingInvoices(count(out['invoices'])),
                   out['total'],
                   currency: cur,
                   tileKey: 'outstanding-total',
                 ),
                 MoneyTile(
-                  'Overdue (${out['overdueInvoices']} invoices)',
+                  t.financeOverdueInvoices(count(out['overdueInvoices'])),
                   out['overdueTotal'],
                   currency: cur,
                   tileKey: 'overdue-total',
@@ -146,18 +161,18 @@ class FinanceDashboardPage extends ConsumerWidget {
               ]),
             ),
             Section(
-              title: 'Payment methods this month',
+              title: t.financePaymentMethodsMonth,
               child: methods.isEmpty
-                  ? const Text('No payments this month.')
+                  ? Text(t.financeNoPaymentsMonth)
                   : KeyValues([
                       for (final e in methods.entries)
-                        (Fmt.humanize(e.key), Fmt.money(e.value, cur)),
+                        (paymentMethodLabel(t, e.key), Fmt.money(e.value, cur)),
                     ]),
             ),
             Section(
-              title: 'Branch-wise this month',
+              title: t.financeBranchWiseMonth,
               child: branches.isEmpty
-                  ? const Text('No activity this month.')
+                  ? Text(t.financeNoActivityMonth)
                   : Column(
                       children: [
                         for (final b in branches)
@@ -167,7 +182,10 @@ class FinanceDashboardPage extends ConsumerWidget {
                               '${b['branchName'] == null || '${b['branchName']}'.isEmpty ? b['branchId'] : b['branchName']}',
                             ),
                             subtitle: Text(
-                              'Invoiced ${Fmt.money(b['invoiced'], cur)} · refunded ${Fmt.money(b['refunded'], cur)}',
+                              t.financeBranchLine(
+                                Fmt.money(b['invoiced'], cur),
+                                Fmt.money(b['refunded'], cur),
+                              ),
                             ),
                             trailing: Text(Fmt.money(b['collected'], cur)),
                           ),
@@ -175,9 +193,9 @@ class FinanceDashboardPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Consultation revenue by doctor (billed)',
+              title: t.financeDoctorRevenue,
               child: doctors.isEmpty
-                  ? const Text('No consultation lines billed this month.')
+                  ? Text(t.financeNoConsultationLines)
                   : Column(
                       children: [
                         for (final r in doctors)
@@ -185,7 +203,9 @@ class FinanceDashboardPage extends ConsumerWidget {
                             dense: true,
                             title: Text('${r['doctorId']}'),
                             subtitle: Text(
-                              '${r['consultations']} consultation(s)',
+                              t.financeConsultationCount(
+                                count(r['consultations']),
+                              ),
                             ),
                             trailing: Text(Fmt.money(r['revenue'], cur)),
                           ),
@@ -197,7 +217,7 @@ class FinanceDashboardPage extends ConsumerWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: sized(
                   EcSecondaryButton(
-                    label: 'Open reports',
+                    label: t.financeOpenReports,
                     icon: Icons.assessment_outlined,
                     onPressed: () => context.go('/clinic/finance/reports'),
                   ),
@@ -218,35 +238,37 @@ class ServicesPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manage = can(ref, ClinicPermission.serviceCatalogueManage);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Services and charges',
-      subtitle:
-          'Prices and tax used when billing. Changing a price never alters a finalized invoice.',
+      title: t.financeServicesTitle,
+      subtitle: t.financeServicesSubtitle,
       path: '/billing/services',
-      searchHint: 'Search services',
+      searchHint: t.financeSearchServices,
       statusOptions: const ['active', 'inactive'],
-      emptyTitle: 'No services yet',
-      emptyMessage: 'Add consultation fees and other charges to start billing.',
+      emptyTitle: t.financeNoServices,
+      emptyMessage: t.financeNoServicesMessage,
       actions: [
         if (manage)
           sized(
             EcPrimaryButton(
-              label: 'New service',
+              label: t.financeNewService,
               icon: Icons.add,
               onPressed: () => _editService(context, ref),
             ),
           ),
+        const ImportButton(ImportTarget.services),
         if (manage)
           sized(
             EcSecondaryButton(
-              label: 'Tax rules',
+              label: t.financeTaxRules,
               onPressed: () => context.go('/clinic/billing/tax-rules'),
             ),
           ),
       ],
       rowBuilder: (context, r) => RowCard(
         title: '${r['name']}',
-        subtitle: '${Fmt.humanize(r['category'])} · version ${r['version']}',
+        subtitle:
+            '${serviceCategoryLabel(t, r['category'])} · ${t.financeServiceVersion('${r['version']}')}',
         trailing: Fmt.money(r['amountMinor'], r['currency']),
         status: r['status'],
         onTap: () => _serviceDialog(context, ref, r, manage),
@@ -267,6 +289,7 @@ Future<void> _serviceDialog(
   if (!context.mounted) return;
   final rows = ((hist['history'] as List?) ?? const [])
       .cast<Map<String, Object?>>();
+  final t = context.l10n;
   final edit = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -277,12 +300,15 @@ Future<void> _serviceDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Price history', style: EcTypography.bodyStrong),
+            Text(t.financePriceHistory, style: EcTypography.bodyStrong),
             for (final h in rows.reversed)
               ListTile(
                 dense: true,
                 title: Text(
-                  'Version ${h['version']} · ${Fmt.money(h['amountMinor'], h['currency'])}',
+                  t.financePriceVersion(
+                    '${h['version']}',
+                    Fmt.money(h['amountMinor'], h['currency']),
+                  ),
                 ),
                 subtitle: Text(
                   '${Fmt.dateTime(h['changedAt'])}${h['reason'] == null ? '' : ' · ${h['reason']}'}',
@@ -294,12 +320,12 @@ Future<void> _serviceDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Close'),
+          child: Text(t.actionClose),
         ),
         if (manage)
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Edit'),
+            child: Text(t.actionEdit),
           ),
       ],
     ),
@@ -318,6 +344,7 @@ Future<void> _editService(
   Map<String, Object?>? existing,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final t = context.l10n;
   final saved = await showDialog<bool>(
     context: context,
     useRootNavigator: true,
@@ -327,7 +354,9 @@ Future<void> _editService(
   if (saved == true) {
     messenger.showSnackBar(
       SnackBar(
-        content: Text(existing == null ? 'Service added.' : 'Service updated.'),
+        content: Text(
+          existing == null ? t.financeServiceAdded : t.financeServiceUpdated,
+        ),
       ),
     );
   }
@@ -342,6 +371,19 @@ const _categories = [
   'laboratory',
   'custom',
 ];
+
+/// Localized name of a service category wire value.
+String serviceCategoryLabel(AppLocalizations t, Object? category) =>
+    switch ('$category') {
+      'consultation' => t.serviceCategoryConsultation,
+      'follow_up_consultation' => t.serviceCategoryFollowUp,
+      'registration' => t.serviceCategoryRegistration,
+      'procedure' => t.serviceCategoryProcedure,
+      'diagnostic' => t.serviceCategoryDiagnostic,
+      'laboratory' => t.serviceCategoryLaboratory,
+      'custom' => t.serviceCategoryCustom,
+      _ => Fmt.humanize(category),
+    };
 
 /// Active tax rules for the service editor.
 final _activeTaxRulesProvider = FutureProvider.autoDispose<List<Json>>(
@@ -440,7 +482,7 @@ class _ServiceDialogState extends ConsumerState<ServiceDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(err);
+          _error = failureText(err, context.l10n);
         });
       }
     }
@@ -460,16 +502,19 @@ class _ServiceDialogState extends ConsumerState<ServiceDialog> {
           ))
         _taxRule,
     ];
+    final t = context.l10n;
     String ruleLabel(String id) {
-      if (id == _noTax) return 'No tax (exempt)';
+      if (id == _noTax) return t.financeNoTaxExempt;
       for (final r in rules.asData?.value ?? const <Json>[]) {
         if (r['taxRuleId'] == id) return '${r['name']}';
       }
-      return 'Current rule';
+      return t.financeCurrentRule;
     }
 
     return AlertDialog(
-      title: Text(_existing == null ? 'New service' : 'Edit service'),
+      title: Text(
+        _existing == null ? t.financeNewService : t.financeEditService,
+      ),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -479,66 +524,63 @@ class _ServiceDialogState extends ConsumerState<ServiceDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  "Tax rates are your clinic's configuration. Have your accountant confirm them.",
-                  style: EcTypography.helper,
-                ),
+                Text(t.financeTaxConfigNote, style: EcTypography.helper),
                 const SizedBox(height: EcSpacing.md),
                 if (_error != null) ...[
                   EcInlineMessage(message: _error!),
                   const SizedBox(height: EcSpacing.md),
                 ],
                 EcTextField(
-                  label: 'Name',
+                  label: t.fieldName,
                   controller: _name,
                   autofocus: true,
                   maxLength: 120,
                   enabled: !_saving,
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? 'Name is required.' : null,
+                  validator: (v) => (v ?? '').trim().isEmpty
+                      ? t.validationRequiredField(t.fieldName)
+                      : null,
                 ),
                 const SizedBox(height: EcSpacing.sm),
                 EcDropdown<String>(
-                  label: 'Category',
+                  label: t.finCategory,
                   items: _categories,
                   value: _category,
-                  itemLabel: Fmt.humanize,
-                  validator: (v) => v == null ? 'Category is required.' : null,
+                  itemLabel: (c) => serviceCategoryLabel(t, c),
+                  validator: (v) => v == null
+                      ? t.validationRequiredField(t.finCategory)
+                      : null,
                   onChanged: _saving
                       ? null
                       : (v) => setState(() => _category = v),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Default price',
+                  label: t.financeDefaultPrice,
                   controller: _amount,
                   maxLength: 12,
                   enabled: !_saving,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  validator: (v) => parseMinor(v) == null
-                      ? 'Enter an amount, e.g. 500 or 1250.50.'
-                      : null,
+                  validator: (v) =>
+                      parseMinor(v) == null ? t.financeAmountInvalid : null,
                 ),
                 const SizedBox(height: EcSpacing.sm),
                 EcDropdown<String>(
-                  label: 'Tax rule',
+                  label: t.financeTaxRule,
                   items: ruleItems,
                   value: _taxRule,
                   itemLabel: ruleLabel,
                   isLoading: rules.isLoading && !rules.hasValue,
-                  loadingText: 'Loading tax rules…',
-                  helperText: rules.hasError
-                      ? 'Tax rules could not be loaded; the service can be saved without tax.'
-                      : null,
+                  loadingText: t.financeLoadingTaxRules,
+                  helperText: rules.hasError ? t.financeTaxRulesFailed : null,
                   onChanged: _saving
                       ? null
                       : (v) => setState(() => _taxRule = v ?? _noTax),
                 ),
                 const SizedBox(height: EcSpacing.md),
                 EcTextField(
-                  label: 'Description',
+                  label: t.fieldDescription,
                   controller: _description,
                   maxLines: 3,
                   maxLength: 500,
@@ -547,10 +589,10 @@ class _ServiceDialogState extends ConsumerState<ServiceDialog> {
                 if (_existing != null) ...[
                   const SizedBox(height: EcSpacing.sm),
                   EcDropdown<String>(
-                    label: 'Status',
+                    label: t.fieldStatus,
                     items: const ['active', 'inactive'],
                     value: _status,
-                    itemLabel: Fmt.humanize,
+                    itemLabel: (s) => statusLabel(t, s),
                     onChanged: _saving
                         ? null
                         : (v) => setState(() => _status = v),
@@ -564,12 +606,12 @@ class _ServiceDialogState extends ConsumerState<ServiceDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         SizedBox(
           width: 140,
           child: EcPrimaryButton(
-            label: 'Save',
+            label: t.save,
             isLoading: _saving,
             onPressed: _save,
           ),
@@ -586,58 +628,62 @@ class TaxRulesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/billing/tax-rules');
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
+    final modes = LabeledChoices(const [
+      'exclusive',
+      'inclusive',
+    ], (m) => m == 'inclusive' ? t.taxModeInclusive : t.taxModeExclusive);
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Tax rules',
-          subtitle:
-              'The product ships no tax rates. Enter the components your clinic charges and have them confirmed by your accountant or tax advisor.',
+          title: t.financeTaxRules,
+          subtitle: t.financeTaxRulesSubtitle,
           actions: [
             if (can(ref, ClinicPermission.serviceCatalogueManage))
               sized(
                 EcPrimaryButton(
-                  label: 'New tax rule',
+                  label: t.financeNewTaxRule,
                   icon: Icons.add,
                   onPressed: () async {
                     final v = await showRecordDialog(
                       context,
-                      title: 'New tax rule',
-                      initial: const {'mode': 'exclusive'},
-                      fields: const [
+                      title: t.financeNewTaxRule,
+                      initial: {'mode': modes.labelFor('exclusive')},
+                      fields: [
                         FieldSpec(
                           'name',
-                          'Name (for example GST 18%)',
+                          t.financeTaxRuleName,
                           required: true,
                           maxLength: 60,
                         ),
                         FieldSpec(
                           'c1',
-                          'First component name',
+                          t.financeFirstComponentName,
                           required: true,
                           maxLength: 30,
                         ),
                         FieldSpec(
                           'r1',
-                          'First component rate (%)',
+                          t.financeFirstComponentRate,
                           required: true,
                           maxLength: 6,
                         ),
                         FieldSpec(
                           'c2',
-                          'Second component name (optional)',
+                          t.financeSecondComponentName,
                           maxLength: 30,
                         ),
                         FieldSpec(
                           'r2',
-                          'Second component rate (%)',
+                          t.financeSecondComponentRate,
                           maxLength: 6,
                         ),
                         FieldSpec(
                           'mode',
-                          'Prices are',
+                          t.financePricesAre,
                           kind: FieldKind.choice,
-                          options: ['exclusive', 'inclusive'],
+                          options: modes.options,
                           required: true,
                         ),
                       ],
@@ -647,25 +693,26 @@ class TaxRulesPage extends ConsumerWidget {
                     final r2 = v['r2'] == null ? null : parseBps('${v['r2']}');
                     if (r1 == null || (v['r2'] != null && r2 == null)) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Enter rates like 9 or 2.5.'),
-                        ),
+                        SnackBar(content: Text(t.financeRatesInvalid)),
                       );
                       return;
                     }
                     await runAction(
                       context,
-                      action: () async =>
-                          repo.sendMap('POST', '/billing/tax-rules', {
-                            'name': v['name'],
-                            'inclusive': v['mode'] == 'inclusive',
-                            'components': [
-                              {'name': v['c1'], 'rateBps': r1},
-                              if (r2 != null && v['c2'] != null)
-                                {'name': v['c2'], 'rateBps': r2},
-                            ],
-                          }),
-                      success: 'Tax rule added.',
+                      action: () async => repo.sendMap(
+                        'POST',
+                        '/billing/tax-rules',
+                        {
+                          'name': v['name'],
+                          'inclusive': modes.valueOf(v['mode']) == 'inclusive',
+                          'components': [
+                            {'name': v['c1'], 'rateBps': r1},
+                            if (r2 != null && v['c2'] != null)
+                              {'name': v['c2'], 'rateBps': r2},
+                          ],
+                        },
+                      ),
+                      success: t.financeTaxRuleAdded,
                       after: () => _refresh(ref),
                     );
                   },
@@ -677,10 +724,9 @@ class TaxRulesPage extends ConsumerWidget {
           value: ref.watch(listProvider(q)),
           onRetry: () => ref.invalidate(listProvider(q)),
           builder: (rows) => rows.isEmpty
-              ? const EcEmptyState(
-                  title: 'No tax rules',
-                  message:
-                      'Services are billed without tax until you add a rule.',
+              ? EcEmptyState(
+                  title: t.financeNoTaxRules,
+                  message: t.financeNoTaxRulesMessage,
                 )
               : Column(
                   children: [
@@ -689,7 +735,7 @@ class TaxRulesPage extends ConsumerWidget {
                         title: Text('${r['name']}'),
                         subtitle: Text(
                           '${((r['components'] as List?) ?? const []).map((c) => '${(c as Map)['name']} ${bpsText(c['rateBps'])}').join(' + ')}'
-                          ' · ${r['inclusive'] == true ? 'price includes tax' : 'tax added to price'}',
+                          ' · ${r['inclusive'] == true ? t.financePriceIncludesTax : t.financeTaxAddedToPrice}',
                         ),
                         trailing: statusChip(r['status']),
                       ),
@@ -703,14 +749,23 @@ class TaxRulesPage extends ConsumerWidget {
 
 // ------------------------------------------------------------------ reports
 
-const _reports = <(String, String, String)>[
-  ('collections', 'Collections', '/finance/reports/collections'),
-  ('outstanding', 'Outstanding', '/finance/reports/outstanding'),
-  ('refunds', 'Refunds', '/finance/reports/refunds'),
-  ('expenses', 'Expenses', '/finance/reports/expenses'),
-  ('branch', 'Branch-wise', '/finance/reports/branch-wise'),
-  ('doctor', 'Doctor-wise', '/finance/reports/doctor-wise'),
+const _reports = <(String, String)>[
+  ('collections', '/finance/reports/collections'),
+  ('outstanding', '/finance/reports/outstanding'),
+  ('refunds', '/finance/reports/refunds'),
+  ('expenses', '/finance/reports/expenses'),
+  ('branch', '/finance/reports/branch-wise'),
+  ('doctor', '/finance/reports/doctor-wise'),
 ];
+
+String _reportLabel(AppLocalizations t, String id) => switch (id) {
+  'collections' => t.financeReportCollections,
+  'outstanding' => t.statusOutstanding,
+  'refunds' => t.navRefunds,
+  'expenses' => t.navExpenses,
+  'branch' => t.financeReportBranchWise,
+  _ => t.financeReportDoctorWise,
+};
 
 const _moneyKeys = {
   'collected',
@@ -732,9 +787,53 @@ const _moneyKeys = {
   'over90',
 };
 
-String _header(String k) => Fmt.humanize(
-  k.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}'),
-);
+/// Column or summary heading for a report key (or a method / status key in
+/// the "By method" and "By status" summaries).
+String _header(AppLocalizations t, String k) => switch (k) {
+  'period' => t.reportColPeriod,
+  'payments' => t.navPayments,
+  'collected' => t.financeCollected,
+  'refunded' => t.statusRefunded,
+  'netCollected' => t.financeNetCollected,
+  'invoiceNumber' => t.reportColInvoiceNumber,
+  'patientName' => t.reportColPatientName,
+  'patientMrn' => t.reportColPatientMrn,
+  'dueDate' => t.invoiceDueDateLabel,
+  'invoiceDate' => t.invoiceDateLabel,
+  'expenseDate' || 'date' => t.fieldDate,
+  'requestedAt' => t.refundRequestedAt,
+  'daysOverdue' => t.reportColDaysOverdue,
+  'outstanding' => t.statusOutstanding,
+  'overdue' => t.statusOverdue,
+  'invoices' => t.reportColInvoices,
+  'invoiced' => t.financeInvoiced,
+  'current' => t.reportColCurrent,
+  'days1to30' => t.reportColDays1to30,
+  'days31to60' => t.reportColDays31to60,
+  'days61to90' => t.reportColDays61to90,
+  'over90' => t.reportColOver90,
+  'amount' => t.fieldAmount,
+  'amountPaid' => t.reportColAmountPaid,
+  'grandTotal' => t.invoiceGrandTotal,
+  'approvedAndPaid' => t.reportColApprovedAndPaid,
+  'paid' => t.statusPaid,
+  'revenue' => t.reportColRevenue,
+  'consultations' => t.reportColConsultations,
+  'reason' => t.fieldReason,
+  'status' => t.fieldStatus,
+  'method' => t.paymentMethod,
+  'description' => t.fieldDescription,
+  'categoryName' => t.finCategory,
+  'vendor' => t.expenseVendor,
+  'branchName' => t.reportColBranchName,
+  'doctorName' => t.reportColDoctor,
+  'expenses' => t.navExpenses,
+  'refunds' => t.navRefunds,
+  'total' => t.reportColTotal,
+  _ => Fmt.humanize(
+    k.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}'),
+  ),
+};
 
 /// The six finance reports with a date range and filters.
 class FinanceReportsPage extends ConsumerStatefulWidget {
@@ -773,14 +872,15 @@ class _ReportsState extends ConsumerState<FinanceReportsPage> {
   @override
   Widget build(BuildContext context) {
     final branch = ref.watch(activeBranchProvider);
-    final path = _reports.firstWhere((r) => r.$1 == _which).$3;
+    final path = _reports.firstWhere((r) => r.$1 == _which).$2;
     final q = Query(path, {'from': _from, 'to': _to, 'branchId': branch ?? ''});
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'Finance reports',
-          subtitle: 'Aggregated by the server for the period you choose.',
+        PageHeader(
+          title: t.navFinanceReports,
+          subtitle: t.financeReportsSubtitle,
         ),
         Wrap(
           spacing: EcSpacing.sm,
@@ -789,7 +889,7 @@ class _ReportsState extends ConsumerState<FinanceReportsPage> {
             for (final r in _reports)
               ChoiceChip(
                 key: Key('report-${r.$1}'),
-                label: Text(r.$2),
+                label: Text(_reportLabel(t, r.$1)),
                 selected: _which == r.$1,
                 onSelected: (_) => setState(() => _which = r.$1),
               ),
@@ -800,27 +900,22 @@ class _ReportsState extends ConsumerState<FinanceReportsPage> {
           children: [
             SizedBox(
               width: 200,
-              child: EcTextField(
-                label: 'From (YYYY-MM-DD)',
-                controller: _fromC,
-              ),
+              child: EcTextField(label: t.financeFromDate, controller: _fromC),
             ),
             const SizedBox(width: EcSpacing.md),
             SizedBox(
               width: 200,
-              child: EcTextField(label: 'To (YYYY-MM-DD)', controller: _toC),
+              child: EcTextField(label: t.financeToDate, controller: _toC),
             ),
             const SizedBox(width: EcSpacing.md),
             sized(
               EcSecondaryButton(
-                label: 'Apply',
+                label: t.actionApply,
                 onPressed: () {
                   if (!_validDate(_fromC.text.trim()) ||
                       !_validDate(_toC.text.trim())) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Use dates like 2026-06-01.'),
-                      ),
+                      SnackBar(content: Text(t.financeDatesInvalid)),
                     );
                     return;
                   }
@@ -849,15 +944,31 @@ class _ReportView extends StatelessWidget {
 
   final Map<String, Object?> data;
 
-  String _cell(String key, Object? v, Object? cur) {
-    if (v == null) return '—';
+  static final _isoDay = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static final _isoMonth = RegExp(r'^\d{4}-\d{2}$');
+
+  /// A cell in the reader's language: money and counts formatted, calendar
+  /// dates and months localized, statuses and methods labelled, codes kept
+  /// left to right. The data itself is never changed.
+  String _cell(BuildContext context, String key, Object? v, Object? cur) {
+    final t = context.l10n;
+    if (v == null) return t.noValue;
     if (v is int && _moneyKeys.contains(key)) return Fmt.money(v, cur);
-    return '$v';
+    if (v is num) return RegionalDisplay.number(v);
+    final s = '$v';
+    if (key == 'status') return statusLabel(t, s);
+    if (key == 'method') return paymentMethodLabel(t, s);
+    if (key == 'invoiceNumber' || key == 'patientMrn') return context.ltr(s);
+    if (_isoDay.hasMatch(s)) return RegionalDisplay.shortDate(s);
+    if (_isoMonth.hasMatch(s)) return RegionalDisplay.monthYear('$s-01');
+    if (key.endsWith('At')) return Fmt.dateTime(s);
+    return s;
   }
 
   @override
   Widget build(BuildContext context) {
     final cur = data['currency'];
+    final t = context.l10n;
     final rows = ((data['rows'] as List?) ?? const [])
         .cast<Map<String, Object?>>();
     final cols = <String>[];
@@ -866,13 +977,26 @@ class _ReportView extends StatelessWidget {
         if (!cols.contains(k) && !k.endsWith('Id')) cols.add(k);
       }
     }
-    Widget summary(String title, Object? m) {
+    Widget summary(
+      String title,
+      Object? m, [
+      String Function(String key)? label,
+    ]) {
       if (m is! Map || m.isEmpty) return const SizedBox.shrink();
       return Section(
         title: title,
         child: KeyValues([
           for (final e in m.entries)
-            (_header('${e.key}'), _cell('${e.key}', e.value, cur)),
+            (
+              (label ?? (k) => _header(t, k))('${e.key}'),
+              // amounts per method, status or category are money
+              _cell(
+                context,
+                label == null ? '${e.key}' : 'amount',
+                e.value,
+                cur,
+              ),
+            ),
         ]),
       );
     }
@@ -881,32 +1005,36 @@ class _ReportView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (data['truncated'] == true)
-          const EcInlineMessage(
+          EcInlineMessage(
             tone: EcStatusTone.warning,
-            message:
-                'Too many records for this period. Narrow the dates for complete figures.',
+            message: t.financeTooManyRecords,
           ),
-        summary('Totals', data['totals']),
-        summary('By method', data['byMethod']),
-        summary('By status', data['byStatus']),
-        summary('By category', data['byCategory']),
-        summary('Ageing', data['ageing']),
+        summary(t.invoiceTotals, data['totals']),
+        summary(
+          t.financeByMethod,
+          data['byMethod'],
+          (k) => paymentMethodLabel(t, k),
+        ),
+        summary(t.financeByStatus, data['byStatus'], (k) => statusLabel(t, k)),
+        summary(t.financeByCategory, data['byCategory'], (k) => k),
+        summary(t.financeAgeing, data['ageing']),
         Section(
-          title: 'Details',
+          title: t.crumbDetails,
           child: rows.isEmpty
-              ? const Text('No records in this period.')
+              ? Text(t.financeNoRecords)
               : SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: DataTable(
                     columns: [
-                      for (final c in cols) DataColumn(label: Text(_header(c))),
+                      for (final c in cols)
+                        DataColumn(label: Text(_header(t, c))),
                     ],
                     rows: [
                       for (final r in rows)
                         DataRow(
                           cells: [
                             for (final c in cols)
-                              DataCell(Text(_cell(c, r[c], cur))),
+                              DataCell(Text(_cell(context, c, r[c], cur))),
                           ],
                         ),
                     ],

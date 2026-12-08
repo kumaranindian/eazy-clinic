@@ -69,8 +69,12 @@ class FirebaseAuthRepository implements AuthRepository {
     final user = _auth.currentUser;
     if (user == null) return null;
     await user.reload();
-    await _auth.currentUser?.getIdToken(true);
-    return _map(_auth.currentUser);
+    final fresh = _auth.currentUser;
+    // Only a verified user needs a new token (it carries the changed
+    // `email_verified` claim); skipping it otherwise saves a token call per
+    // "not yet verified" check.
+    if (fresh != null && fresh.emailVerified) await fresh.getIdToken(true);
+    return _map(fresh);
   });
 
   @override

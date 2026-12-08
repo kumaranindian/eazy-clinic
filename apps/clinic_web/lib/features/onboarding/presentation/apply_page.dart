@@ -21,6 +21,18 @@ const _clinicTypes = [
   'other',
 ];
 
+String _clinicTypeLabel(AppLocalizations t, String type) => switch (type) {
+  'general_medicine' => t.applyClinicTypeGeneralMedicine,
+  'paediatrics' => t.applyClinicTypePaediatrics,
+  'dentistry' => t.applyClinicTypeDentistry,
+  'dermatology' => t.applyClinicTypeDermatology,
+  'gynaecology' => t.applyClinicTypeGynaecology,
+  'physiotherapy' => t.applyClinicTypePhysiotherapy,
+  'multi_specialty' => t.applyClinicTypeMultiSpecialty,
+  'other' => t.applyClinicTypeOther,
+  _ => Fmt.humanize(type),
+};
+
 /// Clinic registration application. Submitting creates an application for
 /// review; it grants no access and no clinic until a platform admin approves.
 class ApplyPage extends ConsumerStatefulWidget {
@@ -83,48 +95,68 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
     super.dispose();
   }
 
-  String? _req(String? v, {int min = 1, String label = 'This field'}) =>
-      (v ?? '').trim().length < min ? '$label is required.' : null;
+  String? _req(String? v, {int min = 1, String? label}) =>
+      (v ?? '').trim().length < min
+      ? context.l10n.validationRequiredField(
+          label ?? context.l10n.applyThisField,
+        )
+      : null;
 
   String? _opt(String? v) => null;
 
   String? _count(String? v) {
     final n = int.tryParse((v ?? '').trim());
-    return n == null || n < 0 ? 'Enter a whole number (0 or more).' : null;
+    return n == null || n < 0 ? context.l10n.planWholeNumber : null;
   }
 
-  String? _email(String? v) => Validators.email(v)?.message;
+  String? _email(String? v) {
+    final failure = Validators.email(v);
+    if (failure == null) return null;
+    final t = context.l10n;
+    return switch (failure.code) {
+      'required' => t.validationRequired(t.fieldEmail),
+      'invalid_email' => t.validationEmail,
+      _ => failure.message,
+    };
+  }
+
   String get _code => '${_country?['code'] ?? ''}';
 
   /// Same rule as the backend: any country's number; a local number is read
   /// in the chosen country. The backend is authoritative.
-  String? _phone(String? v) =>
-      phoneFieldError(v, country: _code.isEmpty ? null : _code);
+  String? _phone(String? v) => phoneFieldError(
+    v,
+    country: _code.isEmpty ? null : _code,
+    t: context.l10n,
+  );
 
   /// Uses the selected country's postal rule from the country master.
   String? _pin(String? v) {
     final rule = (_country?['postalCode'] as Map?)?.cast<String, Object?>();
-    final label = '${rule?['label'] ?? 'postal code'}';
-    final t = (v ?? '').trim();
-    if (t.isEmpty) {
-      return rule?['required'] == false ? null : '$label is required.';
+    final l10n = context.l10n;
+    final label = '${rule?['label'] ?? l10n.applyPostalCodeLower}';
+    final s = (v ?? '').trim();
+    if (s.isEmpty) {
+      return rule?['required'] == false
+          ? null
+          : l10n.validationRequiredField(label);
     }
     final pattern = rule?['pattern'] as String?;
-    if (pattern != null && !RegExp(pattern).hasMatch(t)) {
-      return 'Enter a valid $label.';
+    if (pattern != null && !RegExp(pattern).hasMatch(s)) {
+      return l10n.applyEnterValidLabel(label);
     }
     return null;
   }
 
   String? _url(String? v) {
-    final t = (v ?? '').trim();
-    if (t.isEmpty) return null;
-    final u = Uri.tryParse(t);
+    final s = (v ?? '').trim();
+    if (s.isEmpty) return null;
+    final u = Uri.tryParse(s);
     return u != null &&
             (u.scheme == 'http' || u.scheme == 'https') &&
             u.host.isNotEmpty
         ? null
-        : 'Enter a full http(s) address.';
+        : context.l10n.applyUrlInvalid;
   }
 
   Future<void> _submit() async {
@@ -215,14 +247,14 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
       child: countries.when(
         loading: () => InputDecorator(
           decoration: InputDecoration(labelText: strings.country),
-          child: const Text('Loading countries…'),
+          child: Text(strings.applyLoadingCountries),
         ),
         error: (e, _) => InputDecorator(
           decoration: InputDecoration(
             labelText: strings.country,
-            errorText: 'Could not load countries.',
+            errorText: strings.applyCountriesLoadFailed,
             suffixIcon: IconButton(
-              tooltip: 'Retry',
+              tooltip: strings.actionRetry,
               icon: const Icon(Icons.refresh),
               onPressed: () => ref.invalidate(onboardableCountriesProvider),
             ),
@@ -236,12 +268,10 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
             return InputDecorator(
               decoration: InputDecoration(
                 labelText: strings.country,
-                errorText:
-                    'Clinic registration is not open in any country yet. '
-                    'Please contact EazyClinic support.',
+                errorText: strings.applyNoCountries(context.ltr('EazyClinic')),
                 errorMaxLines: 3,
                 suffixIcon: IconButton(
-                  tooltip: 'Retry',
+                  tooltip: strings.actionRetry,
                   icon: const Icon(Icons.refresh),
                   onPressed: () => ref.invalidate(onboardableCountriesProvider),
                 ),
@@ -281,17 +311,17 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
         children: children,
       ),
     );
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Register your clinic',
-          subtitle:
-              'Tell us about your clinic. A platform administrator reviews every application. Submitting does not give access to any clinic yet.',
+          title: t.applyTitle,
+          subtitle: t.applySubtitle,
           actions: [
             TextButton(
               onPressed: () => context.go('/applications'),
-              child: const Text('My applications'),
+              child: Text(t.applyMyApplications),
             ),
           ],
         ),
@@ -308,20 +338,20 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
                 ),
                 const SizedBox(height: EcSpacing.lg),
               ],
-              group('Clinic', [
+              group(t.applicationClinicSection, [
                 _field(
                   'name',
-                  'Clinic name',
-                  validator: (v) => _req(v, min: 2, label: 'Clinic name'),
+                  t.applyClinicName,
+                  validator: (v) => _req(v, min: 2, label: t.applyClinicName),
                   max: 120,
                 ),
                 SizedBox(
                   width: 300,
                   child: EcDropdown<String>(
-                    label: 'Clinic type / speciality',
+                    label: t.applyClinicType,
                     items: _clinicTypes,
                     value: _type,
-                    itemLabel: Fmt.humanize,
+                    itemLabel: (v) => _clinicTypeLabel(t, v),
                     onChanged: _submitting
                         ? null
                         : (v) => setState(() => _type = v ?? _type),
@@ -329,104 +359,104 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
                 ),
                 _field(
                   'registrationNumber',
-                  'Registration number (if any)',
+                  t.applyRegistrationNumber,
                   validator: _opt,
                   max: 50,
                 ),
                 _field(
                   'clinicEmail',
-                  'Clinic email',
+                  t.applyClinicEmail,
                   validator: _email,
                   type: TextInputType.emailAddress,
                 ),
                 _field(
                   'clinicPhone',
-                  'Clinic phone',
+                  t.applyClinicPhone,
                   validator: _phone,
                   type: TextInputType.phone,
                 ),
                 _field(
                   'website',
-                  'Website (optional)',
+                  t.applyWebsiteOptional,
                   validator: _url,
                   type: TextInputType.url,
                 ),
                 _field(
                   'description',
-                  'Description (optional)',
+                  t.applyDescriptionOptional,
                   validator: _opt,
                   max: 1000,
                   lines: 3,
                   width: 620,
                 ),
               ]),
-              group('Address', [
+              group(t.fieldAddress, [
                 _field(
                   'line1',
-                  'Address line 1',
-                  validator: (v) => _req(v, min: 3, label: 'Address'),
+                  t.applyAddressLine1,
+                  validator: (v) => _req(v, min: 3, label: t.fieldAddress),
                   max: 120,
                 ),
                 _field(
                   'line2',
-                  'Address line 2 (optional)',
+                  t.applyAddressLine2Optional,
                   validator: _opt,
                   max: 120,
                 ),
                 _field(
                   'city',
-                  'City',
-                  validator: (v) => _req(v, min: 2, label: 'City'),
+                  t.fieldCity,
+                  validator: (v) => _req(v, min: 2, label: t.fieldCity),
                   max: 60,
                 ),
                 _countryField(context),
                 _field(
                   'state',
-                  '${_country?['adminAreaLabel'] ?? 'State'}',
+                  '${_country?['adminAreaLabel'] ?? t.fieldState}',
                   validator: (v) => _req(
                     v,
                     min: 2,
-                    label: '${_country?['adminAreaLabel'] ?? 'State'}',
+                    label: '${_country?['adminAreaLabel'] ?? t.fieldState}',
                   ),
                   max: 60,
                 ),
                 _field(
                   'postalCode',
-                  '${(_country?['postalCode'] as Map?)?['label'] ?? 'Postal code'}',
+                  '${(_country?['postalCode'] as Map?)?['label'] ?? t.fieldPostalCodeShort}',
                   validator: _pin,
                   max: 10,
                 ),
               ]),
-              group('Owner', [
+              group(t.fieldOwner, [
                 _field(
                   'ownerName',
-                  'Full name',
-                  validator: (v) => _req(v, min: 2, label: 'Name'),
+                  t.fieldFullName,
+                  validator: (v) => _req(v, min: 2, label: t.fieldName),
                   max: 80,
                 ),
                 _field(
                   'ownerEmail',
-                  'Email',
+                  t.fieldEmail,
                   validator: _email,
                   type: TextInputType.emailAddress,
                 ),
                 _field(
                   'ownerPhone',
-                  'Mobile number',
+                  t.applyMobileNumber,
                   validator: _phone,
                   type: TextInputType.phone,
                 ),
                 _field(
                   'designation',
-                  'Professional designation (optional)',
+                  t.applyDesignationOptional,
                   validator: _opt,
                   max: 80,
                 ),
               ]),
-              group('Expected usage', [
+              group(t.applicationExpectedUsage, [
                 _field(
                   'doctors',
-                  'Number of doctors',
+                  t.applyNumberOfDoctors,
                   validator: _count,
                   type: TextInputType.number,
                   max: 5,
@@ -434,7 +464,7 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
                 ),
                 _field(
                   'staff',
-                  'Number of staff',
+                  t.applyNumberOfStaff,
                   validator: _count,
                   type: TextInputType.number,
                   max: 5,
@@ -442,7 +472,7 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
                 ),
                 _field(
                   'patients',
-                  'Patients per month',
+                  t.applicationPatientsPerMonth,
                   validator: _count,
                   type: TextInputType.number,
                   max: 7,
@@ -453,7 +483,7 @@ class _ApplyPageState extends ConsumerState<ApplyPage> {
               SizedBox(
                 width: 260,
                 child: EcPrimaryButton(
-                  label: 'Submit application',
+                  label: t.applySubmit,
                   isLoading: _submitting,
                   onPressed: _submit,
                 ),

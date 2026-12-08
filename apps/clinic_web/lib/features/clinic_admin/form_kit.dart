@@ -1,7 +1,6 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
-
-import '../shared/ui_helpers.dart';
 
 /// Owns the text controllers of a form.
 class FormFields {
@@ -27,14 +26,34 @@ class FormFields {
   }
 }
 
-String? requiredText(String? v, {int min = 1, String label = 'This field'}) =>
-    (v ?? '').trim().length < min ? '$label is required.' : null;
+/// "<label> is required." in the user's language when [t] is given (pass
+/// `context.l10n`); English otherwise.
+String? requiredText(
+  String? v, {
+  int min = 1,
+  String label = 'This field',
+  AppLocalizations? t,
+}) => (v ?? '').trim().length < min
+    ? (t?.validationRequiredField(label) ?? '$label is required.')
+    : null;
 
-String? wholeNumber(String? v, {bool optional = false, int? max}) {
-  final t = (v ?? '').trim();
-  if (t.isEmpty) return optional ? null : 'Required.';
-  final n = int.tryParse(t);
+String? wholeNumber(
+  String? v, {
+  bool optional = false,
+  int? max,
+  AppLocalizations? t,
+}) {
+  final s = (v ?? '').trim();
+  if (s.isEmpty) {
+    return optional ? null : (t?.validationRequiredShort ?? 'Required.');
+  }
+  final n = int.tryParse(s);
   if (n == null || n < 0 || (max != null && n > max)) {
+    if (t != null) {
+      return max == null
+          ? t.validationWholeNumber
+          : t.validationWholeNumberMax(max);
+    }
     return 'Enter a whole number${max == null ? '' : ' up to $max'}.';
   }
   return null;
@@ -100,6 +119,17 @@ const List<String> weekdayNames = [
   'Saturday',
   'Sunday',
 ];
+
+/// Name of ISO weekday [d] (1 = Monday) in the user's language.
+String weekdayName(AppLocalizations t, int d) => switch (d) {
+  1 => t.weekdayMonday,
+  2 => t.weekdayTuesday,
+  3 => t.weekdayWednesday,
+  4 => t.weekdayThursday,
+  5 => t.weekdayFriday,
+  6 => t.weekdaySaturday,
+  _ => t.weekdaySunday,
+};
 
 class _Day {
   _Day({
@@ -188,6 +218,7 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Column(
       // Start-aligned so closed days line up with open ones (a centred column
       // shifts the short "Closed" rows to the middle).
@@ -212,7 +243,7 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                         contentPadding: EdgeInsets.zero,
                         dense: true,
                         title: Text(
-                          weekdayNames[d - 1],
+                          weekdayName(l, d),
                           style: EcTypography.bodyStrong,
                           maxLines: 1,
                           softWrap: false,
@@ -240,7 +271,11 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                                 }
                               }
                             : null,
-                        child: Text('Opens ${fmtTime(_days[d]!.from)}'),
+                        child: Text(
+                          l.hoursOpens(
+                            RegionalDisplay.clock(fmtTime(_days[d]!.from)),
+                          ),
+                        ),
                       ),
                       OutlinedButton(
                         onPressed: widget.enabled
@@ -254,7 +289,11 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                                 }
                               }
                             : null,
-                        child: Text('Closes ${fmtTime(_days[d]!.to)}'),
+                        child: Text(
+                          l.hoursCloses(
+                            RegionalDisplay.clock(fmtTime(_days[d]!.to)),
+                          ),
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: widget.enabled && _days[d]!.breaks.length < 5
@@ -267,10 +306,10 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                               })
                             : null,
                         icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add break'),
+                        label: Text(l.hoursAddBreak),
                       ),
                     ] else
-                      Text('Closed', style: EcTypography.bodySecondary),
+                      Text(l.hoursClosed, style: EcTypography.bodySecondary),
                   ],
                 ),
                 if (_days[d]!.open &&
@@ -281,10 +320,7 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                       start: 4,
                       bottom: 4,
                     ),
-                    child: Text(
-                      'Closes after midnight (overnight).',
-                      style: EcTypography.helper,
-                    ),
+                    child: Text(l.hoursOvernight, style: EcTypography.helper),
                   ),
                 if (_days[d]!.open)
                   for (var i = 0; i < _days[d]!.breaks.length; i++)
@@ -294,7 +330,7 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                         spacing: EcSpacing.sm,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Text('Break'),
+                          Text(l.hoursBreak),
                           OutlinedButton(
                             onPressed: widget.enabled
                                 ? () async {
@@ -312,9 +348,13 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                                     }
                                   }
                                 : null,
-                            child: Text(fmtTime(_days[d]!.breaks[i].$1)),
+                            child: Text(
+                              RegionalDisplay.clock(
+                                fmtTime(_days[d]!.breaks[i].$1),
+                              ),
+                            ),
                           ),
-                          const Text('to'),
+                          Text(l.hoursTo),
                           OutlinedButton(
                             onPressed: widget.enabled
                                 ? () async {
@@ -332,10 +372,14 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
                                     }
                                   }
                                 : null,
-                            child: Text(fmtTime(_days[d]!.breaks[i].$2)),
+                            child: Text(
+                              RegionalDisplay.clock(
+                                fmtTime(_days[d]!.breaks[i].$2),
+                              ),
+                            ),
                           ),
                           IconButton(
-                            tooltip: 'Remove break',
+                            tooltip: l.hoursRemoveBreak,
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: widget.enabled
                                 ? () => setState(() {
@@ -354,6 +398,3 @@ class _WeeklyHoursEditorState extends State<WeeklyHoursEditor> {
     );
   }
 }
-
-/// Small helper: shows `Fmt.humanize` text of a role wire name.
-String roleLabel(Object? role) => Fmt.humanize(role);

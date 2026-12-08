@@ -71,6 +71,101 @@ void main() {
     Object? body,
   }) => h.act(uid, '/queue-entries/$entryId/$action', body: body);
 
+  group('day board', () {
+    Future<Map<String, Object?>> board({String uid = 'recep', String? q}) =>
+        h.actOk(uid, '/queues/board?branchId=${c.br}${q ?? ''}', method: 'GET');
+
+    test('every doctor of the branch with their day and queue state', () async {
+      final d2 = await h.newDoctor(
+        'owner',
+        branchIds: [c.br],
+        name: 'Dr Two',
+        n: '2',
+      );
+      await h.newSchedule('owner', d2, c.br);
+      final idle = await h.newDoctor(
+        'owner',
+        branchIds: [c.br],
+        name: 'Dr Idle',
+        n: '3',
+      );
+      final ids = await bookDay(3);
+      await h.bookOk(
+        'recep',
+        h.bookBody(
+          patientId: await c.morePatient(++n),
+          doctorId: d2,
+          branchId: c.br,
+          typeId: c.type,
+          startTime: '11:00',
+        ),
+      );
+      h.clock.now = DateTime.utc(2026, 6, 2, 3, 0);
+      final first = await checkIn(ids[0]);
+      await checkIn(ids[1]);
+      await entryAction('recep', '${first['queueEntryId']}', 'call');
+
+      final b = await board();
+      expect(b['date'], tuesday);
+      expect(b['isToday'], isTrue);
+      final docs = (b['doctors']! as List).cast<Map<String, Object?>>();
+      // doctors with patients first; an idle assigned doctor is still listed
+      expect(
+        docs.map((d) => d['doctorId']).toList()..sort(),
+        [c.doc, d2, idle]..sort(),
+      );
+      expect(docs.last['doctorId'], idle);
+      final main = docs.firstWhere((d) => d['doctorId'] == c.doc);
+      final appts = (main['appointments']! as List)
+          .cast<Map<String, Object?>>();
+      expect(appts.map((a) => a['startTime']), ['09:00', '09:30', '10:00']);
+      expect(appts[0]['tokenDisplay'], 'A001');
+      expect(appts[0]['queueStatus'], 'called');
+      expect(appts[1]['queueStatus'], 'waiting');
+      expect(appts[1]['queuePosition'], 1);
+      expect(appts[2]['queueStatus'], isNull);
+      expect((main['currentToken']! as Map)['displayToken'], 'A001');
+      expect((main['nextToken']! as Map)['displayToken'], 'A002');
+      expect(main['counts'], {
+        'total': 3,
+        'upcoming': 1,
+        'waiting': 2,
+        'inConsultation': 0,
+        'completed': 0,
+        'noShow': 0,
+        'cancelled': 0,
+      });
+      final totals = b['totals']! as Map;
+      expect(totals['total'], 4);
+      expect(totals['doctors'], 3);
+      // nothing clinical, nothing but identification
+      expect(b.toString(), isNot(contains('phone')));
+    });
+
+    test('another day, validation and permissions', () async {
+      await bookDay(1);
+      final other = await board(q: '&date=$wednesday');
+      expect(other['isToday'], isFalse);
+      final main = (other['doctors']! as List)
+          .cast<Map<String, Object?>>()
+          .firstWhere((d) => d['doctorId'] == c.doc);
+      expect(main['appointments'], isEmpty);
+      expect(
+        await h.status(
+          'GET',
+          '/queues/board?branchId=${c.br}&date=02-06-2026',
+          uid: 'recep',
+        ),
+        400,
+      );
+      expect(await h.status('GET', '/queues/board', uid: 'recep'), 400);
+      expect(
+        await h.status('GET', '/queues/board?branchId=br_nope', uid: 'recep'),
+        anyOf(403, 404),
+      );
+    });
+  });
+
   group('tokens', () {
     test(
       'tokens are sequential, formatted with the clinic prefix, per doctor and day',

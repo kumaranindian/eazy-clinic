@@ -34,7 +34,7 @@ Plan data is **copied** into the subscription (`planId`, `planVersion`, name, in
 - Blocked tenants keep all data; only the entitlement explanation endpoint answers.
 
 ## `GET /api/v1/tenants/current/entitlements`
-Response: `{tenantId, tenantStatus, accessLevel, writesAllowed, reason, subscription{subscriptionId, planId, planName, status, endsAt, trialEndsAt}, features{key:bool}, limits{key:int|null}}` (`null` = unlimited).
+Response: `{tenantId, tenantStatus, accessLevel, writesAllowed, reason, subscription{subscriptionId, planId, planName, billingInterval, status, endsAt, trialEndsAt}, features{key:bool}, limits{key:int|null}, usage{key:int}}` (`null` = unlimited). `usage` (added 8 Dec 2026) is the current count for each limited key: the seat documents where seats are enforced, otherwise active branches / doctors / staff and all patients. It is informational; limits are still enforced by seats (ADR 030).
 Effective value = subscription override if present, else the plan snapshot. The tenant comes from the caller's **server-side memberships**: one membership → used; several → the caller must send `X-Tenant-Id`, which is only a *selector* validated against their own memberships (non-member → 403); none → 403. Query parameters and bodies are ignored.
 
 ## Enforcement contract for future modules

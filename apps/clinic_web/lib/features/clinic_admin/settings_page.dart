@@ -35,6 +35,21 @@ const _languages = {
   'pa': 'Punjabi',
 };
 
+/// Name of a clinic language code in the user's language.
+String _languageName(AppLocalizations t, String code) => switch (code) {
+  'en' => t.languageNameEn,
+  'hi' => t.languageNameHi,
+  'mr' => t.languageNameMr,
+  'ta' => t.languageNameTa,
+  'te' => t.languageNameTe,
+  'bn' => t.languageNameBn,
+  'gu' => t.languageNameGu,
+  'kn' => t.languageNameKn,
+  'ml' => t.languageNameMl,
+  'pa' => t.languageNamePa,
+  _ => _languages[code] ?? code,
+};
+
 /// Regional settings, default durations, weekly operating hours, holidays and
 /// special working days. The time zone is stored explicitly (no default).
 class ClinicSettingsPage extends ConsumerStatefulWidget {
@@ -108,7 +123,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     if (_zone == null) {
-      setState(() => _error = 'Choose the clinic time zone.');
+      setState(() => _error = context.l10n.settingsTimeZoneRequired);
       return;
     }
     setState(() {
@@ -143,14 +158,14 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _ok = 'Settings saved.';
+          _ok = context.l10n.settingsSaved;
         });
       }
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = failureText(e);
+          _error = failureText(e, context.l10n);
         });
       }
     }
@@ -202,21 +217,20 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
         },
       );
     }
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: 'Clinic settings',
-          subtitle: canEdit
-              ? 'Regional settings and operating hours. Branches can override the hours.'
-              : 'You can view these settings; only clinic owners and admins can change them.',
+          title: t.navClinicSettings,
+          subtitle: canEdit ? t.settingsSubtitleEdit : t.settingsSubtitleView,
         ),
         if (_zone == null)
-          const Padding(
-            padding: EdgeInsets.only(bottom: EcSpacing.lg),
+          Padding(
+            padding: const EdgeInsets.only(bottom: EcSpacing.lg),
             child: EcInlineMessage(
               tone: EcStatusTone.warning,
-              message: 'Choose your clinic time zone. It is never assumed.',
+              message: t.settingsChooseTimeZone,
             ),
           ),
         if (_error != null)
@@ -235,7 +249,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Section(
-                title: 'Regional',
+                title: t.settingsRegional,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
@@ -243,7 +257,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Time zone',
+                        label: t.branchTimeZone,
                         items: [
                           ..._zones,
                           if (_zone != null && !_zones.contains(_zone)) _zone!,
@@ -259,9 +273,9 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                       // Read-only value, not a disabled field: a disabled
                       // field with a label hides its hint and looks empty.
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Currency',
-                          helperText: "Set by the clinic's country.",
+                        decoration: InputDecoration(
+                          labelText: t.settingsCurrency,
+                          helperText: t.settingsCurrencyHelp,
                         ),
                         child: Text(
                           _currency == null
@@ -273,28 +287,28 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Language',
+                        label: t.language,
                         items: _languages.keys.toList(),
                         value: _language,
-                        itemLabel: (k) => _languages[k] ?? k,
+                        itemLabel: (k) => _languageName(t, k),
                         onChanged: canEdit
                             ? (v) => setState(() => _language = v ?? _language)
                             : null,
                       ),
                     ),
                     TextRow(
-                      label: 'Default appointment (minutes)',
+                      label: t.settingsDefaultAppointment,
                       controller: _f['appt'],
                       enabled: canEdit,
-                      validator: (v) => wholeNumber(v, max: 240),
+                      validator: (v) => wholeNumber(v, max: 240, t: t),
                       width: 220,
                       maxLength: 3,
                     ),
                     TextRow(
-                      label: 'Default consultation (minutes)',
+                      label: t.settingsDefaultConsultation,
                       controller: _f['consult'],
                       enabled: canEdit,
-                      validator: (v) => wholeNumber(v, max: 240),
+                      validator: (v) => wholeNumber(v, max: 240, t: t),
                       width: 220,
                       maxLength: 3,
                     ),
@@ -302,12 +316,10 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                 ),
               ),
               Section(
-                title: 'Doctor policy',
+                title: t.settingsDoctorPolicy,
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Require a medical registration number for every doctor',
-                  ),
+                  title: Text(t.settingsRequireRegistration),
                   value: _regRequired,
                   onChanged: canEdit
                       ? (v) => setState(() => _regRequired = v)
@@ -315,7 +327,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                 ),
               ),
               Section(
-                title: 'Weekly operating hours',
+                title: t.settingsWeeklyHours,
                 child: WeeklyHoursEditor(
                   initial: _initialWeekly,
                   enabled: canEdit,
@@ -323,16 +335,16 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                 ),
               ),
               Section(
-                title: 'Holidays',
+                title: t.settingsHolidays,
                 trailing: canEdit
                     ? TextButton.icon(
                         onPressed: () => _addDate(special: false),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add holiday'),
+                        label: Text(t.settingsAddHoliday),
                       )
                     : null,
                 child: _holidays.isEmpty
-                    ? const Text('No holidays.')
+                    ? Text(t.settingsNoHolidays)
                     : Column(
                         children: [
                           for (final h in _holidays)
@@ -354,6 +366,8 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                                         canEdit
                                             ? _readableDate(h['date'])
                                             : _holidayLabel(h),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                         style: EcTypography.bodyStrong,
                                       ),
                                     ),
@@ -365,8 +379,8 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                                           maxWidth: 360,
                                         ),
                                         child: EcTextField(
-                                          label: 'Holiday name',
-                                          hint: 'e.g. Republic Day',
+                                          label: t.settingsHolidayName,
+                                          hint: t.settingsHolidayNameHint,
                                           controller: _nameFor(h),
                                           maxLength: 80,
                                         ),
@@ -374,7 +388,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                                     ),
                                   if (canEdit)
                                     IconButton(
-                                      tooltip: 'Remove holiday',
+                                      tooltip: t.settingsRemoveHoliday,
                                       icon: const Icon(Icons.delete_outline),
                                       onPressed: () => setState(() {
                                         final c = _holidayNames.remove(
@@ -399,28 +413,28 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                       ),
               ),
               Section(
-                title: 'Special working days',
+                title: t.settingsSpecialDays,
                 trailing: canEdit
                     ? TextButton.icon(
                         onPressed: () => _addDate(special: true),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add day'),
+                        label: Text(t.settingsAddDay),
                       )
                     : null,
                 child: _special.isEmpty
-                    ? const Text(
-                        'None. Special days are one-off openings, e.g. a Sunday camp (10:00–13:00 by default).',
-                      )
+                    ? Text(t.settingsNoSpecialDays)
                     : Column(
                         children: [
                           for (final h in _special)
                             ListTile(
                               dense: true,
                               title: Text(_readableDate(h['date'])),
-                              subtitle: Text('${h['from']}–${h['to']}'),
+                              subtitle: Text(
+                                RegionalDisplay.clockRange(h['from'], h['to']),
+                              ),
                               trailing: canEdit
                                   ? IconButton(
-                                      tooltip: 'Remove special day',
+                                      tooltip: t.settingsRemoveSpecialDay,
                                       icon: const Icon(Icons.delete_outline),
                                       onPressed: () => setState(
                                         () => _special = _special
@@ -439,7 +453,7 @@ class _SettingsState extends ConsumerState<ClinicSettingsPage> {
                 SizedBox(
                   width: 220,
                   child: EcPrimaryButton(
-                    label: 'Save settings',
+                    label: t.settingsSave,
                     isLoading: _saving,
                     onPressed: _save,
                   ),

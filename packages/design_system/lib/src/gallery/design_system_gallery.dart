@@ -4,6 +4,7 @@ import '../tokens/ec_colors.dart';
 import '../tokens/ec_dimensions.dart';
 import '../tokens/ec_typography.dart';
 import '../widgets/ec_app_bar.dart';
+import '../widgets/ec_app_layout.dart';
 import '../widgets/ec_brand_logo.dart';
 import '../widgets/ec_button.dart';
 import '../widgets/ec_card.dart';
@@ -15,7 +16,10 @@ import '../widgets/ec_dropdown.dart';
 import '../widgets/ec_empty_state.dart';
 import '../widgets/ec_error_state.dart';
 import '../widgets/ec_loading.dart';
+import '../widgets/ec_pagination.dart';
+import '../widgets/ec_profile_card.dart';
 import '../widgets/ec_responsive.dart';
+import '../widgets/ec_role_avatar.dart';
 import '../widgets/ec_status_chip.dart';
 import '../widgets/ec_text_field.dart';
 
@@ -184,6 +188,50 @@ class DesignSystemGallery extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              _section(
+                'Pagination',
+                EcPagination(
+                  page: 2,
+                  pageSize: 20,
+                  shown: 20,
+                  total: 135,
+                  hasNext: true,
+                  noun: 'patients',
+                  onPage: (_) {},
+                ),
+              ),
+              _section(
+                'Breadcrumb',
+                EcBreadcrumb([('Front desk', () {}), ('Patients', null)]),
+              ),
+              _section(
+                'Role avatars',
+                Wrap(
+                  spacing: EcSpacing.md,
+                  runSpacing: EcSpacing.md,
+                  children: [
+                    for (final r in EcAvatarRole.values)
+                      for (final g in EcAvatarGender.values)
+                        EcRoleAvatar(role: r, gender: g, size: 56),
+                  ],
+                ),
+              ),
+              _section(
+                'Profile card',
+                const EcProfileCard(
+                  name: 'Dr Asha Rao',
+                  role: EcAvatarRole.doctor,
+                  gender: EcAvatarGender.female,
+                  subtitle: 'Consultant · Cardiology',
+                  details: [
+                    EcProfileDetail(Icons.mail_outline, 'asha@example.com'),
+                  ],
+                  trailing: EcStatusChip(
+                    label: 'Active',
+                    tone: EcStatusTone.success,
+                  ),
                 ),
               ),
             ],

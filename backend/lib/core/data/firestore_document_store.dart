@@ -157,13 +157,23 @@ class FirestoreDocumentStore implements DocumentStore {
     };
     final filters = [
       for (final f in q.filters)
-        {
-          'fieldFilter': {
-            'field': {'fieldPath': f.field},
-            'op': ops[f.op],
-            'value': encodeValue(f.value),
+        // Firestore refuses EQUAL null: equality with null is the IS_NULL
+        // unary filter, which matches only fields stored as null
+        if (f.op == FilterOp.eq && f.value == null)
+          {
+            'unaryFilter': {
+              'op': 'IS_NULL',
+              'field': {'fieldPath': f.field},
+            },
+          }
+        else
+          {
+            'fieldFilter': {
+              'field': {'fieldPath': f.field},
+              'op': ops[f.op],
+              'value': encodeValue(f.value),
+            },
           },
-        },
     ];
     final direction = (q.orderBy?.descending ?? false)
         ? 'DESCENDING'

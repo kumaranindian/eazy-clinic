@@ -23,7 +23,8 @@ abstract interface class AuthRepository {
   Future<void> sendEmailVerification();
 
   /// Reloads the user from the provider and refreshes the ID token so new
-  /// claims (e.g. `email_verified`) are visible to the backend.
+  /// claims (e.g. `email_verified`) are visible to the backend. The token is
+  /// refreshed only when the reloaded user is verified.
   Future<AuthUser?> reload();
 
   Future<void> signOut();

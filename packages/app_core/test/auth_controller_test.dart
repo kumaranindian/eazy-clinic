@@ -3,6 +3,7 @@ import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 
@@ -10,12 +11,18 @@ ProviderContainer makeContainer(
   FakeAuthRepository repo,
   FakeAuthApi api, {
   AppAudience audience = AppAudience.patient,
+  VerificationCooldownStore? cooldown,
+  TestClock? clock,
 }) {
   final c = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
       authApiProvider.overrideWithValue(api),
       appAudienceProvider.overrideWithValue(audience),
+      verificationCooldownStoreProvider.overrideWithValue(
+        cooldown ?? FakeCooldownStore(),
+      ),
+      authClockProvider.overrideWithValue((clock ?? TestClock()).call),
     ],
   );
   addTearDown(c.dispose);
@@ -374,5 +381,221 @@ void main() {
         );
       }
     });
+  });
+
+  group('email verification', () {
+    const unverified = AuthUser(
+      uid: 'u1',
+      email: 'a@b.co',
+      emailVerified: false,
+    );
+    const verified = AuthUser(uid: 'u1', email: 'a@b.co', emailVerified: true);
+
+    Future<ProviderContainer> pendingUser({
+      FakeAuthRepository? repo,
+      FakeAuthApi? api,
+      FakeCooldownStore? cooldown,
+      TestClock? clock,
+    }) async {
+      final c = makeContainer(
+        repo ?? FakeAuthRepository(initial: unverified),
+        api ??
+            (FakeAuthApi()
+              ..sessions = [activeSession(status: AccountStatus.pending)]),
+        cooldown: cooldown,
+        clock: clock,
+      );
+      c.read(authControllerProvider);
+      await settle();
+      return c;
+    }
+
+    test('sign-up starts the resend cooldown', () async {
+      final store = FakeCooldownStore();
+      final clock = TestClock();
+      final api = FakeAuthApi()
+        ..initializeResult = activeSession(status: AccountStatus.pending);
+      final c = makeContainer(
+        FakeAuthRepository(),
+        api,
+        cooldown: store,
+        clock: clock,
+      );
+      c.read(authControllerProvider);
+      await settle();
+      await c
+          .read(authControllerProvider.notifier)
+          .register(displayName: 'New', email: 'n@b.co', password: 'secret123');
+      expect(store.sent['u2'], clock.now);
+      expect(
+        await c.read(authControllerProvider.notifier).verificationLastSent(),
+        clock.now,
+      );
+    });
+
+    test('broken storage never fails sign-up', () async {
+      final api = FakeAuthApi()
+        ..initializeResult = activeSession(status: AccountStatus.pending);
+      final c = makeContainer(
+        FakeAuthRepository(),
+        api,
+        cooldown: FakeCooldownStore()..failing = true,
+      );
+      c.read(authControllerProvider);
+      await settle();
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .register(displayName: 'New', email: 'n@b.co', password: 'secret123');
+      expect(failure, isNull);
+      expect(
+        await c.read(authControllerProvider.notifier).verificationLastSent(),
+        isNull,
+      );
+    });
+
+    test('a successful resend restarts the cooldown', () async {
+      final store = FakeCooldownStore();
+      final clock = TestClock();
+      final repo = FakeAuthRepository(initial: unverified);
+      final c = await pendingUser(repo: repo, cooldown: store, clock: clock);
+      expect(
+        await c.read(authControllerProvider.notifier).resendVerificationEmail(),
+        isNull,
+      );
+      expect(repo.verificationEmails, 1);
+      expect(store.sent['u1'], clock.now);
+    });
+
+    test('too-many-requests also restarts the cooldown', () async {
+      final store = FakeCooldownStore();
+      final repo = FakeAuthRepository(initial: unverified)
+        ..verificationFailure = const AuthFailure(
+          AuthFailureCode.tooManyRequests,
+        );
+      final c = await pendingUser(repo: repo, cooldown: store);
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .resendVerificationEmail();
+      expect(failure?.code, AuthFailureCode.tooManyRequests);
+      expect(store.sent, contains('u1'));
+    });
+
+    test('other resend failures do not start a cooldown', () async {
+      final store = FakeCooldownStore();
+      final repo = FakeAuthRepository(initial: unverified)
+        ..verificationFailure = const AuthFailure(AuthFailureCode.network);
+      final c = await pendingUser(repo: repo, cooldown: store);
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .resendVerificationEmail();
+      expect(failure?.code, AuthFailureCode.network);
+      expect(store.sent, isEmpty);
+    });
+
+    test('still unverified: reports it and does not ask the backend', () async {
+      final api = FakeAuthApi()
+        ..sessions = [activeSession(status: AccountStatus.pending)];
+      final repo = FakeAuthRepository(initial: unverified);
+      final c = await pendingUser(repo: repo, api: api);
+      final calls = api.sessionCalls;
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .refreshAccess();
+      expect(failure?.code, AuthFailureCode.emailNotVerified);
+      expect(repo.reloadCalls, 1);
+      expect(api.sessionCalls, calls);
+      expect(
+        (c.read(authControllerProvider) as AccessDenied).reason,
+        AccessDeniedReason.emailUnverified,
+      );
+    });
+
+    test('verified: the backend is asked again and access opens', () async {
+      final api = FakeAuthApi()
+        ..sessions = [
+          activeSession(status: AccountStatus.pending),
+          activeSession(),
+        ];
+      final repo = FakeAuthRepository(initial: unverified)
+        ..reloadResult = verified;
+      final c = await pendingUser(repo: repo, api: api);
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .refreshAccess();
+      expect(failure, isNull);
+      expect(c.read(authControllerProvider), isA<Authenticated>());
+    });
+
+    test('verified in Firebase but not yet on the backend', () async {
+      final api = FakeAuthApi()
+        ..sessions = [activeSession(status: AccountStatus.pending)];
+      final repo = FakeAuthRepository(initial: unverified)
+        ..reloadResult = verified;
+      final c = await pendingUser(repo: repo, api: api);
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .refreshAccess();
+      expect(failure?.code, AuthFailureCode.emailNotVerified);
+    });
+
+    test('a reload failure is returned, not thrown', () async {
+      final repo = FakeAuthRepository(initial: unverified)
+        ..reloadFailure = const AuthFailure(AuthFailureCode.tooManyRequests);
+      final c = await pendingUser(repo: repo);
+      final failure = await c
+          .read(authControllerProvider.notifier)
+          .refreshAccess();
+      expect(failure?.code, AuthFailureCode.tooManyRequests);
+    });
+  });
+
+  group('verification cooldown', () {
+    final t0 = DateTime.utc(2026, 12, 8, 9);
+
+    test('remaining time counts down to zero', () {
+      expect(
+        verificationCooldownRemaining(lastSent: null, now: t0),
+        Duration.zero,
+      );
+      expect(
+        verificationCooldownRemaining(
+          lastSent: t0,
+          now: t0.add(const Duration(seconds: 15)),
+        ),
+        const Duration(seconds: 45),
+      );
+      expect(
+        verificationCooldownRemaining(
+          lastSent: t0,
+          now: t0.add(const Duration(seconds: 61)),
+        ),
+        Duration.zero,
+      );
+    });
+
+    test(
+      'a last-sent time in the future never waits longer than the cooldown',
+      () {
+        expect(
+          verificationCooldownRemaining(
+            lastSent: t0.add(const Duration(hours: 5)),
+            now: t0,
+          ),
+          verificationResendCooldown,
+        );
+      },
+    );
+
+    test(
+      'the device store keeps the time per account across instances',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        await SharedPrefsVerificationCooldownStore().markSent('u1', t0);
+        // a new instance = the page reloaded or the user signed in again
+        final reloaded = SharedPrefsVerificationCooldownStore();
+        expect(await reloaded.lastSent('u1'), t0.toLocal());
+        expect(await reloaded.lastSent('someone-else'), isNull);
+      },
+    );
   });
 }

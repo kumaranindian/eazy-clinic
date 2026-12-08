@@ -1,3 +1,4 @@
+import 'package:api_contracts/api_contracts.dart';
 import 'package:common_models/common_models.dart';
 import 'package:shelf/shelf.dart';
 
@@ -11,6 +12,11 @@ import '../platform/common/paging.dart';
 import 'scheduling_support.dart';
 
 /// Tenant-specific appointment types (duration, buffer, optional fee).
+///
+/// A type may be limited to doctors of some `specialities` and/or to named
+/// `doctorIds`. A type with neither is open to every doctor. The rule is
+/// checked here, for every booking path (front desk, walk-in, reschedule,
+/// patient portal, available slots), never only in a client.
 class AppointmentTypeService {
   AppointmentTypeService(this._s);
 
@@ -33,6 +39,7 @@ class AppointmentTypeService {
         'bufferMinutes',
         'defaultFeeMinor',
         'specialities',
+        'doctorIds',
       });
     final name = r.str('name', min: 2, max: 60);
     final description = r.str('description', max: 300, required: false);
@@ -66,6 +73,17 @@ class AppointmentTypeService {
         specialities = raw.map((e) => (e as String).trim()).toSet().toList();
       }
     }
+    List<String>? doctorIds;
+    if (r.has('doctorIds')) {
+      final raw = r.body['doctorIds'];
+      if (raw is! List ||
+          raw.length > 50 ||
+          raw.any((e) => e is! String || e.length < 3 || e.length > 64)) {
+        r.addIssue('doctorIds', 'invalid_value', 'Give up to 50 doctor ids.');
+      } else {
+        doctorIds = raw.cast<String>().toSet().toList();
+      }
+    }
     r.throwIfInvalid();
     return {
       'name': ?name,
@@ -74,18 +92,90 @@ class AppointmentTypeService {
       'bufferMinutes': ?buffer,
       'defaultFeeMinor': ?fee,
       'specialities': ?specialities,
+      'doctorIds': ?doctorIds,
     };
   }
 
+  /// Every listed doctor must be a doctor of this clinic.
+  Future<void> _checkDoctors(TenantContext t, Object? ids) async {
+    for (final id in (ids as List?) ?? const []) {
+      if (await _s.d.store.get(_s.d.path(t, 'doctors', '$id')) == null) {
+        throw ApiException.validation([
+          FieldIssue(
+            field: 'doctorIds',
+            code: 'not_found',
+            message: 'Doctor $id was not found.',
+          ),
+        ]);
+      }
+    }
+  }
+
+  /// Whether [type] may be booked with [doctor]: open to all when it names
+  /// no specialities and no doctors; otherwise the doctor must be listed or
+  /// have one of the specialities (speciality or sub-speciality, any case).
+  static bool allowsDoctor(DocData type, DocData doctor) {
+    final specs = ((type['specialities'] as List?) ?? const [])
+        .map((e) => '$e'.trim().toLowerCase())
+        .toSet();
+    final ids = ((type['doctorIds'] as List?) ?? const []).toSet();
+    if (specs.isEmpty && ids.isEmpty) return true;
+    if (ids.contains(doctor['doctorId'])) return true;
+    return [
+      doctor['specialty'],
+      doctor['subSpecialty'],
+    ].whereType<String>().any((s) => specs.contains(s.trim().toLowerCase()));
+  }
+
+  /// An active type that [doctor] offers; otherwise 404/409, or 422 on
+  /// `typeId` when the type is limited to other specialities or doctors.
+  Future<DocData> activeTypeFor(
+    TenantContext t,
+    String id,
+    DocData doctor,
+  ) async {
+    final type = await activeType(t, id);
+    if (!allowsDoctor(type, doctor)) {
+      throw ApiException.validation([
+        FieldIssue(
+          field: 'typeId',
+          code: 'not_offered_by_doctor',
+          message:
+              '${type['name']} is not offered by ${doctor['fullName']}. '
+              'Choose another appointment type.',
+        ),
+      ]);
+    }
+    return type;
+  }
+
+  /// Creates an appointment type.
+  ///
+  /// With [dryRun] the request is fully checked (fields, permissions, branch
+  /// scope, uniqueness) and nothing is written: bulk imports use it to
+  /// validate a file before importing it.
   Future<Map<String, Object?>> create(
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    bool dryRun = false,
   }) async {
     t.require(ClinicPermission.appointmentTypesManage);
     _s.requireFeature(t);
     final input = _parse(body, partial: false);
     final name = input['name']! as String;
+    await _checkDoctors(t, input['doctorIds']);
+    if (dryRun) {
+      if (await _s.d.store.get(
+            _s.d.path(t, 'appointment_type_names', _key(name)),
+          ) !=
+          null) {
+        throw const ApiException.conflict(
+          'An appointment type with this name already exists.',
+        );
+      }
+      return const {'valid': true};
+    }
     final id = 'aty_${newId(length: 12)}';
     final now = _s.d.now;
     final doc = <String, Object?>{
@@ -93,6 +183,7 @@ class AppointmentTypeService {
       'tenantId': t.tenantId,
       'bufferMinutes': 0,
       'specialities': <String>[],
+      'doctorIds': <String>[],
       ...input,
       'status': 'active',
       'createdAt': now,
@@ -136,6 +227,7 @@ class AppointmentTypeService {
     if (input.isEmpty) {
       throw const ApiException.badRequest('No fields to update.');
     }
+    await _checkDoctors(t, input['doctorIds']);
     final now = _s.d.now;
     try {
       return await _s.d.store.transaction((tx) async {
@@ -217,10 +309,34 @@ class AppointmentTypeService {
     });
   }
 
-  Future<Paged> list(TenantContext t, Request req, {String? status}) async {
+  /// Types, newest first. With [doctorId], only the types that doctor offers
+  /// (one page: a clinic has a handful of types).
+  Future<Paged> list(
+    TenantContext t,
+    Request req, {
+    String? status,
+    String? doctorId,
+  }) async {
     t.require(ClinicPermission.appointmentTypesView);
     if (status != null && status != 'active' && status != 'inactive') {
       throw const ApiException.badRequest('status has an unsupported value.');
+    }
+    if (doctorId != null) {
+      final doctor = await _s.doctor(t, doctorId);
+      final rows = await _s.d.store.query(
+        DocQuery(
+          _s.d.path(t, collection),
+          filters: [
+            if (status != null) QueryFilter('status', FilterOp.eq, status),
+          ],
+          orderBy: const OrderBy('createdAt', descending: true),
+          limit: 500,
+        ),
+      );
+      return Paged(
+        rows.where((r) => allowsDoctor(r.data, doctor)).toList(),
+        const PageMeta(limit: 500, hasMore: false),
+      );
     }
     return runPaged(
       _s.d.store,

@@ -15,10 +15,12 @@ import '../../features/communications/notification_pages.dart';
 import '../../features/communications/report_pages.dart';
 import '../../features/compliance/compliance_page.dart';
 import '../../features/compliance/platform_compliance_pages.dart';
+import '../../features/dashboard/overview_page.dart';
 import '../../features/finance/finance_pages.dart';
 import '../../features/finance/invoices_pages.dart';
 import '../../features/finance/payments_pages.dart';
 import '../../features/finance/refunds_expenses_pages.dart';
+import '../../features/imports/import_page.dart';
 import '../../features/laboratory/lab_pages.dart';
 import '../../features/onboarding/presentation/accept_invitation_page.dart';
 import '../../features/onboarding/presentation/apply_page.dart';
@@ -35,6 +37,7 @@ import '../../features/platform/platform_shell.dart';
 import '../../features/platform/subscriptions_pages.dart';
 import '../../features/platform/tenants_pages.dart';
 import '../../features/scheduling/appointments_pages.dart';
+import '../../features/scheduling/queue_board_page.dart';
 import '../../features/scheduling/queue_page.dart';
 import '../../features/scheduling/types_and_availability_pages.dart';
 import '../../features/shared/app_frame.dart';
@@ -118,6 +121,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.clinic,
             builder: (context, state) => const ClinicOverviewPage(),
           ),
+          // the Overview menu entry's old address
+          GoRoute(
+            path: '/clinic/overview',
+            redirect: (context, state) => AppRoutes.clinic,
+          ),
           GoRoute(
             path: '/clinic/profile',
             builder: (context, state) => const ClinicProfileEditPage(),
@@ -143,6 +151,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/clinic/branches/:id/edit',
             builder: (context, state) =>
                 BranchFormPage(branchId: state.pathParameters['id']),
+          ),
+          GoRoute(
+            path: '/clinic/import/:kind',
+            builder: (context, state) =>
+                ImportPage(kind: state.pathParameters['kind']!),
           ),
           GoRoute(
             path: '/clinic/doctors',
@@ -200,7 +213,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/clinic/appointments',
-            builder: (context, state) => const AppointmentsPage(),
+            builder: (context, state) => AppointmentsPage(
+              attentionOnly: state.uri.queryParameters['attention'] == '1',
+            ),
           ),
           GoRoute(
             path: '/clinic/appointments/new',
@@ -223,6 +238,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/clinic/queue',
             builder: (context, state) => const QueuePage(),
+          ),
+          GoRoute(
+            path: '/clinic/queue/doctor',
+            builder: (context, state) => DoctorQueuePage(
+              initialBranch: state.uri.queryParameters['branchId'],
+              initialDoctor: state.uri.queryParameters['doctorId'],
+            ),
           ),
           GoRoute(
             path: '/clinic/availability',
@@ -299,7 +321,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/clinic/billing/invoices',
-            builder: (context, state) => const InvoicesPage(),
+            builder: (context, state) => InvoicesPage(
+              initialStatus: state.uri.queryParameters['status'],
+            ),
           ),
           GoRoute(
             path: '/clinic/billing/invoices/new',

@@ -350,10 +350,16 @@ class CatalogueService {
     return raw.cast<String>();
   }
 
+  /// Adds a service to the catalogue.
+  ///
+  /// With [dryRun] the request is fully checked (fields, permissions, branch
+  /// scope, uniqueness) and nothing is written: bulk imports use it to
+  /// validate a file before importing it.
   Future<Map<String, Object?>> create(
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    bool dryRun = false,
   }) async {
     t.require(ClinicPermission.serviceCatalogueManage);
     final r = BodyReader(body)
@@ -370,6 +376,7 @@ class CatalogueService {
         'effectiveFrom',
       });
     final f = await _parse(t, r, partial: false);
+    if (dryRun) return const {'valid': true};
     final id = 'svc_${newId(length: 12)}';
     final now = _s.d.now;
     final today = (await _s.zone(t)).localDate(now);

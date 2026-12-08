@@ -26,7 +26,7 @@ packages/app_core/
   l10n.yaml                       gen-l10n options (generated code committed)
   lib/l10n/app_{en,ar,hi,ta}.arb  116 keys (English is the template)
   lib/l10n/generated/             generated AppLocalizations (+ per-language classes)
-  tool/gen_arb.py                 source table for the four ARB files (single place to review translations)
+  tool/gen_arb.py                 retired (8 Dec 2026): the ARB files are the source; add strings with scripts/l10n_merge.js
   tool/l10n_report.dart           completeness + placeholder report (`--check` fails the build)
 ```
 * Missing key or locale → generated code falls back to English (never a raw key). A test asserts that unknown device languages resolve to English and that `context.l10n` works with no localization installed.

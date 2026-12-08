@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<defs><clipPath id="clip-accountant-n"><circle cx="64" cy="64" r="64"/></clipPath></defs>
+<g clip-path="url(#clip-accountant-n)">
+<circle cx="64.0" cy="64.0" r="64.0" fill="#E2F3E8"/>
+<circle cx="40.0" cy="30.0" r="46.0" fill="#FFFFFF" opacity="0.28"/>
+<circle cx="64.0" cy="64.0" r="44.0" fill="#FFFFFF" opacity="0.9"/>
+<circle cx="64.0" cy="64.0" r="26.0" fill="#F2C14E" stroke="#B7861F" stroke-width="3.3600000000000003"/>
+<path d="M52.30 50.48 H75.70 M52.30 59.32 H75.70 M54.64 50.48 C72.32 50.48 72.32 69.72 54.64 69.72 L72.32 79.60" fill="none" stroke="#7A5A12" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

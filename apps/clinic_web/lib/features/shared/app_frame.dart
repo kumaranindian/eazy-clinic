@@ -34,11 +34,11 @@ class AppFrame extends ConsumerWidget {
           if (hasClinic)
             TextButton(
               onPressed: () => context.go('/clinic'),
-              child: const Text('My clinic'),
+              child: Text(context.l10n.appFrameMyClinic),
             ),
           TextButton(
             onPressed: () => context.go('/applications'),
-            child: const Text('Applications'),
+            child: Text(context.l10n.appFrameApplications),
           ),
           if (name != null)
             Padding(
@@ -52,7 +52,7 @@ class AppFrame extends ConsumerWidget {
               ),
             ),
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: context.l10n.signOut,
             icon: const Icon(Icons.logout),
             onPressed: () =>
                 ref.read(authControllerProvider.notifier).signOut(),

@@ -1539,6 +1539,11 @@ class PlatformModule {
         'You belong to several clinics. Send X-Tenant-Id to choose one.',
       );
     }
-    return ok(req, (await entitlements.forTenant(chosen.tenantId)).toJson());
+    final ent = await entitlements.forTenant(chosen.tenantId);
+    return ok(req, {
+      ...ent.toJson(),
+      // plan usage for the clinic overview (counts only)
+      'usage': await entitlements.usage(chosen.tenantId, ent.limits),
+    });
   }
 }

@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(dashboardProvider);
+    final t = context.l10n;
     return AsyncBody(
       value: value,
       onRetry: () => ref.invalidate(dashboardProvider),
@@ -37,48 +39,52 @@ class DashboardPage extends ConsumerWidget {
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Platform overview',
-              subtitle:
-                  'Counts are read from live data. Updated ${Fmt.dateTime(d['generatedAt'])}.',
+              title: t.platformOverviewTitle,
+              subtitle: t.platformOverviewSubtitle(
+                Fmt.dateTime(d['generatedAt']),
+              ),
               actions: [
                 IconButton(
-                  tooltip: 'Refresh',
+                  tooltip: t.actionRefresh,
                   icon: const Icon(Icons.refresh),
                   onPressed: () => ref.invalidate(dashboardProvider),
                 ),
               ],
             ),
             _Stats(
-              title: 'Clinics',
+              title: t.platformStatsClinics,
               tiles: [
-                ('Registered clinics', tenants['total']),
-                ('Active clinics', tenants['active']),
-                ('Suspended', tenants['suspended']),
-                ('Provisioning', tenants['provisioning']),
+                (t.platformStatRegisteredClinics, tenants['total']),
+                (t.platformStatActiveClinics, tenants['active']),
+                (t.statusSuspended, tenants['suspended']),
+                (t.statusProvisioning, tenants['provisioning']),
               ],
             ),
             _Stats(
-              title: 'Applications',
+              title: t.platformStatsApplications,
               tiles: [
-                ('Pending review', apps['pending']),
-                ('Info requested', apps['additionalInformationRequired']),
-                ('Approved', apps['approved']),
-                ('Rejected', apps['rejected']),
+                (t.platformStatPendingReview, apps['pending']),
+                (
+                  t.platformStatInfoRequested,
+                  apps['additionalInformationRequired'],
+                ),
+                (t.statusApproved, apps['approved']),
+                (t.statusRejected, apps['rejected']),
               ],
             ),
             _Stats(
-              title: 'Subscriptions',
+              title: t.platformStatsSubscriptions,
               tiles: [
-                ('Active', subs['active']),
-                ('Trials', subs['trial']),
-                ('Past due', subs['pastDue']),
-                ('Expired', subs['expired']),
+                (t.statusActive, subs['active']),
+                (t.platformStatTrials, subs['trial']),
+                (t.statusPastDue, subs['pastDue']),
+                (t.statusExpired, subs['expired']),
               ],
             ),
             Section(
-              title: 'Subscription plan distribution',
+              title: t.platformPlanDistribution,
               child: dist.isEmpty
-                  ? const Text('No plans yet.')
+                  ? Text(t.platformNoPlansYet)
                   : Column(
                       children: [
                         for (final p in dist)
@@ -86,27 +92,27 @@ class DashboardPage extends ConsumerWidget {
                             dense: true,
                             title: Text('${p['name']}'),
                             trailing: Text(
-                              '${p['subscriptions']} subscriptions',
+                              t.platformSubscriptionsCount(
+                                _count(p['subscriptions']),
+                              ),
                             ),
                           ),
                       ],
                     ),
             ),
             if (!mrr)
-              const Section(
-                title: 'Monthly recurring revenue',
-                child: Text(
-                  'Not available yet: online billing is not enabled, so there is no reliable revenue data.',
-                ),
+              Section(
+                title: t.platformMrrTitle,
+                child: Text(t.platformMrrUnavailable),
               ),
             Section(
-              title: 'Recent clinic applications',
+              title: t.platformRecentApplications,
               trailing: TextButton(
                 onPressed: () => context.go('/platform/applications'),
-                child: const Text('View all'),
+                child: Text(t.platformViewAll),
               ),
               child: recentApps.isEmpty
-                  ? const Text('No applications yet.')
+                  ? Text(t.platformNoApplicationsYet)
                   : Column(
                       children: [
                         for (final a in recentApps)
@@ -123,9 +129,9 @@ class DashboardPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Recently approved clinics',
+              title: t.platformRecentlyApproved,
               child: recentTenants.isEmpty
-                  ? const Text('No approved clinics yet.')
+                  ? Text(t.platformNoApprovedYet)
                   : Column(
                       children: [
                         for (final t in recentTenants)
@@ -142,9 +148,9 @@ class DashboardPage extends ConsumerWidget {
                     ),
             ),
             Section(
-              title: 'Recent platform activity',
+              title: t.platformRecentActivity,
               child: activity.isEmpty
-                  ? const Text('No activity yet.')
+                  ? Text(t.platformNoActivityYet)
                   : Column(
                       children: [
                         for (final a in activity)
@@ -152,7 +158,7 @@ class DashboardPage extends ConsumerWidget {
                             dense: true,
                             title: Text(Fmt.humanize(a['action'])),
                             subtitle: Text(
-                              '${Fmt.dateTime(a['timestamp'])} · ${a['actorRole'] ?? 'system'}',
+                              '${Fmt.dateTime(a['timestamp'])} · ${a['actorRole'] ?? t.platformActorSystem}',
                             ),
                           ),
                       ],
@@ -164,6 +170,9 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 }
+
+/// A count from the API in the user's number format (`0` when missing).
+String _count(Object? v) => v is num ? RegionalDisplay.number(v) : '${v ?? 0}';
 
 class _Stats extends StatelessWidget {
   const _Stats({required this.title, required this.tiles});
@@ -187,7 +196,7 @@ class _Stats extends StatelessWidget {
               for (final (label, value) in tiles)
                 SizedBox(
                   width: 200,
-                  child: EcStatTile(value: '${value ?? 0}', label: label),
+                  child: EcStatTile(value: _count(value), label: label),
                 ),
             ],
           ),

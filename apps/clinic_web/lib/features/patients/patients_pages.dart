@@ -7,14 +7,16 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:validation/validation.dart';
 
 import '../clinic_admin/form_kit.dart';
 import '../clinic_admin/providers.dart';
 import '../control_plane/data/control_plane_repository.dart';
+import '../imports/import_flow.dart';
+import '../imports/import_page.dart';
 import '../shared/async_body.dart';
 import '../shared/idempotency.dart';
 import '../shared/paged_list.dart';
+import '../shared/table_list_screen.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
 import 'patient_providers.dart';
@@ -45,41 +47,278 @@ const List<String> _guardianChecks = [
   'other_document_sighted',
 ];
 
-/// Patient directory: search by name, MRN, phone, e-mail or id. Rows show
-/// masked contact details and no clinical information.
+/// Gender option label in the user's language.
+String genderLabel(AppLocalizations t, Object? g) =>
+    g == 'undisclosed' ? t.patientGenderUndisclosed : sexLabel(t, g);
+
+String _bloodLabel(AppLocalizations t, String b) =>
+    b == 'unknown' ? t.patientBloodUnknown : b;
+
+/// Preferred contact method (`sms` ...) in the user's language.
+String contactMethodLabel(AppLocalizations t, String m) => switch (m) {
+  'phone' => t.fieldPhone,
+  'sms' => t.patientContactSms,
+  'email' => t.email,
+  'whatsapp' => t.patientContactWhatsapp,
+  _ => statusLabel(t, m),
+};
+
+/// How a consent was collected (in_person_signed ...).
+String consentMethodLabel(AppLocalizations t, String m) => switch (m) {
+  'in_person_signed' => t.patientMethodInPersonSigned,
+  'in_person_verbal' => t.patientMethodInPersonVerbal,
+  'digital_form' => t.patientMethodDigitalForm,
+  'phone_recorded' => t.patientMethodPhoneRecorded,
+  _ => statusLabel(t, m),
+};
+
+/// What a staff member saw to verify a guardian or identity.
+String identityCheckLabel(AppLocalizations t, String c) => switch (c) {
+  'government_id_sighted' => t.patientCheckGovernmentId,
+  'birth_certificate_sighted' => t.patientCheckBirthCertificate,
+  'court_order_sighted' => t.patientCheckCourtOrder,
+  'other_document_sighted' => t.patientCheckOtherDocument,
+  'known_patient_in_person' => t.patientCheckKnownInPerson,
+  _ => statusLabel(t, c),
+};
+
+String _matchReasonLabel(AppLocalizations t, Object? r) => switch (r) {
+  'name_and_birth_date' => t.patientMatchNameBirth,
+  'phone_and_address' => t.patientMatchPhoneAddress,
+  'phone' => t.fieldPhone,
+  'email' => t.email,
+  _ => statusLabel(t, r),
+};
+
+/// Rows per page of the patient directory.
+const int patientsPageSize = 20;
+
+/// Patient directory: a table of 20 patients per page, searchable by name,
+/// MRN, phone, e-mail or id. Rows show masked contact details and no
+/// clinical information.
 class PatientsPage extends ConsumerWidget {
   const PatientsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     final branch = ref.watch(activeBranchProvider);
-    return ListScreen(
-      title: 'Patients',
-      subtitle:
-          'Search by name, MRN, phone, e-mail or patient ID. Contact details are masked.',
+    final access = ref.watch(clinicAccessProvider).asData?.value;
+    final branchNames = {
+      for (final b in ((access?['branches'] as List?) ?? const []))
+        '${(b as Map)['branchId']}': '${b['name']}',
+    };
+    // The branch column only helps when patients can come from several.
+    final showBranch = branch == null && branchNames.length > 1;
+    return TableListScreen(
+      key: ValueKey('patients-${branch ?? 'all'}'),
+      title: t.navPatients,
+      subtitle: t.patientsSubtitle,
       path: '/patients',
-      searchHint: 'Search patients',
-      statusOptions: const ['active', 'inactive', 'archived'],
-      extraDropdown: ('Gender', 'gender', _genders),
-      extraParams: {'branchId': ?branch},
-      emptyTitle: 'No patients found',
-      emptyMessage: 'Register a patient, or change the search and filters.',
+      fixedParams: {'branchId': ?branch},
+      pageSize: patientsPageSize,
+      noun: t.patientsNoun,
+      nounOne: t.patientsNounOne,
+      minTableWidth: showBranch ? 1080 : 940,
+      filters: [
+        TextFilter(
+          t.actionSearch,
+          'q',
+          hint: t.patientsSearchHint,
+          search: true,
+          width: 360,
+        ),
+        ChoiceFilter(
+          t.fieldStatus,
+          'status',
+          allLabel: t.filterAllStatuses,
+          width: 180,
+          options: [
+            for (final s in const ['active', 'inactive', 'archived'])
+              (s, statusLabel(t, s)),
+          ],
+        ),
+        ChoiceFilter(
+          t.fieldGender,
+          'gender',
+          width: 180,
+          options: [for (final g in _genders) (g, genderLabel(t, g))],
+        ),
+      ],
+      emptyTitle: t.patientsEmptyTitle,
+      emptyMessage: t.patientsEmptyMessage,
       actions: [
         if (can(ref, ClinicPermission.patientsCreate))
           EcPrimaryButton(
-            label: 'Register patient',
+            label: t.patientRegister,
             icon: Icons.person_add_alt,
             compact: true,
             onPressed: () => context.go('/clinic/patients/new'),
           ),
+        const ImportButton(ImportTarget.patients),
       ],
-      rowBuilder: (context, p) => RowCard(
-        title: '${p['fullName']}',
-        subtitle:
-            '${p['mrn']} · ${birthLabel(p)} · ${p['maskedPhone']}${p['linked'] == true ? ' · App linked' : ''}',
-        status: p['status'],
-        onTap: () => context.go('/clinic/patients/${p['patientId']}'),
+      onRowTap: (p) => context.go('/clinic/patients/${p['patientId']}'),
+      rowSemanticLabel: (p) => t.patientRowSemantics(
+        '${p['fullName']}',
+        '${p['mrn']}',
+        statusLabel(t, p['status']),
       ),
+      columns: [
+        EcTableColumn(
+          label: t.fieldPatient,
+          flex: 3,
+          cell: (p) => _PatientCell(p),
+        ),
+        EcTableColumn(
+          // MRN is a code, the same in every language.
+          label: 'MRN',
+          width: 128,
+          cell: (p) => EcTableText(context.ltr(orDash(p['mrn']))),
+        ),
+        EcTableColumn(
+          label: t.patientColAgeSex,
+          width: 120,
+          cell: (p) => EcTableText(ageSex(p, t: t)),
+        ),
+        EcTableColumn(
+          label: t.patientDateOfBirth,
+          width: 132,
+          cell: (p) => EcTableText(
+            p['dateOfBirthEstimated'] == true
+                ? t.patientDobEstimated
+                : RegionalDisplay.shortDate(p['dateOfBirth']),
+          ),
+        ),
+        EcTableColumn(
+          label: t.fieldPhone,
+          width: 136,
+          cell: (p) => EcTableText(context.ltr(orDash(p['maskedPhone']))),
+        ),
+        if (showBranch)
+          EcTableColumn(
+            label: t.fieldBranch,
+            flex: 2,
+            cell: (p) => EcTableText(branchNames[p['branchId']] ?? '—'),
+          ),
+        EcTableColumn(
+          label: t.patientRegistered,
+          width: 124,
+          cell: (p) => EcTableText(Fmt.date(p['createdAt'])),
+        ),
+        EcTableColumn(
+          label: t.fieldStatus,
+          width: 112,
+          cell: (p) => statusChip(p['status']),
+        ),
+        EcTableColumn(
+          label: '',
+          width: 40,
+          cell: (p) => const Icon(
+            Icons.chevron_right,
+            size: EcIconSizes.md,
+            color: EcColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "34 y · Female" ("~34 y" when only an age was known), for the table, in
+/// the language of [t] (English when not given).
+String ageSex(Map<String, Object?> p, {DateTime? now, AppLocalizations? t}) {
+  final l = t ?? lookupAppLocalizations(const Locale('en'));
+  final dob = DateTime.tryParse('${p['dateOfBirth'] ?? ''}');
+  final sex = p['gender'] == null ? null : genderLabel(l, p['gender']);
+  String? age;
+  if (dob != null) {
+    final today = now ?? DateTime.now();
+    var years = today.year - dob.year;
+    if (today.month < dob.month ||
+        (today.month == dob.month && today.day < dob.day)) {
+      years--;
+    }
+    age = years < 1
+        ? l.patientAgeMonths(_months(dob, today))
+        : p['dateOfBirthEstimated'] == true
+        ? l.patientAgeYearsApprox(years)
+        : l.ageYears(years);
+  }
+  if (age != null && sex != null) return l.patientAgeAndSex(age, sex);
+  return age ?? sex ?? '—';
+}
+
+int _months(DateTime dob, DateTime today) {
+  var m = (today.year - dob.year) * 12 + today.month - dob.month;
+  if (today.day < dob.day) m--;
+  return m < 0 ? 0 : m;
+}
+
+/// Name with initials, and the preferred name or app link underneath.
+class _PatientCell extends StatelessWidget {
+  const _PatientCell(this.p);
+
+  final Map<String, Object?> p;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = '${p['fullName'] ?? ''}'.trim();
+    final words = name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final initials = words.isEmpty
+        ? '?'
+        : words.take(2).map((w) => w[0]).join().toUpperCase();
+    final preferred = '${p['preferredName'] ?? ''}'.trim();
+    final linked = p['linked'] == true;
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 16,
+          backgroundColor: EcColors.infoBackground,
+          child: Text(
+            initials,
+            style: EcTypography.buttonSmall.copyWith(color: EcColors.navy),
+          ),
+        ),
+        const SizedBox(width: EcSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: EcTypography.bodyStrong,
+              ),
+              if (preferred.isNotEmpty || linked)
+                Row(
+                  children: [
+                    if (linked) ...[
+                      const Icon(
+                        Icons.smartphone,
+                        size: 14,
+                        color: EcColors.blue,
+                      ),
+                      const SizedBox(width: EcSpacing.xxs),
+                    ],
+                    Flexible(
+                      child: Text(
+                        [
+                          if (preferred.isNotEmpty) '"$preferred"',
+                          if (linked) context.l10n.patientAppLinked,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: EcTypography.helper,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -208,11 +447,11 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   }
 
   /// Empty is fine (the address is optional); a value must be long enough.
-  static String? _optionalText(String? v, int min, String label) {
-    final t = (v ?? '').trim();
-    return t.isEmpty || t.length >= min
+  String? _optionalText(String? v, int min, String label) {
+    final text = (v ?? '').trim();
+    return text.isEmpty || text.length >= min
         ? null
-        : '$label must be at least $min characters.';
+        : context.l10n.patientValidationMinChars(label, min);
   }
 
   static int _ageOn(DateTime d) {
@@ -269,10 +508,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   Future<void> _save() async {
     if (_saving || !_form.currentState!.validate()) return;
     if (!_editing && !_consent) {
-      setState(
-        () => _error =
-            'Registration needs the patient\'s consent. Ask them and tick the box only if they agree.',
-      );
+      setState(() => _error = context.l10n.patientConsentRequired);
       return;
     }
     setState(() {
@@ -340,9 +576,8 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
               e.code == ApiErrorCode.conflict &&
                   e.message.contains('Idempotency-Key')
               // the form changed after a registration that did go through
-              ? 'This registration may already have been saved. Check the '
-                    'patient list before registering again.'
-              : failureText(e);
+              ? context.l10n.patientMaybeAlreadySaved
+              : failureText(e, context.l10n);
         });
       }
     }
@@ -452,16 +687,17 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
             .where((b) => b['status'] == 'active')
             .toList() ??
         const [];
+    final t = context.l10n;
     final canVerifyGuardian = can(ref, ClinicPermission.patientsLinkAccount);
     final showGuardian = _likelyMinor || _f.opt('gName') != null;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
         PageHeader(
-          title: _editing ? 'Edit patient' : 'Register patient',
+          title: _editing ? t.patientEditTitle : t.patientRegister,
           subtitle: _editing
-              ? 'Identity, MRN and branch cannot be changed here.'
-              : 'The clinic ID and MRN are assigned automatically.',
+              ? t.patientEditSubtitle
+              : t.patientRegisterSubtitle,
         ),
         if (_error != null)
           Padding(
@@ -474,7 +710,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Section(
-                title: 'Personal details',
+                title: t.patientPersonalDetails,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
@@ -483,24 +719,26 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                       SizedBox(
                         width: 300,
                         child: EcDropdown<String>(
-                          label: 'Branch',
+                          label: t.fieldBranch,
                           items: [for (final b in branches) '${b['branchId']}'],
                           value: _branch,
                           itemLabel: (id) =>
                               '${branches.firstWhere((b) => b['branchId'] == id)['name']}',
                           validator: (v) =>
-                              v == null ? 'Choose a branch.' : null,
+                              v == null ? t.patientChooseBranch : null,
                           onChanged: (v) => setState(() => _branch = v),
                         ),
                       ),
                     TextRow(
-                      label: 'Full name',
+                      label: t.fullName,
                       controller: _f['fullName'],
-                      validator: (v) => requiredText(v, min: 2, label: 'Name'),
+                      validator: (v) => (v ?? '').trim().length < 2
+                          ? t.validationRequiredField(t.fieldName)
+                          : null,
                       maxLength: 100,
                     ),
                     TextRow(
-                      label: 'Preferred name',
+                      label: t.patientPreferredName,
                       controller: _f['preferredName'],
                       maxLength: 60,
                     ),
@@ -514,14 +752,14 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                             children: [
                               ChoiceChip(
                                 key: const Key('dob-exact'),
-                                label: const Text('Date of birth'),
+                                label: Text(t.patientDateOfBirth),
                                 selected: !_ageOnly,
                                 onSelected: (_) =>
                                     setState(() => _ageOnly = false),
                               ),
                               ChoiceChip(
                                 key: const Key('dob-age'),
-                                label: const Text('Age only'),
+                                label: Text(t.patientAgeOnly),
                                 selected: _ageOnly,
                                 onSelected: (_) =>
                                     setState(() => _ageOnly = true),
@@ -532,29 +770,31 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                           if (_ageOnly)
                             EcTextField(
                               key: const Key('age-field'),
-                              label: 'Age in years',
+                              label: t.patientAgeInYears,
                               controller: _f['age'],
                               keyboardType: TextInputType.number,
-                              helperText:
-                                  'Saved as an estimated date of birth.',
+                              helperText: t.patientAgeHelper,
                               validator: (v) {
                                 final n = int.tryParse((v ?? '').trim());
                                 return n == null || n < 0 || n > 125
-                                    ? 'Enter the age in whole years (0-125).'
+                                    ? t.patientAgeInvalid
                                     : null;
                               },
                             )
                           else
                             EcTextField(
                               key: const Key('dob-field'),
-                              label: 'Date of birth (YYYY-MM-DD)',
+                              label: t.patientDobFieldLabel,
                               controller: _f['dob'],
                               maxLength: 10,
+                              textDirection: TextDirection.ltr,
+                              // The value stays ISO; the date it means is
+                              // shown in the user's language.
+                              helperText: _dobPreview(),
                               validator: (v) =>
                                   DateTime.tryParse((v ?? '').trim()) == null ||
                                       (v ?? '').trim().length != 10
-                                  ? 'Use the format YYYY-MM-DD, or choose '
-                                        '"Age only".'
+                                  ? t.patientDobInvalid
                                   : null,
                             ),
                         ],
@@ -563,25 +803,26 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Gender',
+                        label: t.fieldGender,
                         items: _genders,
                         value: _gender,
-                        itemLabel: Fmt.humanize,
-                        validator: (v) => v == null ? 'Choose one.' : null,
+                        itemLabel: (g) => genderLabel(t, g),
+                        validator: (v) => v == null ? t.patientChooseOne : null,
                         onChanged: (v) => setState(() => _gender = v),
                       ),
                     ),
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Blood group',
+                        label: t.patientBloodGroup,
                         items: _bloods,
+                        itemLabel: (b) => _bloodLabel(t, b),
                         value: _blood,
                         onChanged: (v) => setState(() => _blood = v),
                       ),
                     ),
                     TextRow(
-                      label: 'Occupation',
+                      label: t.patientOccupation,
                       controller: _f['occupation'],
                       maxLength: 80,
                     ),
@@ -589,44 +830,49 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                 ),
               ),
               Section(
-                title: 'Contact',
+                title: t.patientContact,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Phone',
+                      label: t.fieldPhone,
                       controller: _f['phone'],
                       // at least one way to reach the patient
                       validator: (v) =>
                           (v ?? '').trim().isEmpty && _f.opt('email') == null
-                          ? 'Enter a phone number or an email address.'
-                          : phoneFieldError(v, required: false),
+                          ? t.patientPhoneOrEmail
+                          : phoneFieldError(
+                              v,
+                              required: false,
+                              t: context.l10n,
+                            ),
                     ),
                     TextRow(
-                      label: 'Alternate phone',
+                      label: t.patientAlternatePhone,
                       controller: _f['alternatePhone'],
-                      validator: (v) => phoneFieldError(v, required: false),
+                      validator: (v) =>
+                          phoneFieldError(v, required: false, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Email',
+                      label: t.email,
                       controller: _f['email'],
                       validator: (v) => (v ?? '').trim().isEmpty
                           ? null
-                          : Validators.email(v)?.message,
+                          : emailFieldError(v, t: context.l10n),
                     ),
                     TextRow(
-                      label: 'Preferred language (e.g. en, hi)',
+                      label: t.patientPreferredLanguage,
                       controller: _f['language'],
                       maxLength: 5,
                     ),
                     SizedBox(
                       width: 300,
                       child: EcDropdown<String>(
-                        label: 'Preferred contact method',
+                        label: t.patientPreferredContact,
                         items: _contactMethods,
                         value: _method,
-                        itemLabel: Fmt.humanize,
+                        itemLabel: (m) => contactMethodLabel(t, m),
                         onChanged: (v) => setState(() => _method = v),
                       ),
                     ),
@@ -634,56 +880,55 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                 ),
               ),
               Section(
-                title: 'Address (optional)',
+                title: t.patientAddressOptional,
                 child: Wrap(
                   spacing: EcSpacing.lg,
                   runSpacing: EcSpacing.lg,
                   children: [
                     TextRow(
-                      label: 'Address line 1',
+                      label: t.patientAddressLine1,
                       controller: _f['line1'],
-                      validator: (v) => _optionalText(v, 3, 'Address'),
+                      validator: (v) => _optionalText(v, 3, t.patientAddress),
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'Address line 2',
+                      label: t.patientAddressLine2,
                       controller: _f['line2'],
                       maxLength: 120,
                     ),
                     TextRow(
-                      label: 'City',
+                      label: t.patientCity,
                       controller: _f['city'],
-                      validator: (v) => _optionalText(v, 2, 'City'),
+                      validator: (v) => _optionalText(v, 2, t.patientCity),
                     ),
                     TextRow(
-                      label: 'State',
+                      label: t.patientState,
                       controller: _f['state'],
-                      validator: (v) => _optionalText(v, 2, 'State'),
+                      validator: (v) => _optionalText(v, 2, t.patientState),
                     ),
                     TextRow(
-                      label: 'Country',
+                      label: t.country,
                       controller: _f['country'],
-                      validator: (v) => _optionalText(v, 2, 'Country'),
+                      validator: (v) => _optionalText(v, 2, t.country),
                     ),
                     TextRow(
-                      label: 'PIN / postal code',
+                      label: t.patientPostalCode,
                       controller: _f['postalCode'],
                       maxLength: 10,
-                      validator: (v) => _optionalText(v, 3, 'PIN'),
+                      validator: (v) => _optionalText(v, 3, t.patientPin),
                     ),
                   ],
                 ),
               ),
               if (showGuardian)
                 Section(
-                  title: 'Guardian (for a minor)',
+                  title: t.patientGuardianSection,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const EcInlineMessage(
+                      EcInlineMessage(
                         tone: EcStatusTone.info,
-                        message:
-                            'A minor needs a guardian. Verification is your attestation after seeing a document; a relationship label alone proves nothing.',
+                        message: t.patientGuardianInfo,
                       ),
                       const SizedBox(height: EcSpacing.md),
                       Wrap(
@@ -691,29 +936,32 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                         runSpacing: EcSpacing.lg,
                         children: [
                           TextRow(
-                            label: 'Guardian name',
+                            label: t.patientGuardianName,
                             controller: _f['gName'],
                             maxLength: 100,
                           ),
                           TextRow(
-                            label: 'Relationship',
+                            label: t.patientRelationship,
                             controller: _f['gRelationship'],
                             maxLength: 40,
                           ),
                           TextRow(
-                            label: 'Guardian phone',
+                            label: t.patientGuardianPhone,
                             controller: _f['gPhone'],
-                            validator: (v) =>
-                                phoneFieldError(v, required: false),
+                            validator: (v) => phoneFieldError(
+                              v,
+                              required: false,
+                              t: context.l10n,
+                            ),
                           ),
                           if (canVerifyGuardian)
                             SizedBox(
                               width: 300,
                               child: EcDropdown<String>(
-                                label: 'Document seen',
+                                label: t.patientDocumentSeen,
                                 items: _guardianChecks,
                                 value: _guardianCheck,
-                                itemLabel: Fmt.humanize,
+                                itemLabel: (c) => identityCheckLabel(t, c),
                                 onChanged: (v) =>
                                     setState(() => _guardianCheck = v),
                               ),
@@ -725,9 +973,9 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                 ),
               if (can(ref, ClinicPermission.historyView))
                 Section(
-                  title: 'Restricted notes',
+                  title: t.patientRestrictedNotes,
                   child: TextRow(
-                    label: 'Notes visible to clinical staff only',
+                    label: t.patientRestrictedNotesLabel,
                     controller: _f['notes'],
                     width: 620,
                     maxLength: 1000,
@@ -736,7 +984,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                 ),
               if (!_editing)
                 Section(
-                  title: 'Consent',
+                  title: t.patientConsentSection,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -749,10 +997,10 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                       SizedBox(
                         width: 300,
                         child: EcDropdown<String>(
-                          label: 'How was it given?',
+                          label: t.patientConsentHow,
                           items: _consentMethods,
                           value: _consentMethod,
-                          itemLabel: Fmt.humanize,
+                          itemLabel: (m) => consentMethodLabel(t, m),
                           onChanged: (v) => setState(
                             () => _consentMethod = v ?? _consentMethod,
                           ),
@@ -760,7 +1008,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                       ),
                       const SizedBox(height: EcSpacing.md),
                       TextRow(
-                        label: 'Form / reference number (optional)',
+                        label: t.patientConsentReference,
                         controller: _f['evidence'],
                         maxLength: 120,
                       ),
@@ -771,12 +1019,10 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                         onChanged: (v) => setState(() => _consent = v ?? false),
                         title: Text(
                           showGuardian && _f.opt('gName') != null
-                              ? 'The verified guardian has given this consent'
-                              : 'The patient has given this consent',
+                              ? t.patientConsentByGuardian
+                              : t.patientConsentByPatient,
                         ),
-                        subtitle: const Text(
-                          'Leave unticked unless they clearly agreed.',
-                        ),
+                        subtitle: Text(t.patientConsentLeaveUnticked),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
                     ],
@@ -788,7 +1034,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                   SizedBox(
                     width: 220,
                     child: EcPrimaryButton(
-                      label: _editing ? 'Save changes' : 'Register patient',
+                      label: _editing ? t.actionSaveChanges : t.patientRegister,
                       isLoading: _saving,
                       onPressed: _save,
                     ),
@@ -802,7 +1048,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                                 ? '/clinic/patients/${widget.patientId}'
                                 : '/clinic/patients',
                           ),
-                    child: const Text('Cancel'),
+                    child: Text(t.cancel),
                   ),
                 ],
               ),
@@ -813,6 +1059,14 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
     );
   }
 
+  /// The typed date of birth in the user's language, once it is complete.
+  String? _dobPreview() {
+    final v = _f.text('dob').trim();
+    return v.length == 10 && DateTime.tryParse(v) != null
+        ? RegionalDisplay.shortDate(v)
+        : null;
+  }
+
   String _consentText() {
     final catalog = ref.watch(consentCatalogProvider).asData?.value;
     final purposes = ((catalog?['purposes'] as List?) ?? const [])
@@ -820,7 +1074,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
     for (final p in purposes) {
       if (p['type'] == 'data_processing') return '${p['text']}';
     }
-    return 'I agree that this clinic may collect, store and use my personal and medical information to provide my care.';
+    return context.l10n.patientConsentDefaultText;
   }
 }
 
@@ -846,52 +1100,61 @@ class _DuplicateDialogState extends State<_DuplicateDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Possible duplicate patients'),
-    content: SizedBox(
-      width: 480,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const EcInlineMessage(
-              tone: EcStatusTone.warning,
-              message:
-                  'Records are never merged automatically. Check these people; if this is a different person, say why and continue.',
-            ),
-            const SizedBox(height: EcSpacing.md),
-            for (final m in widget.matches)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${m['fullName']} · ${m['mrn']}'),
-                subtitle: Text(
-                  '${birthLabel(m)} · ${m['maskedPhone']} · ${Fmt.humanize(m['level'])} match (${((m['reasons'] as List?) ?? const []).map(Fmt.humanize).join(', ')})',
-                ),
+  Widget build(BuildContext context) {
+    final t = context.l10n;
+    return AlertDialog(
+      title: Text(t.patientDuplicateTitle),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              EcInlineMessage(
+                tone: EcStatusTone.warning,
+                message: t.patientDuplicateInfo,
               ),
-            const SizedBox(height: EcSpacing.md),
-            EcTextField(
-              label: 'Why is this a different person?',
-              controller: _reason,
-              maxLength: 300,
-            ),
-          ],
+              const SizedBox(height: EcSpacing.md),
+              for (final m in widget.matches)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${m['fullName']} · ${context.ltr(m['mrn'])}'),
+                  subtitle: Text(
+                    t.patientDuplicateMatch(
+                      birthLabel(t, m),
+                      context.ltr(m['maskedPhone']),
+                      '${m['level']}',
+                      ((m['reasons'] as List?) ?? const [])
+                          .map((r) => _matchReasonLabel(t, r))
+                          .join(t.listSeparator),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: EcSpacing.md),
+              EcTextField(
+                label: t.patientDuplicateWhy,
+                controller: _reason,
+                maxLength: 300,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Go back'),
-      ),
-      EcPrimaryButton(
-        label: 'Different person, continue',
-        compact: true,
-        onPressed: () {
-          final text = _reason.text.trim();
-          if (text.length >= 5) Navigator.of(context).pop(text);
-        },
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.patientGoBack),
+        ),
+        EcPrimaryButton(
+          label: t.patientDifferentPerson,
+          compact: true,
+          onPressed: () {
+            final text = _reason.text.trim();
+            if (text.length >= 5) Navigator.of(context).pop(text);
+          },
+        ),
+      ],
+    );
+  }
 }

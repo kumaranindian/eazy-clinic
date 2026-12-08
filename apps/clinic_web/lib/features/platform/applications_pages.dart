@@ -17,25 +17,25 @@ class ApplicationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return ListScreen(
-      title: 'Clinic applications',
-      subtitle: 'Review clinics that want to join EazyClinic.',
+      title: t.applicationsTitle,
+      subtitle: t.applicationsSubtitle(context.ltr('EazyClinic')),
       path: '/platform/clinic-applications',
-      searchHint: 'Search clinic name or application ID',
+      searchHint: t.applicationsSearchHint,
       statusOptions: [
         for (final s in ApplicationStatus.values)
           if (s != ApplicationStatus.draft) s.wireName,
       ],
-      emptyTitle: 'No applications found',
-      emptyMessage:
-          'Applications appear here when a clinic submits its registration.',
+      emptyTitle: t.applicationsEmptyTitle,
+      emptyMessage: t.applicationsEmptyMessage,
       rowBuilder: (context, a) {
         final clinic = (a['clinic'] as Map<String, Object?>?) ?? const {};
         final address = (a['address'] as Map<String, Object?>?) ?? const {};
         return RowCard(
           title: '${clinic['name']}',
           subtitle:
-              '${address['city'] ?? ''} · ${(a['owner'] as Map<String, Object?>?)?['fullName'] ?? ''} · ${a['applicationId']}',
+              '${address['city'] ?? ''} · ${(a['owner'] as Map<String, Object?>?)?['fullName'] ?? ''} · ${context.ltr(a['applicationId'])}',
           trailing: Fmt.date(a['submittedAt']),
           status: a['status'],
           onTap: () =>
@@ -71,41 +71,43 @@ class ApplicationDetailPage extends ConsumerWidget {
         final notes = (app['internalNotes']! as List)
             .cast<Map<String, Object?>>();
         final repo = ref.read(controlPlaneRepositoryProvider);
+        final t = context.l10n;
         final reviewable = status == 'submitted' || status == 'under_review';
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
               title: '${clinic['name']}',
-              subtitle:
-                  'Application ${app['applicationId']} · submitted ${Fmt.date(app['submittedAt'])}',
+              subtitle: t.applicationHeaderSubtitle(
+                context.ltr(app['applicationId']),
+                Fmt.date(app['submittedAt']),
+              ),
               actions: [
                 statusChip(status),
                 if (canReview && status == 'submitted')
                   EcSecondaryButton(
-                    label: 'Start review',
+                    label: t.applicationStartReview,
                     compact: true,
                     onPressed: () => runAction(
                       context,
                       action: () => repo.startReview(applicationId),
-                      success: 'Review started.',
+                      success: t.applicationReviewStarted,
                       after: reload,
                     ),
                   ),
                 if (canReview &&
                     (reviewable || status == 'additional_information_required'))
                   EcSecondaryButton(
-                    label: 'Request information',
+                    label: t.applicationRequestInfo,
                     compact: true,
                     onPressed: reviewable
                         ? () async {
                             final msg = await showReasonDialog(
                               context,
-                              title: 'Request additional information',
-                              message:
-                                  'The applicant will see this message and can respond.',
-                              confirmLabel: 'Send request',
-                              fieldLabel: 'Message',
+                              title: t.applicationRequestInfoTitle,
+                              message: t.applicationRequestInfoMessage,
+                              confirmLabel: t.applicationSendRequest,
+                              fieldLabel: t.fieldMessage,
                               minLength: 5,
                             );
                             if (msg != null && context.mounted) {
@@ -113,7 +115,7 @@ class ApplicationDetailPage extends ConsumerWidget {
                                 context,
                                 action: () =>
                                     repo.requestInformation(applicationId, msg),
-                                success: 'Information requested.',
+                                success: t.applicationInfoRequested,
                                 after: reload,
                               );
                             }
@@ -123,22 +125,21 @@ class ApplicationDetailPage extends ConsumerWidget {
                 if (canReview &&
                     (reviewable || status == 'additional_information_required'))
                   EcSecondaryButton(
-                    label: 'Reject',
+                    label: t.applicationReject,
                     compact: true,
                     onPressed: () async {
                       final reason = await showReasonDialog(
                         context,
-                        title: 'Reject application',
-                        message:
-                            'The applicant will see the reason. This cannot be undone.',
-                        confirmLabel: 'Reject application',
+                        title: t.applicationRejectTitle,
+                        message: t.applicationRejectMessage,
+                        confirmLabel: t.applicationRejectTitle,
                         destructive: true,
                       );
                       if (reason != null && context.mounted) {
                         await runAction(
                           context,
                           action: () => repo.reject(applicationId, reason),
-                          success: 'Application rejected.',
+                          success: t.applicationRejected,
                           after: reload,
                         );
                       }
@@ -146,7 +147,7 @@ class ApplicationDetailPage extends ConsumerWidget {
                   ),
                 if (canReview && reviewable)
                   EcPrimaryButton(
-                    label: 'Approve…',
+                    label: t.applicationApproveEllipsis,
                     compact: true,
                     onPressed: () => _approve(context, ref, app, reload),
                   ),
@@ -157,8 +158,9 @@ class ApplicationDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
                   tone: EcStatusTone.warning,
-                  message:
-                      'Information requested: ${(app['infoRequest']! as Map<String, Object?>)['message']}',
+                  message: t.applicationInfoRequestedBanner(
+                    '${(app['infoRequest']! as Map<String, Object?>)['message']}',
+                  ),
                 ),
               ),
             if (app['decisionReason'] != null)
@@ -166,67 +168,71 @@ class ApplicationDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
                   tone: EcStatusTone.info,
-                  message: 'Decision note: ${app['decisionReason']}',
+                  message: t.applicationDecisionNote(
+                    '${app['decisionReason']}',
+                  ),
                 ),
               ),
             if (app['tenantId'] != null)
               Section(
-                title: 'Tenant',
+                title: t.applicationTenantSection,
                 child: TextButton(
                   onPressed: () =>
                       context.go('/platform/tenants/${app['tenantId']}'),
-                  child: Text('Open tenant ${app['tenantId']}'),
+                  child: Text(
+                    t.applicationOpenTenant(context.ltr(app['tenantId'])),
+                  ),
                 ),
               ),
             Section(
-              title: 'Clinic',
+              title: t.applicationClinicSection,
               child: KeyValues([
-                ('Type', Fmt.humanize(clinic['type'])),
-                ('Registration number', clinic['registrationNumber']),
-                ('Email', clinic['email']),
-                ('Phone', clinic['phone']),
-                ('Website', clinic['website']),
-                ('Description', clinic['description']),
+                (t.fieldType, Fmt.humanize(clinic['type'])),
+                (t.fieldRegistrationNumber, clinic['registrationNumber']),
+                (t.fieldEmail, clinic['email']),
+                (t.fieldPhone, clinic['phone']),
+                (t.fieldWebsite, clinic['website']),
+                (t.fieldDescription, clinic['description']),
               ]),
             ),
             Section(
-              title: 'Address',
+              title: t.fieldAddress,
               child: KeyValues([
-                ('Line 1', address['line1']),
-                ('Line 2', address['line2']),
-                ('City', address['city']),
-                ('State', address['state']),
-                ('Country', address['country']),
-                ('PIN / postal code', address['postalCode']),
+                (t.fieldAddressLine1, address['line1']),
+                (t.fieldAddressLine2, address['line2']),
+                (t.fieldCity, address['city']),
+                (t.fieldState, address['state']),
+                (t.fieldCountry, address['country']),
+                (t.fieldPostalCode, address['postalCode']),
               ]),
             ),
             Section(
-              title: 'Applicant / owner',
+              title: t.applicationApplicantSection,
               child: KeyValues([
-                ('Full name', owner['fullName']),
-                ('Email', owner['email']),
-                ('Phone', owner['phone']),
-                ('Designation', owner['designation']),
-                ('Signed-in applicant', app['applicantEmail']),
+                (t.fieldFullName, owner['fullName']),
+                (t.fieldEmail, owner['email']),
+                (t.fieldPhone, owner['phone']),
+                (t.fieldDesignation, owner['designation']),
+                (t.applicationSignedInApplicant, app['applicantEmail']),
               ]),
             ),
             Section(
-              title: 'Expected usage',
+              title: t.applicationExpectedUsage,
               child: KeyValues([
-                ('Doctors', exp['doctors']),
-                ('Staff', exp['staff']),
-                ('Patients per month', exp['monthlyPatients']),
-                ('Preferred plan', app['preferredPlanId']),
+                (t.navDoctors, exp['doctors']),
+                (t.navStaff, exp['staff']),
+                (t.applicationPatientsPerMonth, exp['monthlyPatients']),
+                (t.applicationPreferredPlan, app['preferredPlanId']),
               ]),
             ),
             Section(
-              title: 'Status history',
+              title: t.applicationStatusHistory,
               child: Column(
                 children: [
                   for (final h in history)
                     ListTile(
                       dense: true,
-                      title: Text(Fmt.humanize(h['toStatus'])),
+                      title: Text(statusLabel(t, h['toStatus'])),
                       subtitle: Text(
                         '${Fmt.dateTime(h['at'])} · ${h['actorRole']}${h['reason'] != null ? ' · ${h['reason']}' : ''}',
                       ),
@@ -235,32 +241,32 @@ class ApplicationDetailPage extends ConsumerWidget {
               ),
             ),
             Section(
-              title: 'Internal notes (not visible to the applicant)',
+              title: t.applicationInternalNotes,
               trailing: canReview
                   ? TextButton(
                       onPressed: () async {
                         final note = await showReasonDialog(
                           context,
-                          title: 'Add internal note',
-                          message: 'Only platform staff can see this.',
-                          confirmLabel: 'Add note',
-                          fieldLabel: 'Note',
+                          title: t.applicationAddNoteTitle,
+                          message: t.applicationAddNoteMessage,
+                          confirmLabel: t.applicationAddNote,
+                          fieldLabel: t.fieldNote,
                           minLength: 2,
                         );
                         if (note != null && context.mounted) {
                           await runAction(
                             context,
                             action: () => repo.addNote(applicationId, note),
-                            success: 'Note added.',
+                            success: t.applicationNoteAdded,
                             after: reload,
                           );
                         }
                       },
-                      child: const Text('Add note'),
+                      child: Text(t.applicationAddNote),
                     )
                   : null,
               child: notes.isEmpty
-                  ? const Text('No notes.')
+                  ? Text(t.applicationNoNotes)
                   : Column(
                       children: [
                         for (final n in notes)
@@ -291,6 +297,7 @@ class ApplicationDetailPage extends ConsumerWidget {
     if (result == null || !context.mounted) return;
     final repo = ref.read(controlPlaneRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final t = context.l10n;
     try {
       final r = await repo.approve(
         applicationId,
@@ -303,15 +310,15 @@ class ApplicationDetailPage extends ConsumerWidget {
         SnackBar(
           content: Text(
             r['provisioningComplete'] == true
-                ? 'Application approved. The clinic is active.'
-                : 'Approved, but provisioning did not finish. Open the tenant and retry provisioning.',
+                ? t.applicationApprovedActive
+                : t.applicationApprovedProvisioningFailed,
           ),
         ),
       );
     } on ApiFailure catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(failureText(e)),
+          content: Text(failureText(e, t)),
           backgroundColor: EcColors.error,
         ),
       );
@@ -351,8 +358,9 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
     final clinic = (widget.app['clinic']! as Map).cast<String, Object?>();
     final owner = (widget.app['owner']! as Map).cast<String, Object?>();
     final plans = ref.watch(activePlansProvider);
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Approve this clinic?'),
+      title: Text(t.applicationApproveTitle),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -361,31 +369,30 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               KeyValues([
-                ('Clinic', clinic['name']),
-                ('Owner', owner['fullName']),
-                ('Owner email', owner['email']),
-                ('Owner phone', owner['phone']),
-                ('Requested plan', widget.app['preferredPlanId'] ?? 'None'),
+                (t.applicationClinicSection, clinic['name']),
+                (t.fieldOwner, owner['fullName']),
+                (t.fieldOwnerEmail, owner['email']),
+                (t.fieldOwnerPhone, owner['phone']),
+                (
+                  t.applicationRequestedPlan,
+                  widget.app['preferredPlanId'] ?? t.valueNone,
+                ),
               ]),
               const SizedBox(height: EcSpacing.md),
-              const EcInlineMessage(
+              EcInlineMessage(
                 tone: EcStatusTone.info,
-                message:
-                    'Approving creates a new clinic (tenant) and makes the applicant its owner. '
-                    'The clinic becomes active once setup completes. This is recorded in the audit log.',
+                message: t.applicationApproveInfo,
               ),
               const SizedBox(height: EcSpacing.lg),
               plans.when(
                 loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const Text(
-                  'Could not load plans. You can approve without a subscription.',
-                ),
+                error: (_, _) => Text(t.applicationPlansLoadFailed),
                 data: (list) => EcDropdown<String?>(
-                  label: 'Initial subscription plan (optional)',
+                  label: t.applicationInitialPlan,
                   items: [null, for (final p in list) p['planId'] as String],
                   value: _planId,
                   itemLabel: (id) => id == null
-                      ? 'No subscription yet'
+                      ? t.applicationNoSubscriptionYet
                       : '${list.firstWhere((p) => p['planId'] == id)['name']}',
                   onChanged: (v) => setState(() {
                     _planId = v;
@@ -398,11 +405,11 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
                   contentPadding: EdgeInsets.zero,
                   value: _trial,
                   onChanged: (v) => setState(() => _trial = v ?? false),
-                  title: const Text('Start with a trial'),
+                  title: Text(t.applicationStartTrial),
                 ),
               const SizedBox(height: EcSpacing.md),
               EcTextField(
-                label: 'Note (optional)',
+                label: t.fieldNoteOptional,
                 controller: _note,
                 maxLength: 500,
               ),
@@ -413,13 +420,13 @@ class _ApproveDialogState extends ConsumerState<_ApproveDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(
             context,
           ).pop(_ApprovalChoice(_planId, _trial, _note.text.trim())),
-          child: const Text('Approve and create clinic'),
+          child: Text(t.applicationApproveCreate),
         ),
       ],
     );

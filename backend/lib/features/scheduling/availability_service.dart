@@ -576,11 +576,16 @@ class AvailabilityService {
         limit: 200,
       ),
     );
+    return scheduleCovering([for (final r in rows) r.data], date);
+  }
+
+  /// The schedule among active [rows] whose effective period covers [date].
+  static DocData? scheduleCovering(Iterable<DocData> rows, String date) {
     for (final r in rows) {
-      final f = r.data['effectiveFrom'] as String;
-      final e = r.data['effectiveTo'] as String?;
+      final f = r['effectiveFrom'] as String;
+      final e = r['effectiveTo'] as String?;
       if (f.compareTo(date) <= 0 && (e == null || e.compareTo(date) >= 0)) {
-        return r.data;
+        return r;
       }
     }
     return null;
@@ -594,26 +599,44 @@ class AvailabilityService {
     String doctorId,
     String date,
   ) async {
-    final rows = await _s.d.store.query(
+    final rows = await branchExceptionsFrom(t, branchId, date);
+    return exceptionsCovering(rows, doctorId, date);
+  }
+
+  /// Exceptions at the branch that end on or after [from], any status.
+  Future<List<DocData>> branchExceptionsFrom(
+    TenantContext t,
+    String branchId,
+    String from,
+  ) async => [
+    for (final r in await _s.d.store.query(
       DocQuery(
         _s.d.path(t, exceptions),
         filters: [
           QueryFilter('branchId', FilterOp.eq, branchId),
-          QueryFilter('endDate', FilterOp.gte, date),
+          QueryFilter('endDate', FilterOp.gte, from),
         ],
         limit: 500,
       ),
-    );
-    return [
-      for (final r in rows)
-        if (r.data['status'] == 'active' &&
-            '${r.data['startDate']}'.compareTo(date) <= 0 &&
-            (r.data['doctorId'] == null || r.data['doctorId'] == doctorId))
-          r.data,
-    ];
-  }
+    ))
+      r.data,
+  ];
 
-  List<Span> _spans(Object? raw) => [
+  /// The active ones among [rows] that apply to [doctorId] on [date].
+  static List<DocData> exceptionsCovering(
+    Iterable<DocData> rows,
+    String doctorId,
+    String date,
+  ) => [
+    for (final r in rows)
+      if (r['status'] == 'active' &&
+          '${r['startDate']}'.compareTo(date) <= 0 &&
+          '${r['endDate']}'.compareTo(date) >= 0 &&
+          (r['doctorId'] == null || r['doctorId'] == doctorId))
+        r,
+  ];
+
+  static List<Span> _spans(Object? raw) => [
     for (final e in (raw as List? ?? const []))
       Span(Hm.parse((e as Map)['from'])!, Hm.parse(e['to'])!),
   ];
@@ -626,6 +649,13 @@ class AvailabilityService {
   ) async {
     final sched = await activeSchedule(t, doctorId, branchId, date);
     final exs = await exceptionsOn(t, branchId, doctorId, date);
+    return planFor(date, sched, exs);
+  }
+
+  /// What a doctor can do on [date] given the schedule covering it and the
+  /// exceptions that apply ([exceptionsCovering]). Pure, so the booking
+  /// engine and the front-desk overview share one rule.
+  static DayPlan planFor(String date, DocData? sched, List<DocData> exs) {
     DayPlan closed(String reason, {DocData? s}) => DayPlan(
       date: date,
       sessions: const [],
@@ -794,14 +824,31 @@ class AvailabilityService {
     };
   }
 
+  /// Leave, holidays and special days, newest first or (with [from]) by end
+  /// date. [scope] `branch` keeps only branch-wide records (holidays,
+  /// closures; stored with a null `doctorId`); `doctor` keeps only one
+  /// doctor's records and needs [doctorId]. Without a scope, a branch query
+  /// returns both kinds.
   Future<Paged> listExceptions(
     TenantContext t,
     Request req, {
     String? doctorId,
     String? branchId,
     String? from,
+    String? scope,
   }) async {
     t.require(ClinicPermission.availabilityView);
+    if (scope != null && scope != 'branch' && scope != 'doctor') {
+      throw const ApiException.badRequest('scope must be branch or doctor.');
+    }
+    if (scope == 'branch' && doctorId != null) {
+      throw const ApiException.badRequest(
+        'scope=branch lists branch-wide records; leave out doctorId.',
+      );
+    }
+    if (scope == 'doctor' && doctorId == null) {
+      throw const ApiException.badRequest('scope=doctor needs a doctorId.');
+    }
     if (doctorId != null) await _doctorFor(t, doctorId);
     if (branchId != null) t.scope.require(branchId);
     if (from != null && !Dates.valid(from)) {
@@ -813,6 +860,9 @@ class AvailabilityService {
         _s.d.path(t, exceptions),
         filters: [
           if (doctorId != null) QueryFilter('doctorId', FilterOp.eq, doctorId),
+          // branch-wide records are stored with doctorId: null
+          if (scope == 'branch')
+            const QueryFilter('doctorId', FilterOp.eq, null),
           if (branchId != null) QueryFilter('branchId', FilterOp.eq, branchId),
           if (from != null) QueryFilter('endDate', FilterOp.gte, from),
         ],

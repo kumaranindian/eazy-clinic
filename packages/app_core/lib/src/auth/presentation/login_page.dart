@@ -55,7 +55,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final notice = auth is Unauthenticated ? auth.notice : null;
     return AuthScaffold(
       title: context.l10n.signIn,
-      subtitle: ui.audienceLabel,
+      subtitle: ui.audienceLabelIn(context.l10n),
       footer: ui.registrationEnabled
           ? Wrap(
               alignment: WrapAlignment.center,

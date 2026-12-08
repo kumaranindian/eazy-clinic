@@ -22,6 +22,12 @@ class FakeAuthRepository implements AuthRepository {
   int registerCalls = 0;
   int verificationEmails = 0;
   AuthUser? reloadResult;
+  AuthFailure? verificationFailure;
+  AuthFailure? reloadFailure;
+  int reloadCalls = 0;
+
+  /// When set, [reload] waits for it (to observe the loading state).
+  Completer<void>? reloadGate;
 
   void emit(AuthUser? user) {
     _current = user;
@@ -70,10 +76,18 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> sendEmailVerification() async => verificationEmails++;
+  Future<void> sendEmailVerification() async {
+    if (verificationFailure != null) throw verificationFailure!;
+    verificationEmails++;
+  }
 
   @override
-  Future<AuthUser?> reload() async => reloadResult ?? _current;
+  Future<AuthUser?> reload() async {
+    reloadCalls++;
+    if (reloadGate != null) await reloadGate!.future;
+    if (reloadFailure != null) throw reloadFailure!;
+    return reloadResult ?? _current;
+  }
 
   @override
   Future<void> signOut() async {
@@ -161,4 +175,33 @@ class ScriptedAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// In-memory [VerificationCooldownStore]; [failing] simulates broken storage.
+class FakeCooldownStore implements VerificationCooldownStore {
+  final Map<String, DateTime> sent = {};
+  bool failing = false;
+
+  @override
+  Future<DateTime?> lastSent(String uid) async {
+    if (failing) throw StateError('storage unavailable');
+    return sent[uid];
+  }
+
+  @override
+  Future<void> markSent(String uid, DateTime at) async {
+    if (failing) throw StateError('storage unavailable');
+    sent[uid] = at;
+  }
+}
+
+/// A clock tests move by hand.
+class TestClock {
+  TestClock([DateTime? start]) : now = start ?? DateTime.utc(2026, 12, 8, 9);
+
+  DateTime now;
+
+  DateTime call() => now;
+
+  void advance(Duration d) => now = now.add(d);
 }

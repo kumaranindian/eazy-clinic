@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -17,18 +18,18 @@ class TenantsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return ListScreen(
-      title: 'Tenants',
-      subtitle: 'Clinics that have been approved on EazyClinic.',
+      title: l10n.tenantsTitle,
+      subtitle: l10n.tenantsSubtitle(context.ltr('EazyClinic')),
       path: '/platform/tenants',
-      searchHint: 'Search clinic name',
+      searchHint: l10n.tenantsSearchHint,
       statusOptions: [for (final s in TenantStatus.values) s.wireName],
-      emptyTitle: 'No tenants found',
-      emptyMessage:
-          'Tenants are created when a clinic application is approved.',
+      emptyTitle: l10n.tenantsEmptyTitle,
+      emptyMessage: l10n.tenantsEmptyMessage,
       rowBuilder: (context, t) => RowCard(
         title: '${t['clinicName']}',
-        subtitle: '${t['city'] ?? ''} · ${t['tenantId']}',
+        subtitle: '${t['city'] ?? ''} · ${context.ltr(t['tenantId'])}',
         trailing: Fmt.date(t['approvedAt']),
         status: t['status'],
         onTap: () => context.go('/platform/tenants/${t['tenantId']}'),
@@ -61,43 +62,46 @@ class TenantDetailPage extends ConsumerWidget {
         final repo = ref.read(controlPlaneRepositoryProvider);
         final manage = can.contains(Permission.manageTenants);
         final manageSubs = can.contains(Permission.manageSubscriptions);
+        final l10n = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
               title: '${t['clinicName']}',
-              subtitle: 'Tenant ${t['tenantId']} · /${t['slug']}',
+              subtitle: l10n.tenantHeaderSubtitle(
+                context.ltr(t['tenantId']),
+                context.ltr(t['slug']),
+              ),
               actions: [
                 statusChip(status),
                 if (manage && status == 'provisioning')
                   EcPrimaryButton(
-                    label: 'Retry provisioning',
+                    label: l10n.tenantRetryProvisioning,
                     compact: true,
                     onPressed: () => runAction(
                       context,
                       action: () => repo.retryProvisioning(tenantId),
-                      success: 'Provisioning retried.',
+                      success: l10n.tenantProvisioningRetried,
                       after: reload,
                     ),
                   ),
                 if (manage && status == 'active')
                   EcSecondaryButton(
-                    label: 'Suspend',
+                    label: l10n.tenantSuspend,
                     compact: true,
                     onPressed: () async {
                       final reason = await showReasonDialog(
                         context,
-                        title: 'Suspend clinic',
-                        message:
-                            'The clinic loses access immediately. Its data is kept.',
-                        confirmLabel: 'Suspend clinic',
+                        title: l10n.tenantSuspendTitle,
+                        message: l10n.tenantSuspendMessage,
+                        confirmLabel: l10n.tenantSuspendTitle,
                         destructive: true,
                       );
                       if (reason != null && context.mounted) {
                         await runAction(
                           context,
                           action: () => repo.suspendTenant(tenantId, reason),
-                          success: 'Clinic suspended.',
+                          success: l10n.tenantSuspended,
                           after: reload,
                         );
                       }
@@ -105,21 +109,20 @@ class TenantDetailPage extends ConsumerWidget {
                   ),
                 if (manage && status == 'suspended')
                   EcPrimaryButton(
-                    label: 'Reactivate',
+                    label: l10n.tenantReactivate,
                     compact: true,
                     onPressed: () async {
                       final reason = await showReasonDialog(
                         context,
-                        title: 'Reactivate clinic',
-                        message:
-                            'Requires a valid subscription. Access is restored only if backend checks pass.',
-                        confirmLabel: 'Reactivate',
+                        title: l10n.tenantReactivateTitle,
+                        message: l10n.tenantReactivateMessage,
+                        confirmLabel: l10n.tenantReactivate,
                       );
                       if (reason != null && context.mounted) {
                         await runAction(
                           context,
                           action: () => repo.reactivateTenant(tenantId, reason),
-                          success: 'Clinic reactivated.',
+                          success: l10n.tenantReactivated,
                           after: reload,
                         );
                       }
@@ -127,23 +130,21 @@ class TenantDetailPage extends ConsumerWidget {
                   ),
                 if (manage && status != 'closed')
                   EcSecondaryButton(
-                    label: 'Close clinic',
+                    label: l10n.tenantClose,
                     compact: true,
                     onPressed: () async {
                       final reason = await showReasonDialog(
                         context,
-                        title: 'Close clinic',
-                        message:
-                            'Closing is final: the subscription is cancelled and the clinic cannot be reopened. '
-                            'No clinical or financial data is deleted.',
-                        confirmLabel: 'Close clinic permanently',
+                        title: l10n.tenantClose,
+                        message: l10n.tenantCloseMessage,
+                        confirmLabel: l10n.tenantClosePermanently,
                         destructive: true,
                       );
                       if (reason != null && context.mounted) {
                         await runAction(
                           context,
                           action: () => repo.closeTenant(tenantId, reason),
-                          success: 'Clinic closed.',
+                          success: l10n.tenantClosed,
                           after: reload,
                         );
                       }
@@ -155,8 +156,9 @@ class TenantDetailPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
-                  message:
-                      'Provisioning failed (${job!['lastError']}). The clinic is not active yet. Retry when the cause is fixed.',
+                  message: l10n.tenantProvisioningFailed(
+                    '${job!['lastError']}',
+                  ),
                 ),
               ),
             if (t['statusReason'] != null)
@@ -164,31 +166,31 @@ class TenantDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcInlineMessage(
                   tone: EcStatusTone.info,
-                  message: 'Last status reason: ${t['statusReason']}',
+                  message: l10n.tenantLastStatusReason('${t['statusReason']}'),
                 ),
               ),
             Section(
-              title: 'Overview',
+              title: l10n.tenantOverview,
               child: KeyValues([
-                ('Tenant ID', t['tenantId']),
-                ('Slug', t['slug']),
-                ('Type', Fmt.humanize(t['clinicType'])),
-                ('Created', Fmt.dateTime(t['createdAt'])),
-                ('Approved', Fmt.dateTime(t['approvedAt'])),
-                ('Approved by', t['approvedBy']),
+                (l10n.fieldTenantId, t['tenantId']),
+                (l10n.fieldSlug, t['slug']),
+                (l10n.fieldType, Fmt.humanize(t['clinicType'])),
+                (l10n.fieldCreated, Fmt.dateTime(t['createdAt'])),
+                (l10n.fieldApproved, Fmt.dateTime(t['approvedAt'])),
+                (l10n.fieldApprovedBy, t['approvedBy']),
               ]),
             ),
             Section(
-              title: 'Owner',
+              title: l10n.fieldOwner,
               child: KeyValues([
-                ('Name', owner['fullName']),
-                ('Email', owner['email']),
-                ('Phone', owner['phone']),
-                ('Owner account ID', t['ownerUid']),
+                (l10n.fieldName, owner['fullName']),
+                (l10n.fieldEmail, owner['email']),
+                (l10n.fieldPhone, owner['phone']),
+                (l10n.fieldOwnerAccountId, t['ownerUid']),
               ]),
             ),
             Section(
-              title: 'Application',
+              title: l10n.tenantApplicationSection,
               child: application == null
                   ? const Text('—')
                   : TextButton(
@@ -196,57 +198,72 @@ class TenantDetailPage extends ConsumerWidget {
                         '/platform/applications/${application['applicationId']}',
                       ),
                       child: Text(
-                        '${application['applicationId']} (${Fmt.humanize(application['status'])})',
+                        l10n.tenantApplicationLink(
+                          context.ltr(application['applicationId']),
+                          statusLabel(l10n, application['status']),
+                        ),
                       ),
                     ),
             ),
             Section(
-              title: 'Subscription',
+              title: l10n.tenantSubscriptionSection,
               trailing:
                   manageSubs &&
                       (sub == null ||
                           ['expired', 'cancelled'].contains(sub['status']))
                   ? TextButton(
                       onPressed: () => _assign(context, ref, reload),
-                      child: const Text('Assign subscription'),
+                      child: Text(l10n.tenantAssignSubscription),
                     )
                   : null,
               child: sub == null
-                  ? const Text('No subscription.')
+                  ? Text(l10n.tenantNoSubscription)
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         KeyValues([
-                          ('Plan', '${sub['name']} (v${sub['planVersion']})'),
-                          ('Status', statusChip(sub['effectiveStatus'])),
                           (
-                            'Price',
-                            '${Fmt.money(sub['priceMinor'], sub['currency'])} / ${sub['billingInterval']}',
+                            l10n.fieldPlan,
+                            l10n.planNameVersion(
+                              '${sub['name']}',
+                              '${sub['planVersion']}',
+                            ),
                           ),
-                          ('Ends', Fmt.date(sub['endDate'])),
+                          (
+                            l10n.fieldStatus,
+                            statusChip(sub['effectiveStatus']),
+                          ),
+                          (
+                            l10n.fieldPrice,
+                            l10n.pricePerInterval(
+                              Fmt.money(sub['priceMinor'], sub['currency']),
+                              '${sub['billingInterval']}',
+                            ),
+                          ),
+                          (l10n.fieldEnds, Fmt.date(sub['endDate'])),
                         ]),
                         TextButton(
                           onPressed: () => context.go(
                             '/platform/subscriptions/${sub['subscriptionId']}',
                           ),
-                          child: const Text('Open subscription'),
+                          child: Text(l10n.tenantOpenSubscription),
                         ),
                       ],
                     ),
             ),
             if (job != null)
               Section(
-                title: 'Provisioning',
+                title: l10n.tenantProvisioningSection,
                 child: KeyValues([
-                  ('Job status', statusChip(job['status'])),
-                  ('Attempts', job['attempts']),
-                  ('Last error', job['lastError']),
+                  (l10n.fieldJobStatus, statusChip(job['status'])),
+                  (l10n.fieldAttempts, job['attempts']),
+                  (l10n.fieldLastError, job['lastError']),
                 ]),
               ),
             Section(
-              title: 'Audit history',
+              title: l10n.tenantAuditHistory,
               child: audit.isEmpty
-                  ? const Text('No entries.')
+                  ? Text(l10n.tenantNoEntries)
                   : Column(
                       children: [
                         for (final a in audit)
@@ -254,7 +271,7 @@ class TenantDetailPage extends ConsumerWidget {
                             dense: true,
                             title: Text(Fmt.humanize(a['action'])),
                             subtitle: Text(
-                              '${Fmt.dateTime(a['timestamp'])} · ${a['actorRole'] ?? 'system'}${a['reason'] != null ? ' · ${a['reason']}' : ''}',
+                              '${Fmt.dateTime(a['timestamp'])} · ${a['actorRole'] ?? l10n.platformActorSystem}${a['reason'] != null ? ' · ${a['reason']}' : ''}',
                             ),
                           ),
                       ],
@@ -292,7 +309,7 @@ class TenantDetailPage extends ConsumerWidget {
             reason: 'Assigned by platform admin',
             idempotencyKey: key,
           ),
-      success: 'Subscription assigned.',
+      success: context.l10n.tenantSubscriptionAssigned,
       after: reload,
     );
     if (done) _assignKeys.remove(attempt);
@@ -316,18 +333,19 @@ class _AssignDialogState extends ConsumerState<_AssignDialog> {
   @override
   Widget build(BuildContext context) {
     final plans = ref.watch(activePlansProvider);
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Assign subscription'),
+      title: Text(l10n.tenantAssignSubscription),
       content: SizedBox(
         width: 420,
         child: plans.when(
           loading: () => const LinearProgressIndicator(),
-          error: (e, _) => Text(failureText(e)),
+          error: (e, _) => Text(failureText(e, context.l10n)),
           data: (list) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               EcDropdown<String>(
-                label: 'Plan',
+                label: l10n.fieldPlan,
                 items: [for (final p in list) p['planId'] as String],
                 value: _plan,
                 itemLabel: (id) =>
@@ -338,7 +356,7 @@ class _AssignDialogState extends ConsumerState<_AssignDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: _trial,
                 onChanged: (v) => setState(() => _trial = v ?? false),
-                title: const Text('Start as a trial'),
+                title: Text(l10n.tenantStartAsTrial),
               ),
             ],
           ),
@@ -347,13 +365,13 @@ class _AssignDialogState extends ConsumerState<_AssignDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _plan == null
               ? null
               : () => Navigator.of(context).pop((_plan!, _trial)),
-          child: const Text('Assign'),
+          child: Text(l10n.actionAssign),
         ),
       ],
     );

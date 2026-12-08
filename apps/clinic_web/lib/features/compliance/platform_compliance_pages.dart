@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart' show AppL10nContext, BidiTextContext;
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ class PlatformCompliancePage extends ConsumerWidget {
       ref.invalidate(complianceReviewQueueProvider);
     }
 
+    final t = context.l10n;
     return AsyncBody<Json>(
       value: ref.watch(complianceOverviewProvider),
       onRetry: reload,
@@ -36,21 +38,19 @@ class PlatformCompliancePage extends ConsumerWidget {
         padding: const EdgeInsets.all(EcSpacing.lg),
         children: [
           PageHeader(
-            title: 'Compliance registers',
-            subtitle:
-                'Country, jurisdiction and authority registers, and the evidence clinics submit against them.',
+            title: t.complianceRegistersTitle,
+            subtitle: t.complianceRegistersSubtitle,
             actions: [
               if (canManage)
                 EcSecondaryButton(
-                  label: 'Seed baseline registers',
+                  label: t.complianceSeedBaseline,
                   compact: true,
                   onPressed: () => runAction(
                     context,
                     action: ref
                         .read(controlPlaneRepositoryProvider)
                         .seedComplianceProfiles,
-                    success:
-                        'Baseline registers checked. Existing registers were not changed.',
+                    success: t.complianceSeedDone,
                     after: reload,
                   ),
                 ),
@@ -65,20 +65,25 @@ class PlatformCompliancePage extends ConsumerWidget {
             spacing: EcSpacing.sm,
             runSpacing: EcSpacing.sm,
             children: [
-              EcStatusChip(label: 'Registers: ${o['profiles']}'),
               EcStatusChip(
-                label:
-                    'Awaiting legal validation: ${o['profilesAwaitingLegalValidation']}',
+                label: t.complianceRegistersCount('${o['profiles']}'),
+              ),
+              EcStatusChip(
+                label: t.complianceAwaitingLegalCount(
+                  '${o['profilesAwaitingLegalValidation']}',
+                ),
                 tone: EcStatusTone.warning,
               ),
               EcStatusChip(
-                label:
-                    'Evidence awaiting review: ${o['evidenceAwaitingReview']}',
+                label: t.complianceEvidenceAwaitingCount(
+                  '${o['evidenceAwaitingReview']}',
+                ),
                 tone: EcStatusTone.info,
               ),
               EcStatusChip(
-                label:
-                    'Confirmed applicabilities: ${o['confirmedApplicabilities']}',
+                label: t.complianceConfirmedApplicabilitiesCount(
+                  '${o['confirmedApplicabilities']}',
+                ),
               ),
             ],
           ),
@@ -96,8 +101,9 @@ class _ReviewQueue extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     return Section(
-      title: 'Evidence waiting for review',
+      title: t.complianceEvidenceWaiting,
       child: ref
           .watch(complianceReviewQueueProvider)
           .when(
@@ -106,7 +112,7 @@ class _ReviewQueue extends ConsumerWidget {
               onRetry: () => ref.invalidate(complianceReviewQueueProvider),
             ),
             data: (items) => items.isEmpty
-                ? const Text('Nothing is waiting for review.')
+                ? Text(t.complianceNothingWaiting)
                 : Column(
                     children: [
                       for (final e in items)
@@ -115,17 +121,23 @@ class _ReviewQueue extends ConsumerWidget {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             e['profileKey'] != null
-                                ? '${humanizeKey(e['requirementKey'])} · ${e['profileKey']}'
-                                : 'Credential document',
+                                ? t.complianceQueueTitle(
+                                    humanizeKey(e['requirementKey']),
+                                    context.ltr(e['profileKey']),
+                                  )
+                                : t.complianceCredentialDocument,
                           ),
                           subtitle: Text(
-                            'Clinic ${e['tenantId']} · submitted ${Fmt.dateTime(e['uploadedAt'])}',
+                            t.complianceQueueSubtitle(
+                              context.ltr(e['tenantId']),
+                              Fmt.dateTime(e['uploadedAt']),
+                            ),
                           ),
                           // a button's minimum width is unbounded in a ListTile
                           trailing: SizedBox(
                             width: 110,
                             child: EcSecondaryButton(
-                              label: 'Review',
+                              label: t.complianceReview,
                               compact: true,
                               onPressed: () => context.go(
                                 '/platform/compliance/tenants/${e['tenantId']}',
@@ -145,8 +157,9 @@ class _Profiles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     return Section(
-      title: 'Registers',
+      title: t.complianceRegisters,
       child: ref
           .watch(complianceProfilesProvider)
           .when(
@@ -155,9 +168,9 @@ class _Profiles extends ConsumerWidget {
               onRetry: () => ref.invalidate(complianceProfilesProvider),
             ),
             data: (items) => items.isEmpty
-                ? const EcEmptyState(
-                    title: 'No registers yet',
-                    message: 'Seed the baseline registers to start.',
+                ? EcEmptyState(
+                    title: t.complianceNoRegistersYet,
+                    message: t.complianceSeedToStart,
                     icon: Icons.fact_check_outlined,
                   )
                 : Column(
@@ -181,18 +194,22 @@ class _Profiles extends ConsumerWidget {
                                     style: EcTypography.bodyStrong,
                                   ),
                                   EcStatusChip(
-                                    label:
-                                        '${p['countryCode']} · ${humanizeKey(p['jurisdiction'])}',
+                                    label: t.complianceJurisdictionChip(
+                                      context.ltr(p['countryCode']),
+                                      humanizeKey(p['jurisdiction']),
+                                    ),
                                   ),
                                   EcStatusChip(
-                                    label: 'Version ${p['version']}',
+                                    label: t.complianceVersion(
+                                      '${p['version']}',
+                                    ),
                                   ),
                                   EcStatusChip(
                                     label:
                                         (p['legalReview'] as Map)['status'] ==
                                             'reviewed'
-                                        ? 'Validated by counsel'
-                                        : 'Not validated by counsel',
+                                        ? t.complianceValidatedByCounsel
+                                        : t.complianceNotValidatedByCounsel,
                                     tone:
                                         (p['legalReview'] as Map)['status'] ==
                                             'reviewed'
@@ -202,7 +219,10 @@ class _Profiles extends ConsumerWidget {
                                 ],
                               ),
                               Text(
-                                '${(p['authority'] as Map)['name']} · ${(p['requirements'] as List).length} requirements',
+                                t.complianceRequirementsCount(
+                                  (p['requirements'] as List).length,
+                                  '${(p['authority'] as Map)['name']}',
+                                ),
                                 style: EcTypography.helper,
                               ),
                             ],
@@ -239,16 +259,21 @@ class TenantCompliancePage extends ConsumerWidget {
       onRetry: reload,
       builder: (d) {
         final profiles = (d['profiles']! as List).cast<Json>();
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'Clinic compliance',
-              subtitle:
-                  'Clinic $tenantId · country ${d['countryCode'] ?? 'not assigned'}',
+              title: t.complianceClinicTitle,
+              subtitle: t.complianceClinicSubtitle(
+                context.ltr(tenantId),
+                d['countryCode'] == null
+                    ? t.complianceCountryNotAssigned
+                    : context.ltr(d['countryCode']),
+              ),
               actions: [
                 EcSecondaryButton(
-                  label: 'Back',
+                  label: t.back,
                   compact: true,
                   onPressed: () => context.go('/platform/compliance'),
                 ),
@@ -260,7 +285,7 @@ class TenantCompliancePage extends ConsumerWidget {
             ),
             const SizedBox(height: EcSpacing.sm),
             Text(
-              readinessLabel(d['readiness']),
+              readinessLabel(t, d['readiness']),
               key: const Key('readiness-text'),
             ),
             const SizedBox(height: EcSpacing.lg),
@@ -305,21 +330,21 @@ class _TenantProfileCard extends ConsumerWidget {
     final key = '${p['key']}';
     final status = '${(p['applicability'] as Map)['status']}';
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
 
     Future<void> setApplicability(String to, String title) async {
       final reason = await showReasonDialog(
         context,
         title: title,
-        message:
-            'This decides whether the register applies to this clinic. It is recorded with your reason.',
-        confirmLabel: 'Confirm',
+        message: t.complianceApplicabilityMessage,
+        confirmLabel: t.confirm,
       );
       if (reason == null || !context.mounted) return;
       await runAction(
         context,
         action: () =>
             repo.setComplianceApplicability(tenantId, key, to, reason),
-        success: 'Applicability updated.',
+        success: t.complianceApplicabilityUpdated,
         after: onChanged,
       );
     }
@@ -335,11 +360,11 @@ class _TenantProfileCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('${p['title']}', style: EcTypography.subsectionTitle),
-              EcStatusChip(label: 'Version ${p['version']}'),
+              EcStatusChip(label: t.complianceVersion('${p['version']}')),
               EcStatusChip(
                 label: (p['legalReview'] as Map)['status'] == 'reviewed'
-                    ? 'Validated by counsel'
-                    : 'Not validated by counsel',
+                    ? t.complianceValidatedByCounsel
+                    : t.complianceNotValidatedByCounsel,
                 tone: (p['legalReview'] as Map)['status'] == 'reviewed'
                     ? EcStatusTone.success
                     : EcStatusTone.warning,
@@ -347,10 +372,10 @@ class _TenantProfileCard extends ConsumerWidget {
               EcStatusChip(
                 key: Key('applicability-$key'),
                 label: status == 'applies'
-                    ? 'Applies'
+                    ? t.complianceApplies
                     : status == 'not_applicable'
-                    ? 'Does not apply'
-                    : 'Not confirmed',
+                    ? t.complianceDoesNotApply
+                    : t.complianceNotConfirmed,
                 tone: status == 'applies'
                     ? EcStatusTone.info
                     : EcStatusTone.neutral,
@@ -364,28 +389,28 @@ class _TenantProfileCard extends ConsumerWidget {
                 if (status != 'applies')
                   EcSecondaryButton(
                     key: Key('apply-$key'),
-                    label: 'Confirm it applies',
+                    label: t.complianceConfirmApplies,
                     compact: true,
                     onPressed: () => setApplicability(
                       'applies',
-                      'Confirm that this register applies?',
+                      t.complianceConfirmAppliesTitle,
                     ),
                   ),
                 if (status != 'not_applicable')
                   EcSecondaryButton(
-                    label: 'Mark not applicable',
+                    label: t.complianceMarkNotApplicable,
                     compact: true,
                     onPressed: () => setApplicability(
                       'not_applicable',
-                      'Mark this register not applicable?',
+                      t.complianceMarkRegisterNaTitle,
                     ),
                   ),
                 if (status != 'unknown')
                   EcSecondaryButton(
-                    label: 'Reset to unknown',
+                    label: t.complianceResetUnknown,
                     compact: true,
                     onPressed: () =>
-                        setApplicability('unknown', 'Reset applicability?'),
+                        setApplicability('unknown', t.complianceResetTitle),
                   ),
               ],
             ),
@@ -426,26 +451,25 @@ class _TenantRequirement extends ConsumerWidget {
     final status = '${r['status']}';
     final repo = ref.read(controlPlaneRepositoryProvider);
     final eid = r['evidenceId'] as String?;
+    final t = context.l10n;
 
     Future<void> decide(String decision) async {
       String? note;
       if (decision == 'reject') {
         note = await showReasonDialog(
           context,
-          title: 'Reject this evidence?',
-          message:
-              'The clinic will see your reason and can upload new evidence.',
-          confirmLabel: 'Reject',
+          title: t.complianceRejectEvidenceTitle,
+          message: t.complianceRejectEvidenceMessage,
+          confirmLabel: t.complianceReject,
           destructive: true,
         );
         if (note == null || !context.mounted) return;
       } else {
         final ok = await showEcConfirmDialog(
           context,
-          title: 'Approve this evidence?',
-          message:
-              'Only approve after you have checked the document. The approval expires with the document.',
-          confirmLabel: 'Approve',
+          title: t.complianceApproveEvidenceTitle,
+          message: t.complianceApproveEvidenceMessage,
+          confirmLabel: t.complianceApprove,
         );
         if (!ok || !context.mounted) return;
       }
@@ -456,8 +480,8 @@ class _TenantRequirement extends ConsumerWidget {
           'note': ?note,
         }),
         success: decision == 'accept'
-            ? 'Evidence approved.'
-            : 'Evidence rejected.',
+            ? t.complianceEvidenceApproved
+            : t.complianceEvidenceRejected,
         after: onChanged,
       );
     }
@@ -466,8 +490,8 @@ class _TenantRequirement extends ConsumerWidget {
       final reason = await showReasonDialog(
         context,
         title: title,
-        message: 'This is recorded with your reason.',
-        confirmLabel: 'Confirm',
+        message: t.complianceRecordedWithReason,
+        confirmLabel: t.confirm,
       );
       if (reason == null || !context.mounted) return;
       await runAction(
@@ -478,7 +502,7 @@ class _TenantRequirement extends ConsumerWidget {
           '${r['key']}',
           {'status': to, 'reason': reason},
         ),
-        success: 'Requirement updated.',
+        success: t.complianceRequirementUpdated,
         after: onChanged,
       );
     }
@@ -496,14 +520,14 @@ class _TenantRequirement extends ConsumerWidget {
               Text('${r['title']}', style: EcTypography.bodyStrong),
               EcStatusChip(
                 key: Key('status-${r['key']}'),
-                label: complianceStatusLabel(status),
+                label: complianceStatusLabel(t, status),
                 tone: complianceStatusTone(status),
               ),
             ],
           ),
           if (r['expiresAt'] != null)
             Text(
-              'Valid until ${Fmt.date(r['expiresAt'])}',
+              t.complianceValidUntil(Fmt.date(r['expiresAt'])),
               style: EcTypography.helper,
             ),
           if (canReview)
@@ -513,7 +537,7 @@ class _TenantRequirement extends ConsumerWidget {
                 if (eid != null)
                   EcSecondaryButton(
                     key: Key('download-${r['key']}'),
-                    label: 'Download file',
+                    label: t.complianceDownloadFile,
                     compact: true,
                     onPressed: () => runAction(
                       context,
@@ -527,40 +551,38 @@ class _TenantRequirement extends ConsumerWidget {
                           bytes,
                         );
                       },
-                      success: 'File downloaded.',
+                      success: t.complianceFileDownloaded,
                     ),
                   ),
                 if (status == 'under_review' && eid != null) ...[
                   EcPrimaryButton(
                     key: Key('accept-${r['key']}'),
-                    label: 'Approve',
+                    label: t.complianceApprove,
                     compact: true,
                     onPressed: () => decide('accept'),
                   ),
                   EcSecondaryButton(
                     key: Key('reject-${r['key']}'),
-                    label: 'Reject',
+                    label: t.complianceReject,
                     compact: true,
                     onPressed: () => decide('reject'),
                   ),
                 ],
                 if (status != 'not_applicable')
                   EcSecondaryButton(
-                    label: 'Mark not applicable',
+                    label: t.complianceMarkNotApplicable,
                     compact: true,
                     onPressed: () => setStatus(
                       'not_applicable',
-                      'Mark this requirement not applicable?',
+                      t.complianceMarkRequirementNaTitle,
                     ),
                   ),
                 if (status == 'not_applicable')
                   EcSecondaryButton(
-                    label: 'Ask for evidence again',
+                    label: t.complianceAskEvidenceAgain,
                     compact: true,
-                    onPressed: () => setStatus(
-                      'pending_evidence',
-                      'Reopen this requirement?',
-                    ),
+                    onPressed: () =>
+                        setStatus('pending_evidence', t.complianceReopenTitle),
                   ),
               ],
             ),
@@ -584,8 +606,9 @@ class _TenantCredentials extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return Section(
-      title: 'Credentials',
+      title: t.complianceCredentials,
       child: ref
           .watch(platformComplianceCredentialsProvider(tenantId))
           .when(
@@ -596,7 +619,7 @@ class _TenantCredentials extends ConsumerWidget {
               ),
             ),
             data: (items) => items.isEmpty
-                ? const Text('No credentials recorded.')
+                ? Text(t.complianceNoCredentials)
                 : Column(
                     children: [
                       for (final c in items)
@@ -617,11 +640,12 @@ class _TenantCredentials extends ConsumerWidget {
                                     style: EcTypography.bodyStrong,
                                   ),
                                   EcStatusChip(
-                                    label: validityLabel(c['validity']),
+                                    label: validityLabel(t, c['validity']),
                                     tone: validityTone(c['validity']),
                                   ),
                                   EcStatusChip(
                                     label: verificationLabel(
+                                      t,
                                       (c['verification'] as Map?)?['status'],
                                     ),
                                     tone: verificationTone(
@@ -631,7 +655,10 @@ class _TenantCredentials extends ConsumerWidget {
                                 ],
                               ),
                               Text(
-                                '${c['authorityName']} · No. ${c['number']}',
+                                t.complianceCredentialLine(
+                                  '${c['authorityName']}',
+                                  context.ltr(c['number']),
+                                ),
                                 style: EcTypography.helper,
                               ),
                               if (canReview &&
@@ -642,7 +669,7 @@ class _TenantCredentials extends ConsumerWidget {
                                   spacing: EcSpacing.sm,
                                   children: [
                                     EcPrimaryButton(
-                                      label: 'Verify',
+                                      label: t.complianceVerify,
                                       compact: true,
                                       onPressed: () => runAction(
                                         context,
@@ -652,20 +679,21 @@ class _TenantCredentials extends ConsumerWidget {
                                               '${c['credentialId']}',
                                               {'decision': 'verify'},
                                             ),
-                                        success: 'Credential verified.',
+                                        success: t.complianceCredentialVerified,
                                         after: onChanged,
                                       ),
                                     ),
                                     EcSecondaryButton(
-                                      label: 'Reject',
+                                      label: t.complianceReject,
                                       compact: true,
                                       onPressed: () async {
                                         final note = await showReasonDialog(
                                           context,
-                                          title: 'Reject this credential?',
-                                          message:
-                                              'The clinic will see your reason.',
-                                          confirmLabel: 'Reject',
+                                          title:
+                                              t.complianceRejectCredentialTitle,
+                                          message: t
+                                              .complianceRejectCredentialMessage,
+                                          confirmLabel: t.complianceReject,
                                           destructive: true,
                                         );
                                         if (note == null || !context.mounted) {
@@ -682,7 +710,8 @@ class _TenantCredentials extends ConsumerWidget {
                                                   'note': note,
                                                 },
                                               ),
-                                          success: 'Credential rejected.',
+                                          success:
+                                              t.complianceCredentialRejected,
                                           after: onChanged,
                                         );
                                       },

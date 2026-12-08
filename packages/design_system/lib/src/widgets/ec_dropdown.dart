@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../tokens/ec_colors.dart';
 import '../tokens/ec_dimensions.dart';
+import 'ec_texts.dart';
 
 /// Standard dropdown, styled like [EcTextField].
 ///
@@ -118,7 +119,7 @@ class _EcDropdownState<T> extends State<EcDropdown<T>> {
     final empty = !isLoading && blockedBy == null && items.isEmpty;
     final enabled = !isLoading && blockedBy == null && items.isNotEmpty;
     final helper = isLoading
-        ? (widget.loadingText ?? 'Loading…')
+        ? (widget.loadingText ?? EcTexts.of(context).loadingEllipsis)
         : blockedBy ?? (empty ? widget.emptyText : null) ?? widget.helperText;
     final dropdown = DropdownButtonFormField<T>(
       focusNode: _field,

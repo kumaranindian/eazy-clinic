@@ -67,6 +67,7 @@ Failure:
 ## 6. Pagination, filtering, sorting
 
 - Cursor pagination: `?limit=20&cursor=<opaque>`; default 20, max 100. Response `meta.page`.
+- Optional total: lists that support it (`GET /patients` so far) accept `withTotal=true` and add `meta.page.total`, the number of matches for the same filters (a Firestore count aggregation, one read per 1000 matches). Clients use it for numbered pages ("21–40 of 135"); without it, `total` is absent. Pages are still walked with cursors: page N uses the cursor page N-1 returned.
 - Filters as query parameters with documented allow-lists (e.g. `?status=booked&branchId=…&from=…&to=…`). Unknown filters → 422.
 - Sorting: `?sort=createdAt:desc` from an allow-list matching available indexes.
 - **Do not put PHI/PII in query strings where avoidable** (logs/proxies). Search by phone/name uses POST `/…/search` with a body.
@@ -135,7 +136,7 @@ Patient routes live under `/patient/...`, are authenticated but not tenant-scope
 Laboratory routes live under `/laboratory/...` (plus `/consultations/{id}/lab-orders`). Manual order creation requires `Idempotency-Key`; verify and publish are idempotent and report `idempotentReplay: true` on a repeat. Report files are returned only by authenticated `download` routes with `Cache-Control: private, no-store`; no route returns a storage path or a public URL. Endpoint list: `docs/phase-9/API_SPECIFICATION.md`.
 
 ## Phase 10 conventions
-Notification routes: staff `/notifications...`, administration `/admin/notification-...`, patient `/patient/notifications...`. A notification carries a resource type and id, never data; the target route authorizes again. Reports are `GET /reports/{kind}` with `from`, `to`, `branchId`, `doctorId` and return summary, table, definitions, `generatedAt` and `truncated`. Exports are `POST /reports/exports` then an authenticated `download`; no route returns a storage path or public link. Endpoint list: `docs/phase-10/API_SPECIFICATION.md`.
+Notification routes: staff `/notifications...`, administration `/admin/notification-...`, patient `/patient/notifications...`. A notification carries a resource type and id, never data; the target route authorizes again. Reports are `GET /reports/{kind}` with `from`, `to`, `branchId`, `doctorId` and return summary, table, definitions, `generatedAt` and `truncated`. Exports are `POST /reports/exports` then an authenticated `download`; no route returns a storage path or public link. Endpoint list: `docs/phase-10/API_SPECIFICATION.md`. Bulk CSV import (`/imports`): `docs/api/BULK_IMPORT.md`.
 
 ## Phase 12 additions
 PDF downloads: `GET /billing/invoices/{id}/pdf` (not for drafts), `GET /billing/receipts/{id}/pdf`, `GET /prescriptions/{id}/pdf` (issued only), and for patients `GET /patient/clinics/{cid}/invoices|receipts|prescriptions/{id}/pdf`. They use the permission, scope and audit of the matching detail route and return `application/pdf` with `Cache-Control: private, no-store`. Role adjustments: `PUT /roles/{role}/permissions`, `POST /roles/{role}/permissions/reset`. Platform administrators: `GET/POST /platform/admins`, `POST /platform/admins/{uid}/revoke`.

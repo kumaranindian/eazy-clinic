@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -22,8 +23,47 @@ const _kinds = [
   ('billing', 'Billing'),
 ];
 
-String _pct(Object? v) =>
-    v is num ? '${(v * 100).toStringAsFixed(1)}%' : 'Not enough data';
+/// Report name in the user's language.
+String _kindLabel(AppLocalizations t, String kind) => switch (kind) {
+  'appointments' => t.navAppointments,
+  'queues' => t.reportKindQueues,
+  'patients' => t.navPatients,
+  'consultations' => t.reportKindConsultations,
+  'laboratory' => t.navLaboratory,
+  'billing' => t.navBilling,
+  _ => Fmt.humanize(kind),
+};
+
+/// Dashboard tile label in the user's language ([fallback] is the English).
+String _tileLabel(
+  AppLocalizations t,
+  String kind,
+  String key,
+  String fallback,
+) => switch ((kind, key)) {
+  ('appointments', 'total') => t.navAppointments,
+  ('appointments', 'completed') => t.statusCompleted,
+  ('appointments', 'cancelled') => t.statusCancelled,
+  ('appointments', 'noShowRate') => t.reportNoShowRate,
+  ('queues', 'tokens') => t.reportQueueTokens,
+  ('patients', 'registrations') => t.reportNewRegistrations,
+  ('patients', 'activePatients') => t.reportActivePatients,
+  ('consultations', 'total') => t.reportKindConsultations,
+  ('laboratory', 'ordersCreated') => t.navLabOrders,
+  ('laboratory', 'reportsPublished') => t.reportReportsPublished,
+  ('billing', 'grossBilled') => t.reportGrossBilled,
+  ('billing', 'collected') => t.statusCollected,
+  ('billing', 'refunded') => t.statusRefunded,
+  ('billing', 'outstandingOnInvoicesInRange') => t.reportOutstandingOnInvoices,
+  _ => fallback,
+};
+
+String _pct(AppLocalizations t, Object? v) => v is num
+    ? '${RegionalDisplay.number(v * 100, decimalDigits: 1)}%'
+    : t.reportNotEnoughData;
+
+/// A count from the API in the user's number format.
+String _num(Object? v) => v is num ? RegionalDisplay.number(v) : '${v ?? '—'}';
 
 /// Date range filters shared by the report screens.
 class _RangeBar extends StatefulWidget {
@@ -60,21 +100,27 @@ class _RangeBarState extends State<_RangeBar> {
     children: [
       SizedBox(
         width: 190,
-        child: EcTextField(label: 'From (YYYY-MM-DD)', controller: _f),
+        child: EcTextField(label: context.l10n.reportFromIso, controller: _f),
       ),
       SizedBox(
         width: 190,
-        child: EcTextField(label: 'To (YYYY-MM-DD)', controller: _t),
+        child: EcTextField(label: context.l10n.reportToIso, controller: _t),
       ),
       sized(
         EcSecondaryButton(
           key: const Key('apply-range'),
-          label: 'Apply',
+          label: context.l10n.actionApply,
           onPressed: () {
             final ok = RegExp(r'^\d{4}-\d{2}-\d{2}$');
             if (!ok.hasMatch(_f.text.trim()) || !ok.hasMatch(_t.text.trim())) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Use dates like 2026-06-01.')),
+                SnackBar(
+                  content: Text(
+                    context.l10n.reportDateFormatHint(
+                      context.ltr('2026-06-01'),
+                    ),
+                  ),
+                ),
               );
               return;
             }
@@ -141,20 +187,17 @@ class _DashState extends ConsumerState<ReportsDashboardPage> {
       'to': _to,
       'branchId': branch ?? '',
     });
+    final t = context.l10n;
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
-        const PageHeader(
-          title: 'Reports',
-          subtitle:
-              'Figures computed from the clinic\'s own records for the period you choose.',
-        ),
+        PageHeader(title: t.navReports, subtitle: t.reportsSubtitle),
         _RangeBar(
           from: _from,
           to: _to,
-          onApply: (f, t) => setState(() {
+          onApply: (f, to) => setState(() {
             _from = f;
-            _to = t;
+            _to = to;
           }),
         ),
         const SizedBox(height: EcSpacing.lg),
@@ -169,15 +212,20 @@ class _DashState extends ConsumerState<ReportsDashboardPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Last updated ${Fmt.dateTime(d['generatedAt'])} · period ${d['from']} to ${d['to']} (${d['timezone']})',
+                  t.reportFreshness(
+                    Fmt.dateTime(d['generatedAt']),
+                    RegionalDisplay.shortDate(d['from']),
+                    RegionalDisplay.shortDate(d['to']),
+                    context.ltr(d['timezone']),
+                  ),
                   key: const Key('freshness'),
                   style: EcTypography.bodySecondary,
                 ),
                 const SizedBox(height: EcSpacing.md),
-                for (final (kind, label) in _kinds)
+                for (final (kind, _) in _kinds)
                   _SectionCard(
                     kind: kind,
-                    label: label,
+                    label: _kindLabel(t, kind),
                     section: (sections[kind] as Map?)?.cast<String, Object?>(),
                     tiles: _tiles[kind] ?? const [],
                     from: _from,
@@ -185,7 +233,7 @@ class _DashState extends ConsumerState<ReportsDashboardPage> {
                   ),
                 if (trend != null)
                   Section(
-                    title: 'Appointments per day',
+                    title: t.reportPerDay,
                     child: Column(
                       children: [
                         for (final p
@@ -193,8 +241,8 @@ class _DashState extends ConsumerState<ReportsDashboardPage> {
                                 .cast<Map<String, Object?>>())
                           ListTile(
                             dense: true,
-                            title: Text('${p['date']}'),
-                            trailing: Text('${p['value']}'),
+                            title: Text(RegionalDisplay.shortDate(p['date'])),
+                            trailing: Text(_num(p['value'])),
                           ),
                       ],
                     ),
@@ -230,6 +278,7 @@ class _SectionCard extends StatelessWidget {
     final available = section?['available'] == true;
     final summary = ((section?['summary'] as Map?) ?? const {})
         .cast<String, Object?>();
+    final t = context.l10n;
     return Section(
       title: label,
       trailing: available
@@ -237,12 +286,12 @@ class _SectionCard extends StatelessWidget {
               key: Key('open-$kind'),
               onPressed: () =>
                   context.go('/clinic/reports/$kind?from=$from&to=$to'),
-              child: const Text('Open report'),
+              child: Text(t.reportOpen),
             )
           : null,
       child: !available
           ? Text(
-              'Not available for your role or plan.',
+              t.reportUnavailable,
               key: Key('unavailable-$kind'),
               style: EcTypography.bodySecondary,
             )
@@ -250,9 +299,9 @@ class _SectionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (section?['truncated'] == true)
-                  const EcInlineMessage(
+                  EcInlineMessage(
                     tone: EcStatusTone.warning,
-                    message: 'Too many records: these figures are incomplete.',
+                    message: t.reportTruncated,
                   ),
                 Wrap(
                   spacing: EcSpacing.md,
@@ -267,14 +316,17 @@ class _SectionCard extends StatelessWidget {
                             children: [
                               Text(
                                 switch (f) {
-                                  'pct' => _pct(summary[k]),
+                                  'pct' => _pct(t, summary[k]),
                                   'money' => Fmt.money(summary[k]),
-                                  _ => '${summary[k] ?? '—'}',
+                                  _ => _num(summary[k]),
                                 },
                                 key: Key('kpi-$kind-$k'),
                                 style: EcTypography.sectionTitle,
                               ),
-                              Text(l, style: EcTypography.bodySecondary),
+                              Text(
+                                _tileLabel(t, kind, k, l),
+                                style: EcTypography.bodySecondary,
+                              ),
                             ],
                           ),
                         ),
@@ -317,12 +369,8 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
     });
     final canExport = can(ref, ClinicPermission.reportsExport);
     final repo = ref.read(controlPlaneRepositoryProvider);
-    final label = _kinds
-        .firstWhere(
-          (k) => k.$1 == widget.kind,
-          orElse: () => (widget.kind, widget.kind),
-        )
-        .$2;
+    final t = context.l10n;
+    final label = _kindLabel(t, widget.kind);
 
     Future<void> export(String format) async {
       final messenger = ScaffoldMessenger.of(context);
@@ -340,17 +388,13 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
           bytes,
         );
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Export downloaded. The file link expires in 6 hours.',
-            ),
-          ),
+          SnackBar(content: Text(t.reportExportDownloadedExpiry)),
         );
         ref.invalidate(listProvider);
       } on Object catch (e) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(failureText(e)),
+            content: Text(failureText(e, t)),
             backgroundColor: EcColors.error,
           ),
         );
@@ -362,24 +406,27 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
       children: [
         PageHeader(
           title: label,
-          subtitle: 'Period $_from to $_to',
+          subtitle: t.reportPeriod(
+            RegionalDisplay.shortDate(_from),
+            RegionalDisplay.shortDate(_to),
+          ),
           actions: [
             TextButton(
               onPressed: () => context.go('/clinic/reports'),
-              child: const Text('All reports'),
+              child: Text(t.reportAll),
             ),
             if (canExport) ...[
               sized(
                 EcSecondaryButton(
                   key: const Key('export-csv'),
-                  label: 'Export CSV',
+                  label: t.reportExportCsv,
                   onPressed: () => export('csv'),
                 ),
               ),
               sized(
                 EcSecondaryButton(
                   key: const Key('export-pdf'),
-                  label: 'Export PDF',
+                  label: t.reportExportPdf,
                   onPressed: () => export('pdf'),
                 ),
               ),
@@ -389,9 +436,9 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
         _RangeBar(
           from: _from,
           to: _to,
-          onApply: (f, t) => setState(() {
+          onApply: (f, to) => setState(() {
             _from = f;
-            _to = t;
+            _to = to;
           }),
         ),
         const SizedBox(height: EcSpacing.lg),
@@ -411,7 +458,7 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Last updated ${Fmt.dateTime(d['generatedAt'])}',
+                  t.reportLastUpdated(Fmt.dateTime(d['generatedAt'])),
                   key: const Key('freshness'),
                   style: EcTypography.bodySecondary,
                 ),
@@ -423,7 +470,7 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
                     message: n,
                   ),
                 Section(
-                  title: 'Summary',
+                  title: t.reportSummary,
                   child: KeyValues([
                     for (final e in summary.entries)
                       if (e.value is num ||
@@ -437,22 +484,21 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
                             ),
                           ),
                           e.key.toLowerCase().contains('rate')
-                              ? _pct(e.value)
+                              ? _pct(t, e.value)
                               : (e.value is int &&
                                     widget.kind == 'billing' &&
                                     e.key != 'invoices')
                               ? Fmt.money(e.value)
+                              : e.value is num
+                              ? _num(e.value)
                               : e.value,
                         ),
                   ]),
                 ),
                 Section(
-                  title: 'Table',
+                  title: t.reportTable,
                   child: rows.isEmpty
-                      ? const Text(
-                          'No records in this period.',
-                          key: Key('no-rows'),
-                        )
+                      ? Text(t.reportNoRows, key: const Key('no-rows'))
                       : SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: DataTable(
@@ -479,7 +525,7 @@ class _DetailState extends ConsumerState<ReportDetailPage> {
                         ),
                 ),
                 Section(
-                  title: 'How these figures are calculated',
+                  title: t.reportHowCalculated,
                   child: KeyValues([
                     for (final e in defs.entries)
                       (
@@ -510,13 +556,14 @@ class _ExportHistory extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final q = Query('/reports/exports', const {'limit': '10'});
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return Section(
-      title: 'Your recent exports',
+      title: t.reportRecentExports,
       child: AsyncBody(
         value: ref.watch(listProvider(q)),
         onRetry: () => ref.invalidate(listProvider(q)),
         builder: (items) {
-          if (items.isEmpty) return const Text('No exports yet.');
+          if (items.isEmpty) return Text(t.reportNoExports);
           return Column(
             children: [
               for (final e in items)
@@ -524,10 +571,13 @@ class _ExportHistory extends ConsumerWidget {
                   key: Key('export-${e['exportId']}'),
                   dense: true,
                   title: Text(
-                    '${Fmt.humanize(e['report'])} · ${('${e['format']}').toUpperCase()}',
+                    '${_kindLabel(t, '${e['report']}')} · ${('${e['format']}').toUpperCase()}',
                   ),
                   subtitle: Text(
-                    '${Fmt.dateTime(e['requestedAt'])} · ${e['rows'] ?? 0} rows',
+                    t.reportExportRows(
+                      Fmt.dateTime(e['requestedAt']),
+                      e['rows'] is num ? (e['rows']! as num).toInt() : 0,
+                    ),
                   ),
                   leading: statusChip(
                     e['expired'] == true ? 'expired' : e['status'],
@@ -546,9 +596,9 @@ class _ExportHistory extends ConsumerWidget {
                                 b,
                               );
                             },
-                            success: 'Export downloaded',
+                            success: t.reportExportDownloaded,
                           ),
-                          child: const Text('Download'),
+                          child: Text(t.actionDownload),
                         )
                       : null,
                 ),

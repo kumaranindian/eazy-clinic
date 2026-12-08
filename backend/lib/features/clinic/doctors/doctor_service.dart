@@ -198,10 +198,16 @@ class DoctorService {
 
   // ----------------------------------------------------------------- create
 
+  /// Creates a doctor profile.
+  ///
+  /// With [dryRun] the request is fully checked (fields, permissions, branch
+  /// scope, uniqueness) and nothing is written: bulk imports use it to
+  /// validate a file before importing it.
   Future<Map<String, Object?>> create(
     TenantContext t,
     Map<String, Object?> body, {
     String? requestId,
+    bool dryRun = false,
   }) async {
     t.require(ClinicPermission.doctorsCreate);
     final input = _parse(
@@ -240,6 +246,7 @@ class DoctorService {
         'A doctor with this registration number already exists.',
       );
     }
+    if (dryRun) return const {'valid': true};
     final id = 'doc_${newId(length: 12)}';
     final now = _d.now;
     final doc = <String, Object?>{

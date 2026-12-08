@@ -7,6 +7,11 @@ been reviewed by native speakers or a professional translator and must not be
 used for legal, clinical or consent wording (see docs/phase-13).
 """
 import json, os
+
+# Retired (8 Dec 2026): the ARB files are now the source of truth (about 2,500
+# keys). This table holds only the first 116 and would overwrite the rest.
+# Add strings with scripts/l10n_merge.js instead (see CODING_STANDARDS 6b).
+raise SystemExit('gen_arb.py is retired: use node scripts/l10n_merge.js <fragment.json>')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'lib', 'l10n')
 
 # key: (en, ar, hi, ta, placeholders)

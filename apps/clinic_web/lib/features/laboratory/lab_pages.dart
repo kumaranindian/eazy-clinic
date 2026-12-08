@@ -71,17 +71,72 @@ final reportSaverProvider =
       },
     );
 
-String flagLabel(Object? f) => switch ('$f') {
-  'low' => 'Low',
-  'high' => 'High',
-  'abnormal' => 'Abnormal',
-  'critical_low' => 'Critical low',
-  'critical_high' => 'Critical high',
-  'critical' => 'Critical',
-  'unit_mismatch' => 'Unit differs from range',
-  'not_assessed' => 'No reference range',
-  'normal' => 'Normal',
+String flagLabel(AppLocalizations t, Object? f) => switch ('$f') {
+  'low' => t.labFlagLow,
+  'high' => t.labFlagHigh,
+  'abnormal' => t.labFlagAbnormal,
+  'critical_low' => t.labFlagCriticalLow,
+  'critical_high' => t.labFlagCriticalHigh,
+  'critical' => t.labFlagCritical,
+  'unit_mismatch' => t.labFlagUnitMismatch,
+  'not_assessed' => t.labFlagNoRange,
+  'normal' => t.labFlagNormal,
   _ => '',
+};
+
+String _priorityLabel(AppLocalizations t, Object? p) => switch ('$p') {
+  'routine' => t.labPriorityRoutine,
+  'urgent' => t.labPriorityUrgent,
+  'emergency' => t.labPriorityEmergency,
+  _ => Fmt.humanize(p),
+};
+
+const _testCategories = [
+  'hematology',
+  'biochemistry',
+  'clinical_pathology',
+  'microbiology',
+  'serology',
+  'immunology',
+  'other',
+];
+
+String _categoryLabel(AppLocalizations t, Object? c) => switch ('$c') {
+  'hematology' => t.labCategoryHematology,
+  'biochemistry' => t.labCategoryBiochemistry,
+  'clinical_pathology' => t.labCategoryClinicalPathology,
+  'microbiology' => t.labCategoryMicrobiology,
+  'serology' => t.labCategorySerology,
+  'immunology' => t.labCategoryImmunology,
+  'other' => t.labCategoryOther,
+  _ => Fmt.humanize(c),
+};
+
+const _sampleTypes = [
+  'blood',
+  'serum',
+  'plasma',
+  'urine',
+  'stool',
+  'swab',
+  'sputum',
+  'tissue',
+  'csf',
+  'other',
+];
+
+String _sampleTypeLabel(AppLocalizations t, Object? s) => switch ('$s') {
+  'blood' => t.labSampleBlood,
+  'serum' => t.labSampleSerum,
+  'plasma' => t.labSamplePlasma,
+  'urine' => t.labSampleUrine,
+  'stool' => t.labSampleStool,
+  'swab' => t.labSampleSwab,
+  'sputum' => t.labSampleSputum,
+  'tissue' => t.labSampleTissue,
+  'csf' => t.labSampleCsf,
+  'other' => t.labCategoryOther,
+  _ => Fmt.humanize(s),
 };
 
 Color flagColor(Object? f) {
@@ -97,17 +152,32 @@ class LabDashboardPage extends ConsumerWidget {
   const LabDashboardPage({super.key});
 
   static const _tiles = [
-    ('ordersInPeriod', 'Orders today'),
-    ('pendingOrders', 'Open orders'),
-    ('samplesAwaitingCollection', 'Samples to collect'),
-    ('processing', 'In processing'),
-    ('awaitingVerification', 'Awaiting verification'),
-    ('publishedInPeriod', 'Reports published'),
-    ('recollections', 'Recollections needed'),
-    ('rejectedSamplesInPeriod', 'Samples rejected'),
-    ('urgentOpen', 'Urgent or emergency open'),
-    ('overdue', 'Overdue'),
+    'ordersInPeriod',
+    'pendingOrders',
+    'samplesAwaitingCollection',
+    'processing',
+    'awaitingVerification',
+    'publishedInPeriod',
+    'recollections',
+    'rejectedSamplesInPeriod',
+    'urgentOpen',
+    'overdue',
   ];
+
+  /// Label of a dashboard figure; definitions use the same keys.
+  static String? _tileLabel(AppLocalizations t, String k) => switch (k) {
+    'ordersInPeriod' => t.labTileOrdersToday,
+    'pendingOrders' => t.labTileOpenOrders,
+    'samplesAwaitingCollection' => t.labTileSamplesToCollect,
+    'processing' => t.labTileInProcessing,
+    'awaitingVerification' => t.labTileAwaitingVerification,
+    'publishedInPeriod' => t.labTileReportsPublished,
+    'recollections' => t.labTileRecollections,
+    'rejectedSamplesInPeriod' => t.labTileSamplesRejected,
+    'urgentOpen' => t.labTileUrgentOpen,
+    'overdue' => t.statusOverdue,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,24 +189,24 @@ class LabDashboardPage extends ConsumerWidget {
       builder: (d) {
         final defs = ((d['definitions'] as Map?) ?? const {})
             .cast<String, Object?>();
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
-            const PageHeader(
-              title: 'Laboratory',
-              subtitle: 'Live counts from laboratory orders and samples.',
+            PageHeader(
+              title: t.navLaboratory,
+              subtitle: t.labDashboardSubtitle,
             ),
             if (d['truncated'] == true)
-              const EcInlineMessage(
+              EcInlineMessage(
                 tone: EcStatusTone.warning,
-                message:
-                    'Very many orders match; figures cover the most recent ones only.',
+                message: t.labTruncated,
               ),
             Wrap(
               spacing: EcSpacing.md,
               runSpacing: EcSpacing.md,
               children: [
-                for (final (k, label) in _tiles)
+                for (final k in _tiles)
                   SizedBox(
                     width: 220,
                     child: EcCard(
@@ -144,12 +214,19 @@ class LabDashboardPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${d[k] ?? 0}',
+                            d[k] is num
+                                ? RegionalDisplay.number(d[k]! as num)
+                                : '${d[k] ?? 0}',
                             key: Key('lab-tile-$k'),
                             style: EcTypography.sectionTitle,
                           ),
                           const SizedBox(height: 2),
-                          Text(label, style: EcTypography.bodySecondary),
+                          Text(
+                            _tileLabel(t, k)!,
+                            style: EcTypography.bodySecondary,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
@@ -158,9 +235,10 @@ class LabDashboardPage extends ConsumerWidget {
             ),
             const SizedBox(height: EcSpacing.lg),
             Section(
-              title: 'Definitions',
+              title: t.labDefinitions,
               child: KeyValues([
-                for (final e in defs.entries) (Fmt.humanize(e.key), e.value),
+                for (final e in defs.entries)
+                  (_tileLabel(t, e.key) ?? Fmt.humanize(e.key), e.value),
               ]),
             ),
           ],
@@ -179,32 +257,33 @@ class LabOrdersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final branch = ref.watch(activeBranchProvider);
     final canCreate = can(ref, ClinicPermission.labOrdersManage);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Laboratory orders',
-      subtitle: 'Requests from doctors and the laboratory desk.',
+      title: t.labOrdersTitle,
+      subtitle: t.labOrdersSubtitle,
       path: '/laboratory/orders',
       statusOptions: labOrderStatuses,
-      searchHint: 'Order number (exact)',
+      searchHint: t.labOrderSearchHint,
       extraParams: {'branchId': ?branch},
-      extraDropdown: ('Priority', 'priority', _priorities),
-      emptyTitle: 'No laboratory orders',
-      emptyMessage:
-          'Orders appear here when a doctor or the desk requests tests.',
+      extraDropdown: (t.labPriority, 'priority', _priorities),
+      extraOptionLabel: (context, v) => _priorityLabel(context.l10n, v),
+      emptyTitle: t.labOrdersEmptyTitle,
+      emptyMessage: t.labOrdersEmptyMessage,
       actions: [
         if (canCreate)
           sized(
             EcPrimaryButton(
               key: const Key('new-lab-order'),
-              label: 'New order',
+              label: t.labNewOrder,
               onPressed: () => _newOrder(context, ref),
             ),
           ),
       ],
       rowBuilder: (context, r) => RowCard(
-        title: '${r['orderNumber']} · ${r['patientName'] ?? ''}',
+        title: '${context.ltr(r['orderNumber'])} · ${r['patientName'] ?? ''}',
         subtitle:
             '${((r['tests'] as List?) ?? const []).join(', ')} · ${Fmt.dateTime(r['createdAt'])}'
-            '${r['priority'] == 'routine' ? '' : ' · ${Fmt.humanize(r['priority'])}'}',
+            '${r['priority'] == 'routine' ? '' : ' · ${_priorityLabel(t, r['priority'])}'}',
         status: r['status'],
         onTap: () => context.go('/clinic/laboratory/orders/${r['orderId']}'),
       ),
@@ -220,29 +299,31 @@ class LabOrdersPage extends ConsumerWidget {
       'limit': '100',
     });
     if (!context.mounted) return;
+    final l = context.l10n;
     if (tests.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add tests to the catalogue first.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.labAddTestsFirst)));
       return;
     }
+    final priorities = LabeledChoices(_priorities, (p) => _priorityLabel(l, p));
     final v = await showRecordDialog(
       context,
-      title: 'New order for ${patient['fullName']}',
-      confirmLabel: 'Create order',
+      title: l.labNewOrderFor('${patient['fullName']}'),
+      confirmLabel: l.labCreateOrder,
       fields: [
         FieldSpec(
           'test',
-          'Test',
+          l.labTest,
           kind: FieldKind.choice,
           required: true,
           options: [for (final t in tests) '${t['code']} · ${t['name']}'],
         ),
-        const FieldSpec(
+        FieldSpec(
           'priority',
-          'Priority',
+          l.labPriority,
           kind: FieldKind.choice,
-          options: _priorities,
+          options: priorities.options,
         ),
       ],
     );
@@ -260,7 +341,7 @@ class LabOrdersPage extends ConsumerWidget {
           {
             'patientId': patient['patientId'],
             'branchId': branch,
-            'priority': v['priority'] ?? 'routine',
+            'priority': priorities.valueOf(v['priority']) ?? 'routine',
             'tests': [
               {'testId': test['testId']},
             ],
@@ -274,7 +355,7 @@ class LabOrdersPage extends ConsumerWidget {
           context.go('/clinic/laboratory/orders/${o['orderId']}');
         }
       },
-      success: 'Order created',
+      success: l.labOrderCreated,
       after: () => _refresh(ref),
     );
   }
@@ -309,6 +390,7 @@ class LabOrderDetailPage extends ConsumerWidget {
         final publish = can(ref, ClinicPermission.labReportsPublish);
         final ext = can(ref, ClinicPermission.labExternalManage);
         final seeResults = can(ref, ClinicPermission.labResultsView);
+        final t = context.l10n;
 
         Future<void> post(String path, Map<String, Object?>? body, String ok) =>
             runAction(
@@ -318,20 +400,15 @@ class LabOrderDetailPage extends ConsumerWidget {
               after: () => _refresh(ref),
             );
 
-        Future<void> askReason(
-          String title,
-          String path,
-          String ok, {
-          String confirm = 'Confirm',
-        }) async {
+        Future<void> askReason(String title, String path, String ok) async {
           final v = await showRecordDialog(
             context,
             title: title,
-            confirmLabel: confirm,
-            fields: const [
+            confirmLabel: t.confirm,
+            fields: [
               FieldSpec(
                 'reason',
-                'Reason',
+                t.fieldReason,
                 kind: FieldKind.multiline,
                 required: true,
                 maxLength: 300,
@@ -347,19 +424,22 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-accept'),
-                label: 'Accept',
-                onPressed: () =>
-                    post('/laboratory/orders/$orderId/accept', {}, 'Accepted'),
+                label: t.labAccept,
+                onPressed: () => post(
+                  '/laboratory/orders/$orderId/accept',
+                  {},
+                  t.statusAccepted,
+                ),
               ),
             ),
             sized(
               EcSecondaryButton(
                 key: const Key('lab-reject'),
-                label: 'Reject',
+                label: t.finReject,
                 onPressed: () => askReason(
-                  'Reject this order',
+                  t.labRejectOrder,
                   '/laboratory/orders/$orderId/reject',
-                  'Rejected',
+                  t.statusRejected,
                 ),
               ),
             ),
@@ -368,11 +448,11 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-add-sample'),
-                label: 'Add sample',
+                label: t.labAddSample,
                 onPressed: () => post(
                   '/laboratory/orders/$orderId/samples',
                   {},
-                  'Sample added',
+                  t.labSampleAdded,
                 ),
               ),
             ),
@@ -380,19 +460,22 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-verify'),
-                label: 'Verify results',
-                onPressed: () =>
-                    post('/laboratory/orders/$orderId/verify', {}, 'Verified'),
+                label: t.labVerifyResults,
+                onPressed: () => post(
+                  '/laboratory/orders/$orderId/verify',
+                  {},
+                  t.statusVerified,
+                ),
               ),
             ),
             sized(
               EcSecondaryButton(
                 key: const Key('lab-return'),
-                label: 'Return for correction',
+                label: t.labReturnForCorrection,
                 onPressed: () => askReason(
-                  'Return for correction',
+                  t.labReturnForCorrection,
                   '/laboratory/orders/$orderId/return',
-                  'Returned',
+                  t.labReturned,
                 ),
               ),
             ),
@@ -401,11 +484,11 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-publish'),
-                label: 'Publish report',
+                label: t.labPublishReport,
                 onPressed: () => post(
                   '/laboratory/orders/$orderId/publish',
                   {},
-                  'Report published',
+                  t.labReportPublished,
                 ),
               ),
             ),
@@ -413,11 +496,11 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-submit'),
-                label: 'Submit for verification',
+                label: t.labSubmitForVerification,
                 onPressed: () => post(
                   '/laboratory/orders/$orderId/submit-verification',
                   {},
-                  'Submitted for verification',
+                  t.labSubmittedForVerification,
                 ),
               ),
             ),
@@ -427,7 +510,7 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcPrimaryButton(
                 key: const Key('lab-upload-external'),
-                label: 'Upload external report',
+                label: t.labUploadExternal,
                 onPressed: () => _uploadExternal(context, ref, orderId),
               ),
             ),
@@ -442,11 +525,11 @@ class LabOrderDetailPage extends ConsumerWidget {
             sized(
               EcSecondaryButton(
                 key: const Key('lab-cancel'),
-                label: 'Cancel order',
+                label: t.labCancelOrder,
                 onPressed: () => askReason(
-                  'Cancel this order',
+                  t.labCancelThisOrder,
                   '/laboratory/orders/$orderId/cancel',
-                  'Order cancelled',
+                  t.labOrderCancelled,
                 ),
               ),
             ),
@@ -456,23 +539,20 @@ class LabOrderDetailPage extends ConsumerWidget {
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: '${o['orderNumber']}',
+              title: context.ltr(o['orderNumber']),
               subtitle:
-                  '${o['patientName']} · ${o['patientMrn']} · ${o['branchName']}',
+                  '${o['patientName']} · ${context.ltr(o['patientMrn'])} · ${o['branchName']}',
               actions: [statusChip(status)],
             ),
             Section(
-              title: 'Order',
+              title: t.labOrder,
               child: KeyValues([
-                ('Priority', Fmt.humanize(o['priority'])),
-                ('Requested by', o['doctorName'] ?? 'Laboratory desk'),
-                ('Created', Fmt.dateTime(o['createdAt'])),
+                (t.labPriority, _priorityLabel(t, o['priority'])),
+                (t.labRequestedBy, o['doctorName'] ?? t.labDesk),
+                (t.labCreated, Fmt.dateTime(o['createdAt'])),
+                (t.labSource, external ? t.labExternalLab : t.labInHouseLab),
                 (
-                  'Source',
-                  external ? 'External laboratory' : 'In-house laboratory',
-                ),
-                (
-                  'Rejected / cancelled',
+                  t.labRejectedCancelled,
                   o['rejectReason'] ?? o['cancelReason'],
                 ),
               ]),
@@ -487,17 +567,18 @@ class LabOrderDetailPage extends ConsumerWidget {
                 ),
               ),
             Section(
-              title: 'Tests',
+              title: t.labTests,
               child: Column(
                 children: [
                   for (final i in items)
                     ListTile(
                       key: Key('lab-item-${i['itemId']}'),
-                      title: Text('${i['name']} (${i['code']})'),
+                      title: Text('${i['name']} (${context.ltr(i['code'])})'),
                       subtitle: Text(
                         [
-                          Fmt.humanize(i['sampleType']),
-                          if (i['fastingRequired'] == true) 'Fasting required',
+                          _sampleTypeLabel(t, i['sampleType']),
+                          if (i['fastingRequired'] == true)
+                            t.labFastingRequired,
                           if (i['indication'] != null) '${i['indication']}',
                         ].join(' · '),
                       ),
@@ -510,7 +591,7 @@ class LabOrderDetailPage extends ConsumerWidget {
                               key: Key('enter-${i['itemId']}'),
                               onPressed: () =>
                                   _enterResults(context, ref, orderId, i, rq),
-                              child: const Text('Enter results'),
+                              child: Text(t.labEnterResults),
                             )
                           : null,
                     ),
@@ -518,9 +599,9 @@ class LabOrderDetailPage extends ConsumerWidget {
               ),
             ),
             Section(
-              title: 'Samples',
+              title: t.labSamples,
               child: samples.isEmpty
-                  ? const Text('No samples yet.')
+                  ? Text(t.labNoSamples)
                   : Column(
                       children: [
                         for (final s in samples)
@@ -542,15 +623,15 @@ class LabOrderDetailPage extends ConsumerWidget {
             if (ext || status == 'published' || external)
               _ReportsSection(orderId: orderId),
             Section(
-              title: 'History',
+              title: t.finHistory,
               child: Column(
                 children: [
                   for (final h in history)
                     ListTile(
                       dense: true,
-                      title: Text(Fmt.humanize(h['status'])),
+                      title: Text(statusLabel(t, h['status'])),
                       subtitle: Text(
-                        '${Fmt.dateTime(h['at'])} · ${h['role']}${h['reason'] == null ? '' : ' · ${h['reason']}'}',
+                        '${Fmt.dateTime(h['at'])} · ${memberRoleLabel(t, h['role'])}${h['reason'] == null ? '' : ' · ${h['reason']}'}',
                       ),
                     ),
                 ],
@@ -578,8 +659,7 @@ class LabOrderDetailPage extends ConsumerWidget {
         '/laboratory/orders/$orderId/external-report',
         {'fileName': f.name, 'contentBase64': base64.encode(f.bytes)},
       ),
-      success:
-          'Report uploaded. A colleague must review it before it is published.',
+      success: context.l10n.labReportUploaded,
       after: () => _refresh(ref),
     );
   }
@@ -613,7 +693,7 @@ class LabOrderDetailPage extends ConsumerWidget {
         '/laboratory/orders/$orderId/results/${item['itemId']}',
         body,
       ),
-      success: 'Results saved as a draft',
+      success: context.l10n.labResultsSavedDraft,
       after: () => _refresh(ref),
     );
   }
@@ -635,29 +715,29 @@ class _SampleTile extends ConsumerWidget {
     final repo = ref.read(controlPlaneRepositoryProvider);
     final id = '${sample['sampleId']}';
     final status = '${sample['status']}';
+    final t = context.l10n;
     Future<void> collect() async {
       final v = await showRecordDialog(
         context,
-        title: 'Collect sample ${sample['sampleNumber']}',
-        confirmLabel: 'Record collection',
-        note:
-            'Check the patient\'s identity first: ask them to confirm their name and enter the patient number printed on their card.',
-        fields: const [
+        title: t.labCollectSample(context.ltr(sample['sampleNumber'])),
+        confirmLabel: t.labRecordCollection,
+        note: t.labCollectNote,
+        fields: [
           FieldSpec(
             'confirmedMrn',
-            'Patient number (confirm identity)',
+            t.labConfirmMrn,
             required: true,
             maxLength: 30,
           ),
           FieldSpec(
             'identifier',
-            'Sample label / barcode',
+            t.labSampleLabel,
             required: true,
             maxLength: 40,
           ),
           FieldSpec(
             'notes',
-            'Notes',
+            t.fieldNotes,
             kind: FieldKind.multiline,
             maxLength: 300,
           ),
@@ -668,7 +748,7 @@ class _SampleTile extends ConsumerWidget {
         context,
         action: () async =>
             repo.sendMap('POST', '/laboratory/samples/$id/collect', v),
-        success: 'Sample collected',
+        success: t.labSampleCollectedMsg,
         after: () => _refresh(ref),
       );
     }
@@ -676,12 +756,12 @@ class _SampleTile extends ConsumerWidget {
     Future<void> reject() async {
       final v = await showRecordDialog(
         context,
-        title: 'Reject sample ${sample['sampleNumber']}',
-        confirmLabel: 'Reject sample',
-        fields: const [
+        title: t.labRejectSampleTitle(context.ltr(sample['sampleNumber'])),
+        confirmLabel: t.labRejectSample,
+        fields: [
           FieldSpec(
             'reason',
-            'Reason',
+            t.fieldReason,
             kind: FieldKind.multiline,
             required: true,
             maxLength: 300,
@@ -693,7 +773,7 @@ class _SampleTile extends ConsumerWidget {
         context,
         action: () async =>
             repo.sendMap('POST', '/laboratory/samples/$id/reject', v),
-        success: 'Sample rejected. Recollection is required.',
+        success: t.labSampleRejectedMsg,
         after: () => _refresh(ref),
       );
     }
@@ -701,13 +781,14 @@ class _SampleTile extends ConsumerWidget {
     return ListTile(
       key: Key('sample-$id'),
       title: Text(
-        '${sample['sampleNumber']} · ${Fmt.humanize(sample['sampleType'])}',
+        '${context.ltr(sample['sampleNumber'])} · ${_sampleTypeLabel(t, sample['sampleType'])}',
       ),
       subtitle: Text(
         [
-          if (sample['identifier'] != null) 'Label ${sample['identifier']}',
+          if (sample['identifier'] != null)
+            t.labSampleLabelValue(context.ltr(sample['identifier'])),
           if (sample['collectedAt'] != null)
-            'Collected ${Fmt.dateTime(sample['collectedAt'])}',
+            t.labSampleCollectedAt(Fmt.dateTime(sample['collectedAt'])),
           if (sample['rejectReason'] != null) '${sample['rejectReason']}',
         ].join(' · '),
       ),
@@ -721,13 +802,13 @@ class _SampleTile extends ConsumerWidget {
                   TextButton(
                     key: Key('collect-$id'),
                     onPressed: collect,
-                    child: const Text('Collect'),
+                    child: Text(t.labCollect),
                   ),
                 if (status == 'pending' || status == 'collected')
                   TextButton(
                     key: Key('reject-sample-$id'),
                     onPressed: reject,
-                    child: const Text('Reject'),
+                    child: Text(t.finReject),
                   ),
                 if (status == 'rejected' && sample['recollectedAs'] == null)
                   TextButton(
@@ -739,10 +820,10 @@ class _SampleTile extends ConsumerWidget {
                         '/laboratory/samples/$id/recollect',
                         {},
                       ),
-                      success: 'Recollection requested',
+                      success: t.labRecollectionRequested,
                       after: () => _refresh(ref),
                     ),
-                    child: const Text('Request recollection'),
+                    child: Text(t.labRequestRecollection),
                   ),
               ],
             ),
@@ -804,7 +885,9 @@ class _ResultDialogState extends State<_ResultDialog> {
         if (p['valueType'] == 'numeric') {
           final n = num.tryParse(t);
           if (n == null) {
-            setState(() => _error = '${p['name']} must be a number.');
+            setState(
+              () => _error = context.l10n.labMustBeNumber('${p['name']}'),
+            );
             return;
           }
           obs.add({'code': code, 'value': n});
@@ -814,7 +897,7 @@ class _ResultDialogState extends State<_ResultDialog> {
       }
     }
     if (obs.isEmpty) {
-      setState(() => _error = 'Enter at least one value.');
+      setState(() => _error = context.l10n.labEnterOneValue);
       return;
     }
     Navigator.of(context).pop({'observations': obs});
@@ -822,7 +905,7 @@ class _ResultDialogState extends State<_ResultDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Results: ${widget.item['name']}'),
+    title: Text(context.l10n.labResultsTitle('${widget.item['name']}')),
     content: SizedBox(
       width: 460,
       child: SingleChildScrollView(
@@ -868,12 +951,12 @@ class _ResultDialogState extends State<_ResultDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         key: const Key('save-results'),
         onPressed: _save,
-        child: const Text('Save draft'),
+        child: Text(context.l10n.labSaveDraft),
       ),
     ],
   );
@@ -903,8 +986,9 @@ class _ResultsSection extends ConsumerWidget {
         final results = ((d['results'] as List?) ?? const [])
             .cast<Map<String, Object?>>();
         if (results.isEmpty) return const SizedBox.shrink();
+        final t = context.l10n;
         return Section(
-          title: 'Results',
+          title: t.labResults,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -924,7 +1008,7 @@ class _ResultsSection extends ConsumerWidget {
                       TextButton(
                         key: Key('amend-${r['itemId']}'),
                         onPressed: () => _amend(context, ref, repo, r),
-                        child: const Text('Amend'),
+                        child: Text(t.labAmend),
                       ),
                   ],
                 ),
@@ -936,12 +1020,12 @@ class _ResultsSection extends ConsumerWidget {
                     title: Text(
                       '${o['name']}: ${o['value']}${o['unit'] == null ? '' : ' ${o['unit']}'}',
                     ),
-                    subtitle: Text(_rangeText(o['range'])),
+                    subtitle: Text(_rangeText(t, o['range'])),
                     trailing:
-                        flagLabel(o['flag']).isEmpty || o['flag'] == 'normal'
+                        flagLabel(t, o['flag']).isEmpty || o['flag'] == 'normal'
                         ? null
                         : Text(
-                            flagLabel(o['flag']),
+                            flagLabel(t, o['flag']),
                             key: Key('flag-${o['code']}'),
                             style: EcTypography.bodyStrong.copyWith(
                               color: flagColor(o['flag']),
@@ -950,7 +1034,10 @@ class _ResultsSection extends ConsumerWidget {
                   ),
                 if (r['revision'] != null && (r['revision']! as int) > 1)
                   Text(
-                    'Amended: revision ${r['revision']}. ${r['amendReason'] ?? ''}',
+                    t.labAmendedRevision(
+                      '${r['revision']}',
+                      '${r['amendReason'] ?? ''}',
+                    ),
                     style: EcTypography.bodySecondary,
                   ),
                 const Divider(),
@@ -962,19 +1049,21 @@ class _ResultsSection extends ConsumerWidget {
     );
   }
 
-  String _rangeText(Object? range) {
-    if (range is! Map) return 'No reference range configured';
+  String _rangeText(AppLocalizations t, Object? range) {
+    if (range is! Map) return t.labNoRangeConfigured;
     final lo = range['low'];
     final hi = range['high'];
     final u = range['unit'] == null ? '' : ' ${range['unit']}';
     final span = lo != null && hi != null
         ? '$lo – $hi$u'
         : hi != null
-        ? 'up to $hi$u'
+        ? t.labRangeUpTo('$hi$u')
         : lo != null
-        ? 'from $lo$u'
+        ? t.labRangeFrom('$lo$u')
         : '';
-    return 'Reference $span${range['source'] == null ? '' : ' (${range['source']})'}';
+    return range['source'] == null
+        ? t.labReferenceRange(span)
+        : t.labReferenceRangeWithSource(span, '${range['source']}');
   }
 
   Future<void> _amend(
@@ -993,16 +1082,16 @@ class _ResultsSection extends ConsumerWidget {
       ),
     );
     if (body == null || !context.mounted) return;
+    final t = context.l10n;
     final reason = await showRecordDialog(
       context,
-      title: 'Why is this being amended?',
-      confirmLabel: 'Amend',
-      note:
-          'The previous values are kept. The amended results must be verified by someone else before the report is republished.',
-      fields: const [
+      title: t.labAmendWhy,
+      confirmLabel: t.labAmend,
+      note: t.labAmendNote,
+      fields: [
         FieldSpec(
           'reason',
-          'Reason',
+          t.fieldReason,
           kind: FieldKind.multiline,
           required: true,
           maxLength: 300,
@@ -1017,7 +1106,7 @@ class _ResultsSection extends ConsumerWidget {
         '/laboratory/orders/$orderId/results/${r['itemId']}/amend',
         {...body, ...reason},
       ),
-      success: 'Amendment saved. Verification is required.',
+      success: t.labAmendmentSaved,
       after: () => _refresh(ref),
     );
   }
@@ -1039,22 +1128,28 @@ class _ReportsSection extends ConsumerWidget {
       onRetry: () => ref.invalidate(listProvider(q)),
       builder: (rows) {
         if (rows.isEmpty) return const SizedBox.shrink();
+        final t = context.l10n;
         return Section(
-          title: 'Reports',
+          title: t.navReports,
           child: Column(
             children: [
               for (final r in rows)
                 ListTile(
                   key: Key('report-${r['reportId']}'),
-                  title: Text('${r['reportNumber']} · version ${r['version']}'),
+                  title: Text(
+                    t.labReportVersion(
+                      context.ltr(r['reportNumber']),
+                      '${r['version']}',
+                    ),
+                  ),
                   subtitle: Text(
                     [
                       '${r['label'] ?? ''}',
                       if (r['external'] == true &&
                           r['verifiedByClinic'] != true)
-                        'Not yet reviewed by this clinic',
+                        t.labNotReviewed,
                       if (r['publishedAt'] != null)
-                        'Published ${Fmt.dateTime(r['publishedAt'])}',
+                        t.labPublishedAt(Fmt.dateTime(r['publishedAt'])),
                     ].where((s) => s.isNotEmpty).join(' · '),
                   ),
                   leading: statusChip(r['status']),
@@ -1071,9 +1166,9 @@ class _ReportsSection extends ConsumerWidget {
                           bytes,
                         );
                       },
-                      success: 'Report downloaded',
+                      success: t.labReportDownloaded,
                     ),
-                    child: const Text('Download'),
+                    child: Text(t.actionDownload),
                   ),
                 ),
             ],
@@ -1092,42 +1187,31 @@ class LabTestsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final manage = can(ref, ClinicPermission.labTestsManage);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Laboratory tests',
-      subtitle:
-          'The catalogue. Reference ranges are set by this clinic and always carry their source.',
+      title: t.labTestsTitle,
+      subtitle: t.labTestsSubtitle,
       path: '/laboratory/tests',
       statusOptions: const ['active', 'inactive'],
-      searchHint: 'Test name',
-      extraDropdown: (
-        'Category',
-        'category',
-        const [
-          'hematology',
-          'biochemistry',
-          'clinical_pathology',
-          'microbiology',
-          'serology',
-          'immunology',
-          'other',
-        ],
-      ),
-      emptyTitle: 'No tests yet',
-      emptyMessage: 'Add the tests your laboratory offers.',
+      searchHint: t.labTestSearchHint,
+      extraDropdown: (t.finCategory, 'category', _testCategories),
+      extraOptionLabel: (context, v) => _categoryLabel(context.l10n, v),
+      emptyTitle: t.labNoTests,
+      emptyMessage: t.labNoTestsMessage,
       actions: [
         if (manage)
           sized(
             EcPrimaryButton(
               key: const Key('new-lab-test'),
-              label: 'Add test',
+              label: t.labAddTest,
               onPressed: () => _create(context, ref),
             ),
           ),
       ],
       rowBuilder: (context, r) => RowCard(
-        title: '${r['code']} · ${r['name']}',
+        title: '${context.ltr(r['code'])} · ${r['name']}',
         subtitle:
-            '${Fmt.humanize(r['category'])} · ${Fmt.humanize(r['sampleType'])} · ${r['turnaroundHours']} h'
+            '${_categoryLabel(t, r['category'])} · ${_sampleTypeLabel(t, r['sampleType'])} · ${t.labTurnaroundHours('${r['turnaroundHours']}')}'
             '${r['priceMinor'] == null ? '' : ' · ${Fmt.money(r['priceMinor'])}'}',
         status: r['status'],
         onTap: () {},
@@ -1136,59 +1220,48 @@ class LabTestsPage extends ConsumerWidget {
   }
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final t = context.l10n;
+    final categories = LabeledChoices(
+      _testCategories,
+      (c) => _categoryLabel(t, c),
+    );
+    final sampleTypes = LabeledChoices(
+      _sampleTypes,
+      (s) => _sampleTypeLabel(t, s),
+    );
     final v = await showRecordDialog(
       context,
-      title: 'Add a laboratory test',
-      confirmLabel: 'Add test',
-      note:
-          'This form adds a test with one measured value. Use the reference range fields only with figures approved by your laboratory.',
+      title: t.labAddTestTitle,
+      confirmLabel: t.labAddTest,
+      note: t.labAddTestNote,
       fields: [
-        FieldSpec('code', 'Code', required: true, maxLength: 20),
-        FieldSpec('name', 'Name', required: true, maxLength: 120),
+        FieldSpec('code', t.labCode, required: true, maxLength: 20),
+        FieldSpec('name', t.fieldName, required: true, maxLength: 120),
         FieldSpec(
           'category',
-          'Category',
+          t.finCategory,
           kind: FieldKind.choice,
           required: true,
-          options: [
-            'hematology',
-            'biochemistry',
-            'clinical_pathology',
-            'microbiology',
-            'serology',
-            'immunology',
-            'other',
-          ],
+          options: categories.options,
         ),
         FieldSpec(
           'sampleType',
-          'Sample type',
+          t.labSampleType,
           kind: FieldKind.choice,
           required: true,
-          options: [
-            'blood',
-            'serum',
-            'plasma',
-            'urine',
-            'stool',
-            'swab',
-            'sputum',
-            'tissue',
-            'csf',
-            'other',
-          ],
+          options: sampleTypes.options,
         ),
-        FieldSpec('turnaroundHours', 'Turnaround (hours)', required: true),
+        FieldSpec('turnaroundHours', t.labTurnaround, required: true),
         FieldSpec(
           'price',
-          'Price (${RegionalDisplay.currencyLabel()})',
+          t.labPrice(RegionalDisplay.currencyLabel()),
           kind: FieldKind.money,
         ),
-        FieldSpec('paramName', 'Measured value name', required: true),
-        FieldSpec('unit', 'Unit', maxLength: 20),
-        FieldSpec('low', 'Reference low', maxLength: 12),
-        FieldSpec('high', 'Reference high', maxLength: 12),
-        FieldSpec('source', 'Reference source', maxLength: 120),
+        FieldSpec('paramName', t.labMeasuredValueName, required: true),
+        FieldSpec('unit', t.labUnit, maxLength: 20),
+        FieldSpec('low', t.labReferenceLow, maxLength: 12),
+        FieldSpec('high', t.labReferenceHigh, maxLength: 12),
+        FieldSpec('source', t.labReferenceSource, maxLength: 120),
       ],
     );
     if (v == null || !context.mounted) return;
@@ -1197,9 +1270,9 @@ class LabTestsPage extends ConsumerWidget {
     final high = num.tryParse('${v['high'] ?? ''}');
     final price = v['price'] == null ? null : parseMinor('${v['price']}');
     if (tat == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Turnaround must be a whole number.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t.labTurnaroundWhole)));
       return;
     }
     final unit = v['unit'] == null ? null : '${v['unit']}';
@@ -1211,8 +1284,8 @@ class LabTestsPage extends ConsumerWidget {
         {
           'code': v['code'],
           'name': v['name'],
-          'category': v['category'],
-          'sampleType': v['sampleType'],
+          'category': categories.valueOf(v['category']),
+          'sampleType': sampleTypes.valueOf(v['sampleType']),
           'turnaroundHours': tat,
           'priceMinor': ?price,
           'parameters': [
@@ -1234,7 +1307,7 @@ class LabTestsPage extends ConsumerWidget {
           ],
         },
       ),
-      success: 'Test added',
+      success: t.labTestAdded,
       after: () => _refresh(ref),
     );
   }
@@ -1254,28 +1327,28 @@ class LabExternalLabsPage extends ConsumerWidget {
       value: ref.watch(listProvider(q)),
       onRetry: () => ref.invalidate(listProvider(q)),
       builder: (labs) {
+        final t = context.l10n;
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
             PageHeader(
-              title: 'External laboratories',
-              subtitle:
-                  'Laboratories that run tests this clinic does not. Their reports are labelled as external.',
+              title: t.labExternalTitle,
+              subtitle: t.labExternalSubtitle,
               actions: [
                 if (manage)
                   sized(
                     EcPrimaryButton(
                       key: const Key('new-external-lab'),
-                      label: 'Add laboratory',
+                      label: t.labAddLaboratory,
                       onPressed: () async {
                         final v = await showRecordDialog(
                           context,
-                          title: 'Add an external laboratory',
-                          fields: const [
-                            FieldSpec('name', 'Name', required: true),
-                            FieldSpec('contactPerson', 'Contact person'),
-                            FieldSpec('phone', 'Phone', maxLength: 20),
-                            FieldSpec('email', 'Email'),
+                          title: t.labAddExternalTitle,
+                          fields: [
+                            FieldSpec('name', t.fieldName, required: true),
+                            FieldSpec('contactPerson', t.labContactPerson),
+                            FieldSpec('phone', t.fieldPhone, maxLength: 20),
+                            FieldSpec('email', t.email),
                           ],
                         );
                         if (v == null || !context.mounted) return;
@@ -1286,7 +1359,7 @@ class LabExternalLabsPage extends ConsumerWidget {
                             '/laboratory/external-labs',
                             v,
                           ),
-                          success: 'Laboratory added',
+                          success: t.labLaboratoryAdded,
                           after: () => _refresh(ref),
                         );
                       },
@@ -1294,8 +1367,7 @@ class LabExternalLabsPage extends ConsumerWidget {
                   ),
               ],
             ),
-            if (labs.isEmpty)
-              const EcCard(child: Text('No external laboratories yet.')),
+            if (labs.isEmpty) EcCard(child: Text(t.labNoExternal)),
             for (final l in labs)
               EcCard(
                 child: ListTile(
@@ -1303,7 +1375,7 @@ class LabExternalLabsPage extends ConsumerWidget {
                   subtitle: Text(
                     [
                       if (l['contactPerson'] != null) '${l['contactPerson']}',
-                      if (l['phone'] != null) '${l['phone']}',
+                      if (l['phone'] != null) context.ltr(l['phone']),
                     ].join(' · '),
                   ),
                   trailing: statusChip(l['status']),

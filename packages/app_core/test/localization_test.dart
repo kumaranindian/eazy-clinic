@@ -401,6 +401,19 @@ void main() {
         {'count'},
       );
       expect(report.argumentsIn('plain'), isEmpty);
+      // select branch bodies are text, placeholders inside them count
+      expect(
+        report.argumentsIn(
+          '{kind, select, verified{verified} other{{kind} by {who}}}',
+        ),
+        {'kind', 'who'},
+      );
+      // a placeholder glued to text is still a placeholder
+      expect(report.argumentsIn('{name} (v{version})'), {'name', 'version'});
+      expect(
+        report.argumentsIn('{name} on {kind, select, sick{sick} other{leave}}'),
+        {'name', 'kind'},
+      );
     });
   });
 

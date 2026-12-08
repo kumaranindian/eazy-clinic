@@ -61,6 +61,23 @@
   "verifyEmailInstructions": "Open the link in that email, then come back and continue. You will get access once your email is verified.",
   "resendVerification": "Resend verification email",
   "verificationResent": "Verification email sent.",
+  "emailNotVerifiedYet": "Your email isn't verified yet. Please open the link we sent, then try again.",
+  "verificationEmailSentTo": "Verification email sent to {email}.",
+  "@verificationEmailSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resendVerificationIn": "Resend in {seconds}s",
+  "@resendVerificationIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "checkYourEmailTitle": "Check your email",
   "resetLinkInfo": "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder. The link expires after a short time.",
   "verifiedMyEmail": "I've verified my email",
@@ -163,5 +180,4932 @@
         "type": "int"
       }
     }
-  }
+  },
+  "statusPending": "Pending",
+  "statusRescheduled": "Rescheduled",
+  "statusInProgress": "In progress",
+  "statusWaiting": "Waiting",
+  "statusCalled": "Called",
+  "statusSkipped": "Skipped",
+  "statusActive": "Active",
+  "statusInactive": "Inactive",
+  "statusSuspended": "Suspended",
+  "statusDeactivated": "Deactivated",
+  "statusInvited": "Invited",
+  "statusAccepted": "Accepted",
+  "statusRevoked": "Revoked",
+  "statusExpired": "Expired",
+  "statusVerified": "Verified",
+  "statusUnverified": "Unverified",
+  "statusVerificationPending": "Verification pending",
+  "statusUnderReview": "Under review",
+  "statusApproved": "Approved",
+  "statusRejected": "Rejected",
+  "statusSubmitted": "Submitted",
+  "statusAdditionalInformationRequired": "Additional information required",
+  "statusWithdrawn": "Withdrawn",
+  "statusProvisioning": "Provisioning",
+  "statusTrial": "Trial",
+  "statusPastDue": "Past due",
+  "statusClosed": "Closed",
+  "statusArchived": "Archived",
+  "statusMerged": "Merged",
+  "statusPublished": "Published",
+  "statusFailed": "Failed",
+  "statusPermanentlyFailed": "Permanently failed",
+  "statusProcessing": "Processing",
+  "statusQueued": "Queued",
+  "statusSent": "Sent",
+  "statusDelivered": "Delivered",
+  "statusRetryScheduled": "Retry scheduled",
+  "statusConfigurationRequired": "Configuration required",
+  "statusIntent": "Intent",
+  "statusAuthorized": "Authorized",
+  "statusCaptured": "Captured",
+  "statusPartiallyRefunded": "Partially refunded",
+  "statusDisputed": "Disputed",
+  "statusOverdue": "Overdue",
+  "statusRequested": "Requested",
+  "statusSamplePending": "Sample pending",
+  "statusSampleCollected": "Sample collected",
+  "statusRecollectionRequired": "Recollection required",
+  "statusResultEntered": "Result entered",
+  "statusOpen": "Open",
+  "statusResolved": "Resolved",
+  "statusNotAssessed": "Not assessed",
+  "statusPendingEvidence": "Pending evidence",
+  "statusNotApplicable": "Not applicable",
+  "statusMonthly": "Monthly",
+  "statusYearly": "Yearly",
+  "statusReady": "Ready",
+  "statusScheduled": "Scheduled",
+  "statusAmended": "Amended",
+  "statusSuperseded": "Superseded",
+  "statusDisabled": "Disabled",
+  "statusRemoved": "Removed",
+  "statusVoided": "Voided",
+  "statusLinked": "Linked",
+  "statusUnlinked": "Unlinked",
+  "statusGranted": "Granted",
+  "statusCollected": "Collected",
+  "statusReceived": "Received",
+  "statusIssued": "Issued",
+  "roleSuperAdmin": "Super admin",
+  "rolePlatformSupportAdmin": "Support admin",
+  "roleClinicOwner": "Clinic owner",
+  "roleClinicAdmin": "Clinic admin",
+  "roleDoctor": "Doctor",
+  "roleReceptionist": "Receptionist",
+  "roleNurse": "Nurse",
+  "roleAccountant": "Accountant",
+  "roleLabTechnician": "Lab technician",
+  "rolePharmacist": "Pharmacist",
+  "sexMale": "Male",
+  "sexFemale": "Female",
+  "sexOther": "Other",
+  "sexUnknown": "Not stated",
+  "ageSex": "{age} y · {sex}",
+  "@ageSex": {
+    "description": "Patient age in whole years and sex, e.g. in patient lists.",
+    "placeholders": {
+      "age": {
+        "type": "int"
+      },
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "ageYears": "{age} y",
+  "@ageYears": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "navLabOrders": "Lab orders",
+  "navLabTests": "Lab tests",
+  "navExternalLabs": "External labs",
+  "navInvoices": "Invoices",
+  "navPayments": "Payments",
+  "navRefunds": "Refunds",
+  "navExpenses": "Expenses",
+  "navFinance": "Finance",
+  "navFinanceReports": "Finance reports",
+  "navDoctors": "Doctors",
+  "navStaff": "Staff",
+  "navInvitations": "Invitations",
+  "navAvailability": "Availability",
+  "navAppointmentTypes": "Appointment types",
+  "navServicesCharges": "Services & charges",
+  "navClinicSettings": "Clinic settings",
+  "navRolesAccess": "Roles & access",
+  "navCompliance": "Compliance",
+  "navNotificationAdmin": "Notification admin",
+  "navSectionFrontDesk": "Front desk",
+  "navSectionLaboratory": "Laboratory",
+  "navSectionBillingFinance": "Billing & finance",
+  "navSectionInsights": "Insights",
+  "navSectionPracticeSetup": "Practice setup",
+  "navSectionAdministration": "Administration",
+  "crumbNew": "New",
+  "crumbEdit": "Edit",
+  "crumbImport": "Import",
+  "crumbDetails": "Details",
+  "crumbDoctorQueue": "Doctor queue",
+  "breadcrumbLabel": "Breadcrumb",
+  "actionEdit": "Edit",
+  "actionDelete": "Delete",
+  "actionClose": "Close",
+  "actionCreate": "Create",
+  "actionAdd": "Add",
+  "actionRemove": "Remove",
+  "actionSearch": "Search",
+  "actionNext": "Next",
+  "actionPrevious": "Previous",
+  "actionToday": "Today",
+  "actionRefresh": "Refresh",
+  "actionClearFilters": "Clear filters",
+  "actionShowAll": "Show all",
+  "actionView": "View",
+  "actionOpen": "Open",
+  "actionDownload": "Download",
+  "actionUpload": "Upload",
+  "actionExport": "Export",
+  "actionImportCsv": "Import CSV",
+  "actionSubmit": "Submit",
+  "actionApply": "Apply",
+  "actionDone": "Done",
+  "actionYes": "Yes",
+  "actionNo": "No",
+  "actionActivate": "Activate",
+  "actionDeactivate": "Deactivate",
+  "actionSaveChanges": "Save changes",
+  "filterAllStatuses": "All statuses",
+  "filterAllBranches": "All branches",
+  "filterAllDoctors": "All doctors",
+  "fieldStatus": "Status",
+  "fieldBranch": "Branch",
+  "fieldDoctor": "Doctor",
+  "fieldPatient": "Patient",
+  "fieldDate": "Date",
+  "fieldTime": "Time",
+  "fieldType": "Type",
+  "fieldName": "Name",
+  "fieldPhone": "Phone",
+  "fieldNotes": "Notes",
+  "fieldReason": "Reason",
+  "fieldAmount": "Amount",
+  "fieldDescription": "Description",
+  "fieldOptional": "{label} (optional)",
+  "@fieldOptional": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "validationRequiredField": "{label} is required.",
+  "@validationRequiredField": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyNothingHere": "Nothing here yet",
+  "unreadCount": "{count, plural, =0{No unread} other{{count} unread}}",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rowsPerPage": "Rows per page",
+  "pageOf": "Page {page} of {pages}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "footerCopyright": "© {year} {company}. All rights reserved.",
+  "@footerCopyright": {
+    "description": "Footer copyright line. {company} is the legal name, shown in Latin script.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "footerTagline": "{brand} · You Care. We Manage.",
+  "@footerTagline": {
+    "description": "Footer brand line. {brand} is EazyClinic (never translated).",
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "noValue": "—",
+  "shellLoadingClinic": "Loading your clinic…",
+  "shellNoAccessTitle": "No access",
+  "shellNoAccessMessage": "Your role has no sections yet.",
+  "shellReadOnlyBanner": "Your subscription payment is overdue. You can view information but cannot make changes until it is renewed.",
+  "shellWritesDisabledBanner": "Changes are currently disabled for this clinic.",
+  "shellClinicWorkspace": "Clinic workspace",
+  "shellAccount": "Account",
+  "shellClinicProfile": "Clinic profile",
+  "navApplications": "Applications",
+  "navTenants": "Tenants",
+  "navPlans": "Plans",
+  "navSubscriptions": "Subscriptions",
+  "navCountries": "Countries",
+  "navAdministrators": "Administrators",
+  "navAuditLog": "Audit log",
+  "platformAdminTitle": "Platform admin",
+  "platformNoRole": "No role",
+  "platformNoAccessMessage": "Your platform role has no sections.",
+  "platformSupportAdminLong": "Platform support admin",
+  "platformOverviewTitle": "Platform overview",
+  "platformOverviewSubtitle": "Counts are read from live data. Updated {time}.",
+  "@platformOverviewSubtitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "platformStatsClinics": "Clinics",
+  "platformStatRegisteredClinics": "Registered clinics",
+  "platformStatActiveClinics": "Active clinics",
+  "platformStatsApplications": "Applications",
+  "platformStatPendingReview": "Pending review",
+  "platformStatInfoRequested": "Info requested",
+  "platformStatsSubscriptions": "Subscriptions",
+  "platformStatTrials": "Trials",
+  "platformPlanDistribution": "Subscription plan distribution",
+  "platformNoPlansYet": "No plans yet.",
+  "platformSubscriptionsCount": "{count} subscriptions",
+  "@platformSubscriptionsCount": {
+    "description": "Trailing count in the plan distribution list.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "platformMrrTitle": "Monthly recurring revenue",
+  "platformMrrUnavailable": "Not available yet: online billing is not enabled, so there is no reliable revenue data.",
+  "platformRecentApplications": "Recent clinic applications",
+  "platformViewAll": "View all",
+  "platformNoApplicationsYet": "No applications yet.",
+  "platformRecentlyApproved": "Recently approved clinics",
+  "platformNoApprovedYet": "No approved clinics yet.",
+  "platformRecentActivity": "Recent platform activity",
+  "platformNoActivityYet": "No activity yet.",
+  "platformActorSystem": "system",
+  "adminsTitle": "Platform administrators",
+  "adminsSubtitle": "People who can run the {brand} platform. Support admins can read; super admins can change things.",
+  "@adminsSubtitle": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "adminsAdd": "Add administrator",
+  "adminsAddTitle": "Add a platform administrator",
+  "adminsGrantRole": "Grant role",
+  "adminsAddNote": "The person must already have signed up and verified their e-mail address.",
+  "fieldEmailAddress": "E-mail address",
+  "fieldRole": "Role",
+  "adminsRoleGranted": "Role granted",
+  "adminsRemoveTitle": "Remove {name} as administrator",
+  "@adminsRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminsRemoveRole": "Remove role",
+  "adminsRemoveNote": "They keep their account but lose all platform access at once.",
+  "adminsRoleRemoved": "Role removed",
+  "applicationsTitle": "Clinic applications",
+  "applicationsSubtitle": "Review clinics that want to join {brand}.",
+  "@applicationsSubtitle": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationsSearchHint": "Search clinic name or application ID",
+  "applicationsEmptyTitle": "No applications found",
+  "applicationsEmptyMessage": "Applications appear here when a clinic submits its registration.",
+  "applicationHeaderSubtitle": "Application {id} · submitted {date}",
+  "@applicationHeaderSubtitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationStartReview": "Start review",
+  "applicationReviewStarted": "Review started.",
+  "applicationRequestInfo": "Request information",
+  "applicationRequestInfoTitle": "Request additional information",
+  "applicationRequestInfoMessage": "The applicant will see this message and can respond.",
+  "applicationSendRequest": "Send request",
+  "fieldMessage": "Message",
+  "applicationInfoRequested": "Information requested.",
+  "applicationReject": "Reject",
+  "applicationRejectTitle": "Reject application",
+  "applicationRejectMessage": "The applicant will see the reason. This cannot be undone.",
+  "applicationRejected": "Application rejected.",
+  "applicationApproveEllipsis": "Approve…",
+  "applicationInfoRequestedBanner": "Information requested: {message}",
+  "@applicationInfoRequestedBanner": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationDecisionNote": "Decision note: {note}",
+  "@applicationDecisionNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationTenantSection": "Tenant",
+  "applicationOpenTenant": "Open tenant {id}",
+  "@applicationOpenTenant": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "applicationClinicSection": "Clinic",
+  "fieldRegistrationNumber": "Registration number",
+  "fieldEmail": "Email",
+  "fieldWebsite": "Website",
+  "fieldAddress": "Address",
+  "fieldAddressLine1": "Line 1",
+  "fieldAddressLine2": "Line 2",
+  "fieldCity": "City",
+  "fieldState": "State",
+  "fieldCountry": "Country",
+  "fieldPostalCode": "PIN / postal code",
+  "applicationApplicantSection": "Applicant / owner",
+  "fieldFullName": "Full name",
+  "fieldDesignation": "Designation",
+  "applicationSignedInApplicant": "Signed-in applicant",
+  "applicationExpectedUsage": "Expected usage",
+  "applicationPatientsPerMonth": "Patients per month",
+  "applicationPreferredPlan": "Preferred plan",
+  "applicationStatusHistory": "Status history",
+  "applicationInternalNotes": "Internal notes (not visible to the applicant)",
+  "applicationAddNoteTitle": "Add internal note",
+  "applicationAddNoteMessage": "Only platform staff can see this.",
+  "applicationAddNote": "Add note",
+  "fieldNote": "Note",
+  "applicationNoteAdded": "Note added.",
+  "applicationNoNotes": "No notes.",
+  "applicationApprovedActive": "Application approved. The clinic is active.",
+  "applicationApprovedProvisioningFailed": "Approved, but provisioning did not finish. Open the tenant and retry provisioning.",
+  "applicationApproveTitle": "Approve this clinic?",
+  "fieldOwner": "Owner",
+  "fieldOwnerEmail": "Owner email",
+  "fieldOwnerPhone": "Owner phone",
+  "applicationRequestedPlan": "Requested plan",
+  "valueNone": "None",
+  "applicationApproveInfo": "Approving creates a new clinic (tenant) and makes the applicant its owner. The clinic becomes active once setup completes. This is recorded in the audit log.",
+  "applicationPlansLoadFailed": "Could not load plans. You can approve without a subscription.",
+  "applicationInitialPlan": "Initial subscription plan (optional)",
+  "applicationNoSubscriptionYet": "No subscription yet",
+  "applicationStartTrial": "Start with a trial",
+  "fieldNoteOptional": "Note (optional)",
+  "applicationApproveCreate": "Approve and create clinic",
+  "validationRequiredShort": "Required.",
+  "validationWholeNumber": "Enter a whole number.",
+  "validationWholeNumberMax": "Enter a whole number up to {max}.",
+  "@validationWholeNumberMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "validationEnterAmount": "Enter an amount.",
+  "weekdayMonday": "Monday",
+  "weekdayTuesday": "Tuesday",
+  "weekdayWednesday": "Wednesday",
+  "weekdayThursday": "Thursday",
+  "weekdayFriday": "Friday",
+  "weekdaySaturday": "Saturday",
+  "weekdaySunday": "Sunday",
+  "hoursOpens": "Opens {time}",
+  "@hoursOpens": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursCloses": "Closes {time}",
+  "@hoursCloses": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursAddBreak": "Add break",
+  "hoursClosed": "Closed",
+  "hoursOvernight": "Closes after midnight (overnight).",
+  "hoursBreak": "Break",
+  "hoursTo": "to",
+  "@hoursTo": {
+    "description": "Between two time buttons of a break: '13:00 to 14:00'."
+  },
+  "hoursRemoveBreak": "Remove break",
+  "teamGender": "Gender",
+  "teamGenderUndisclosed": "Prefer not to say",
+  "teamGenderHelper": "Sets the profile illustration. Other and \"Prefer not to say\" show the role emblem.",
+  "roleDescClinicOwner": "Owns the clinic account",
+  "roleDescClinicAdmin": "Runs the clinic, team and settings",
+  "roleDescDoctor": "Consultations and prescriptions",
+  "roleDescReceptionist": "Front desk, appointments and queue",
+  "roleDescNurse": "Vitals and patient care",
+  "roleDescAccountant": "Invoices, payments and expenses",
+  "roleDescLabTechnician": "Lab orders and results",
+  "roleDescPharmacist": "Medicines and dispensing",
+  "inviteCreatedTitle": "Invitation created",
+  "inviteNotSentWarning": "No email or SMS was sent: delivery is not configured. Copy this link and send it to the invitee. It is shown only once and works for one person only.",
+  "inviteInvitee": "Invitee: {email}",
+  "@inviteInvitee": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteExpires": "Expires {date}",
+  "@inviteExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteSameEmail": "They must sign in (or register) with exactly this email address.",
+  "inviteLinkCopied": "Link copied.",
+  "inviteCopyLink": "Copy link",
+  "navOpenMenu": "Open navigation menu",
+  "navExpand": "Expand navigation",
+  "navCollapse": "Collapse navigation",
+  "navMain": "Main navigation",
+  "brandSemanticLabel": "{brand}. You Care. We Manage.",
+  "@brandSemanticLabel": {
+    "description": "Screen-reader label of the logo. {brand} is EazyClinic (never translated).",
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "dateRangeLabel": "Date range",
+  "dateAnyTime": "Any time",
+  "dateYesterday": "Yesterday",
+  "dateLast7Days": "Last 7 days",
+  "dateLast30Days": "Last 30 days",
+  "dateThisMonth": "This month",
+  "dateLastMonth": "Last month",
+  "dateLast12Months": "Last 12 months",
+  "dateCustomRange": "Custom range…",
+  "dateClear": "Clear dates",
+  "pageFirst": "First page",
+  "pagePrevious": "Previous page",
+  "pageNext": "Next page",
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "listNounRecords": "records",
+  "@listNounRecords": {
+    "description": "Default plural noun for list rows, used inside other sentences."
+  },
+  "listNounRecord": "record",
+  "@listNounRecord": {
+    "description": "Default singular noun for a list row."
+  },
+  "listShowingRange": "Showing {from}–{to} {noun}",
+  "@listShowingRange": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "noun": {
+        "type": "String"
+      }
+    }
+  },
+  "listShowingRangeOf": "Showing {from}–{to} of {total} {noun}",
+  "@listShowingRangeOf": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "noun": {
+        "type": "String"
+      }
+    }
+  },
+  "listShowingFirst": "Showing the first {count} {noun}",
+  "@listShowingFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "noun": {
+        "type": "String"
+      }
+    }
+  },
+  "listCount": "{count, plural, =1{1 {nounOne}} other{{count} {noun}}}",
+  "@listCount": {
+    "description": "Number of rows in a list. {noun} plural and {nounOne} singular come from the caller.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "noun": {
+        "type": "String"
+      },
+      "nounOne": {
+        "type": "String"
+      }
+    }
+  },
+  "listNoMatching": "No matching {noun}",
+  "@listNoMatching": {
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      }
+    }
+  },
+  "listNoMatchingMessage": "Nothing matches these filters. Widen the date range or clear the filters.",
+  "listNotCombined": "Not combined with the filter beside it",
+  "listDateOf": "Date of",
+  "listLoadMore": "Load more",
+  "listCouldNotLoad": "Could not load this list",
+  "commonNotPermitted": "Not permitted",
+  "commonCouldNotLoadPage": "Could not load this page",
+  "commonPleaseTryAgain": "Please try again.",
+  "commonSomethingWentWrong": "Something went wrong. Please try again.",
+  "commonUnlimited": "Unlimited",
+  "commonAll": "All",
+  "relativeToday": "today",
+  "relativeTomorrow": "tomorrow",
+  "relativeYesterday": "yesterday",
+  "relativeInDays": "in {days} days",
+  "@relativeInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeDaysAgo": "{days} days ago",
+  "@relativeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "appFrameMyClinic": "My clinic",
+  "appFrameApplications": "Applications",
+  "actionContinue": "Continue",
+  "dialogDateFieldLabel": "{label} (YYYY-MM-DD)",
+  "@dialogDateFieldLabel": {
+    "description": "Label of a typed date field. YYYY-MM-DD is the input format and stays in Latin letters.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogMoneyFieldLabel": "{label} ({currency})",
+  "@dialogMoneyFieldLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogDateFormatError": "Use the format YYYY-MM-DD.",
+  "dialogAmountFormatError": "Enter an amount like 1250.50.",
+  "fieldGender": "Gender",
+  "patientsSubtitle": "Everyone registered at your clinic. Contact details are masked; open a record to see it in full.",
+  "patientsSearchHint": "Search by name, MRN, phone or e-mail",
+  "patientsEmptyTitle": "No patients found",
+  "patientsEmptyMessage": "Register a patient, or change the search and filters.",
+  "patientRegister": "Register patient",
+  "patientsNoun": "patients",
+  "patientsNounOne": "patient",
+  "patientColAgeSex": "Age / sex",
+  "patientDateOfBirth": "Date of birth",
+  "patientDobEstimated": "Estimated",
+  "patientRegistered": "Registered",
+  "patientAppLinked": "App linked",
+  "patientGenderUndisclosed": "Undisclosed",
+  "patientAgeMonths": "{months} mo",
+  "@patientAgeMonths": {
+    "description": "Age of a baby under one year, abbreviated (\"3 mo\").",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "patientAgeYearsApprox": "~{age} y",
+  "@patientAgeYearsApprox": {
+    "description": "Estimated age in years (only the age was known).",
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "patientAgeAndSex": "{age} · {sex}",
+  "@patientAgeAndSex": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      },
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "patientRowSemantics": "{name}, {mrn}, {status}",
+  "@patientRowSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mrn": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "patientConsentRequired": "Registration needs the patient's consent. Ask them and tick the box only if they agree.",
+  "patientMaybeAlreadySaved": "This registration may already have been saved. Check the patient list before registering again.",
+  "patientEditTitle": "Edit patient",
+  "patientEditSubtitle": "Identity, MRN and branch cannot be changed here.",
+  "patientRegisterSubtitle": "The clinic ID and MRN are assigned automatically.",
+  "patientPersonalDetails": "Personal details",
+  "patientChooseBranch": "Choose a branch.",
+  "patientPreferredName": "Preferred name",
+  "patientAgeOnly": "Age only",
+  "patientAgeInYears": "Age in years",
+  "patientAgeHelper": "Saved as an estimated date of birth.",
+  "patientAgeInvalid": "Enter the age in whole years (0-125).",
+  "patientDobFieldLabel": "Date of birth (YYYY-MM-DD)",
+  "patientDobInvalid": "Use the format YYYY-MM-DD, or choose \"Age only\".",
+  "patientChooseOne": "Choose one.",
+  "patientBloodGroup": "Blood group",
+  "patientBloodUnknown": "Unknown",
+  "patientOccupation": "Occupation",
+  "patientContact": "Contact",
+  "patientPhoneOrEmail": "Enter a phone number or an email address.",
+  "patientAlternatePhone": "Alternate phone",
+  "patientPreferredLanguage": "Preferred language (e.g. en, hi)",
+  "patientPreferredContact": "Preferred contact method",
+  "patientContactSms": "Sms",
+  "patientContactWhatsapp": "Whatsapp",
+  "patientAddressOptional": "Address (optional)",
+  "patientAddressLine1": "Address line 1",
+  "patientAddressLine2": "Address line 2",
+  "patientCity": "City",
+  "patientState": "State",
+  "patientPostalCode": "PIN / postal code",
+  "patientAddress": "Address",
+  "patientPin": "PIN",
+  "patientValidationMinChars": "{label} must be at least {min} characters.",
+  "@patientValidationMinChars": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "patientGuardianSection": "Guardian (for a minor)",
+  "patientGuardianInfo": "A minor needs a guardian. Verification is your attestation after seeing a document; a relationship label alone proves nothing.",
+  "patientGuardianName": "Guardian name",
+  "patientRelationship": "Relationship",
+  "patientGuardianPhone": "Guardian phone",
+  "patientDocumentSeen": "Document seen",
+  "patientCheckGovernmentId": "Government id sighted",
+  "patientCheckBirthCertificate": "Birth certificate sighted",
+  "patientCheckCourtOrder": "Court order sighted",
+  "patientCheckOtherDocument": "Other document sighted",
+  "patientCheckKnownInPerson": "Known patient in person",
+  "patientRestrictedNotes": "Restricted notes",
+  "patientRestrictedNotesLabel": "Notes visible to clinical staff only",
+  "patientConsentSection": "Consent",
+  "patientConsentHow": "How was it given?",
+  "patientMethodInPersonSigned": "In person signed",
+  "patientMethodInPersonVerbal": "In person verbal",
+  "patientMethodDigitalForm": "Digital form",
+  "patientMethodPhoneRecorded": "Phone recorded",
+  "patientConsentReference": "Form / reference number (optional)",
+  "patientConsentByGuardian": "The verified guardian has given this consent",
+  "patientConsentByPatient": "The patient has given this consent",
+  "patientConsentLeaveUnticked": "Leave unticked unless they clearly agreed.",
+  "patientConsentDefaultText": "I agree that this clinic may collect, store and use my personal and medical information to provide my care.",
+  "patientDuplicateTitle": "Possible duplicate patients",
+  "patientDuplicateInfo": "Records are never merged automatically. Check these people; if this is a different person, say why and continue.",
+  "patientDuplicateMatch": "{birth} · {phone} · {level, select, high{High match} medium{Medium match} low{Low match} other{Possible match}} ({reasons})",
+  "@patientDuplicateMatch": {
+    "placeholders": {
+      "birth": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "patientMatchNameBirth": "Name and birth date",
+  "patientMatchPhoneAddress": "Phone and address",
+  "patientDuplicateWhy": "Why is this a different person?",
+  "patientGoBack": "Go back",
+  "patientDifferentPerson": "Different person, continue",
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Separator between items of a short inline list."
+  },
+  "patientAgeEstimated": "Age estimated",
+  "patientAboutYearsEstimated": "{age, plural, =1{About 1 year (estimated DOB)} other{About {age} years (estimated DOB)}}",
+  "@patientAboutYearsEstimated": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSearchByName": "Search by name",
+  "teamSpeciality": "Speciality",
+  "teamRole": "Role",
+  "teamDesignation": "Designation",
+  "teamDepartment": "Department",
+  "teamDateOfBirth": "Date of birth",
+  "teamDateOfBirthIso": "Date of birth (YYYY-MM-DD)",
+  "teamNoBranchYet": "No branch yet",
+  "teamLogin": "Login",
+  "teamAccountNone": "None",
+  "teamInviteToSignIn": "Invite to sign in",
+  "teamInvitationPendingNote": "An invitation is pending. Manage it under Invitations.",
+  "teamNoActiveBranches": "No active branches yet. You can assign branches later.",
+  "doctorsSubtitleAll": "All doctors you can see.",
+  "doctorsSubtitleBranch": "Doctors assigned to the selected branch.",
+  "doctorsEmptyTitle": "No doctors found",
+  "doctorsEmptyMessage": "Add a doctor profile, then assign them to a branch.",
+  "doctorAdd": "Add doctor",
+  "doctorHasLogin": "Has login",
+  "doctorProfileTitle": "Doctor profile",
+  "doctorDeactivateTitle": "Deactivate doctor?",
+  "doctorDeactivateMessage": "The profile and assignment history are kept. This frees a doctor seat.",
+  "doctorDeactivated": "Doctor deactivated.",
+  "doctorActivated": "Doctor activated.",
+  "doctorRegShort": "Reg. {number}",
+  "@doctorRegShort": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorProfessionalProfile": "Professional profile",
+  "doctorQualifications": "Qualifications",
+  "doctorRegistrationNumber": "Registration number",
+  "doctorRegistrationCouncil": "Registration council",
+  "doctorExperience": "Experience",
+  "doctorYears": "{count} years",
+  "@doctorYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doctorLanguages": "Languages",
+  "doctorConsultationFee": "Consultation fee",
+  "doctorAssignToBranch": "Assign to branch",
+  "doctorNotAssigned": "Not assigned to any branch.",
+  "doctorBranchSince": "Since {date}",
+  "@doctorBranchSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorBranchSinceFee": "Since {date} · fee {fee}",
+  "@doctorBranchSinceFee": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorRemoveFromBranch": "Remove from branch",
+  "doctorRemoveFromBranchTitle": "Remove from branch?",
+  "doctorRemoveFromBranchMessage": "The assignment is ended and kept in the history.",
+  "doctorAssignmentEnded": "Assignment ended.",
+  "doctorAssigned": "Doctor assigned.",
+  "doctorBranchFeeOptional": "Branch consultation fee in {currency} (optional)",
+  "@doctorBranchFeeOptional": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAssign": "Assign",
+  "doctorEditTitle": "Edit doctor",
+  "doctorFormSubtitle": "A doctor has one profile and can work at several branches. A login is created later through an invitation.",
+  "doctorNewPlaceholder": "New doctor",
+  "doctorQualificationsInput": "Qualifications (comma separated)",
+  "doctorSubSpeciality": "Sub-speciality",
+  "doctorYearsOfExperience": "Years of experience",
+  "doctorLanguagesInput": "Languages (comma separated)",
+  "doctorDefaultFee": "Default consultation fee ({currency})",
+  "@doctorDefaultFee": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorBiography": "Biography",
+  "doctorMedicalRegistration": "Medical registration",
+  "doctorRegistrationCouncilState": "Registration council / state",
+  "staffSubtitleAll": "People who work at your clinic.",
+  "staffSubtitleBranch": "Staff of the selected branch.",
+  "staffEmptyTitle": "No staff yet",
+  "staffEmptyMessage": "Add a staff member and invite them to sign in.",
+  "staffAdd": "Add staff",
+  "staffAccessConfirmMessage": "The person keeps their EazyClinic account; only their access to this clinic changes.",
+  "staffProfileTitle": "Staff profile",
+  "staffSendInvitation": "Send invitation",
+  "staffActivated": "Staff member activated.",
+  "staffSuspend": "Suspend",
+  "staffSuspended": "Staff member suspended.",
+  "staffSuspendTitle": "Suspend access?",
+  "staffDeactivated": "Staff member deactivated.",
+  "staffDeactivateTitle": "Deactivate this person?",
+  "staffInvitationPendingUntil": "Invitation pending until {date}. Resend or revoke it from the Invitations page.",
+  "@staffInvitationPendingUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "staffInvitationExpired": "The invitation has expired. Resend it from the Invitations page.",
+  "staffJoined": "Joined",
+  "staffNotActivatedYet": "Not activated yet",
+  "staffAccessSection": "Access",
+  "staffEditTitle": "Edit staff member",
+  "staffAddTitle": "Add staff member",
+  "staffFormSubtitle": "They get access only after accepting an invitation with this email address.",
+  "staffChooseBranch": "Choose at least one branch, or all branches.",
+  "staffNewPlaceholder": "New staff member",
+  "staffJoiningDateIso": "Joining date (YYYY-MM-DD)",
+  "staffRoleAndBranches": "Role and branches",
+  "staffAllBranchesAccess": "Access to all branches",
+  "staffRoleChangedElsewhere": "Role and branches of an invited or active person are changed under Roles & access.",
+  "staffInviteNow": "Create the invitation now",
+  "staffInviteNowHelp": "Uses one staff seat of your plan.",
+  "invitationsSubtitle": "Single-use links that let people join your clinic. Delivery by email/SMS is not set up: share links yourself.",
+  "invitationsEmptyTitle": "No invitations",
+  "invitationsEmptyMessage": "Invitations appear here when you invite staff or doctors.",
+  "invitationKindStaff": "Staff",
+  "invitationKindDoctor": "Doctor",
+  "invitationRowMeta": "{kind} · {role} · expires {date}",
+  "@invitationRowMeta": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invitationResend": "Resend",
+  "invitationRevoke": "Revoke",
+  "invitationRevokeTitle": "Revoke invitation?",
+  "invitationRevokeMessage": "The link stops working immediately.",
+  "invitationRevoked": "Invitation revoked.",
+  "finFindPatient": "Find patient",
+  "finChangePatient": "Change patient",
+  "finPatientSearchLabel": "Name, patient number or phone",
+  "finNoPatientsFound": "No patients found.",
+  "finHistory": "History",
+  "finApprove": "Approve",
+  "finReject": "Reject",
+  "finCategory": "Category",
+  "finPayment": "Payment",
+  "finClinic": "Clinic",
+  "finCurrency": "Currency",
+  "finFilterByStatus": "Filter by status",
+  "finDownloadPdf": "Download PDF",
+  "finPdfDownloaded": "PDF downloaded",
+  "finQuantity": "Quantity",
+  "finService": "Service",
+  "finUnitPrice": "Unit price",
+  "finReference": "Reference",
+  "paymentMethodCash": "Cash",
+  "paymentMethodUpi": "Upi",
+  "@paymentMethodUpi": {
+    "description": "UPI payment method. English keeps the label tests expect."
+  },
+  "paymentMethodCard": "Card",
+  "paymentMethodBankTransfer": "Bank transfer",
+  "paymentMethodCheque": "Cheque",
+  "paymentMethodOnline": "Online",
+  "invoicesSubtitle": "Bills raised for patients. Amounts are calculated by the server.",
+  "invoicesSearchHint": "Invoice number (INV-000001)",
+  "invoicesEmptyTitle": "No invoices",
+  "invoicesEmptyMessage": "Create an invoice to start billing.",
+  "invoiceNew": "New invoice",
+  "invoiceDueOn": "due {date}",
+  "@invoiceDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceDueAmount": "Due {amount}",
+  "@invoiceDueAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceNewSubtitle": "Choose the patient, then add services on the next screen.",
+  "invoiceLinkedToAppointment": "This invoice will be linked to the appointment you came from.",
+  "invoiceCreateDraft": "Create draft",
+  "invoiceUpdated": "Invoice updated.",
+  "invoiceTitleNumber": "Invoice {number}",
+  "@invoiceTitleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceDraftTitle": "Draft invoice",
+  "invoicePatientAccount": "Patient account",
+  "invoiceOverdueSince": "Overdue since {date}. {amount} is outstanding.",
+  "@invoiceOverdueSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceDateLabel": "Invoice date",
+  "invoiceDueDateLabel": "Due date",
+  "invoiceLines": "Lines",
+  "invoiceAddService": "Add service",
+  "invoiceCustomItem": "Custom item",
+  "invoiceNoLines": "No lines yet. Add a service from the catalogue.",
+  "invoiceLineQuantity": "{quantity} × {price}",
+  "@invoiceLineQuantity": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceLineDiscount": "discount {amount}",
+  "@invoiceLineDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceLineTax": "tax {amount} ({rule})",
+  "@invoiceLineTax": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "invoiceRemoveLine": "Remove line",
+  "invoiceTotals": "Totals",
+  "invoiceDiscount": "Discount",
+  "invoiceSubtotal": "Subtotal",
+  "invoiceDiscounts": "Discounts",
+  "invoiceTax": "Tax",
+  "invoiceGrandTotal": "Grand total",
+  "invoiceDebitNotes": "Debit notes",
+  "invoiceCreditNotes": "Credit notes",
+  "invoiceFromAdvanceCredit": "From advance credit",
+  "invoiceAdjustments": "Adjustments",
+  "invoiceCreditNote": "Credit note",
+  "invoiceDebitNote": "Debit note",
+  "invoiceFinalize": "Finalize invoice",
+  "invoiceFinalizeConfirmTitle": "Finalize invoice?",
+  "invoiceFinalizeConfirmBody": "The prices and tax are fixed. Later changes need a credit or debit note.",
+  "invoiceFinalizeAction": "Finalize",
+  "invoiceFinalized": "Invoice finalized.",
+  "invoiceCreditDebitNote": "Credit / debit note",
+  "invoiceCancel": "Cancel invoice",
+  "invoiceCancelMessage": "A cancelled invoice stays on record with your reason.",
+  "invoiceCancelled": "Invoice cancelled.",
+  "invoiceCatalogueEmpty": "The service catalogue is empty. Add services first, or use a custom item.",
+  "invoiceAddServiceNote": "The server applies the current catalogue price and tax.",
+  "invoiceCustomItemNote": "For a one-off charge that is not in the catalogue.",
+  "invoiceDiscountTitle": "Invoice discount",
+  "invoiceDiscountNote": "Your role has a discount limit set by the clinic. Leave the value empty to remove the discount.",
+  "invoiceDiscountValue": "Value (percent, or rupees for fixed)",
+  "invoiceDiscountApplied": "Discount applied.",
+  "discountTypePercent": "Percent",
+  "discountTypeFixed": "Fixed",
+  "invoiceAdjustTitle": "Credit or debit note",
+  "invoiceAdjustNote": "A credit note reduces what is owed (never below zero). Money already paid is returned through a refund.",
+  "noteTypeCredit": "Credit",
+  "noteTypeDebit": "Debit",
+  "invoiceNoteRecorded": "Note recorded.",
+  "invoiceField": "Invoice",
+  "paymentCollect": "Collect payment",
+  "paymentCollectNote": "Record money you have actually received. {amount} is outstanding.",
+  "@paymentCollectNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentRecord": "Record payment",
+  "paymentAmountReceived": "Amount received",
+  "paymentMethod": "Method",
+  "paymentReferenceHint": "Transaction reference (UPI / card / bank / cheque)",
+  "paymentReference": "Transaction reference",
+  "paymentRecorded": "Payment recorded.",
+  "paymentRecordAdvance": "Record advance",
+  "paymentAdvanceNote": "The amount is kept as credit for this patient and can be applied to invoices later.",
+  "paymentAdvanceRecorded": "Advance recorded.",
+  "paymentsSubtitle": "Money received at the clinic.",
+  "paymentsSearchHint": "Search is by filter below",
+  "paymentsEmptyTitle": "No payments yet",
+  "paymentsEmptyMessage": "Payments appear here once collected against an invoice or as an advance.",
+  "paymentTitle": "Payment {number}",
+  "@paymentTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentViewReceipt": "View receipt",
+  "paymentReceived": "Received",
+  "paymentReceivedBy": "Received by",
+  "paymentAppliedToInvoices": "Applied to invoices",
+  "paymentAdvanceCredit": "Advance (credit)",
+  "paymentAppliedTo": "Applied to",
+  "paymentKeptAsAdvance": "Kept entirely as advance credit.",
+  "refundRequest": "Request refund",
+  "refundRequestNote": "A refund needs approval, and is recorded only when the money is actually paid back.",
+  "refundInvoiceAgainst": "Invoice to refund against",
+  "refundAmount": "Amount to refund",
+  "refundRequested": "Refund requested.",
+  "receiptTitle": "Receipt {number}",
+  "@receiptTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSubtitle": "A copy of this receipt can be opened again at any time.",
+  "receiptNumber": "Receipt number",
+  "receiptBalanceAfter": "Balance after this payment: {amount}",
+  "@receiptBalanceAfter": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptAdvanceKept": "Advance kept as credit",
+  "receiptPatientOutstanding": "Total outstanding for this patient now: {amount}",
+  "@receiptPatientOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "patientAccountSubtitle": "Invoices, outstanding balance and advance credit.",
+  "patientNothingOwed": "Nothing is owed.",
+  "patientAdvanceCredit": "Advance credit",
+  "patientAvailableCredit": "Available credit",
+  "patientApplyCreditToInvoice": "Apply credit to an invoice",
+  "patientNoCreditHistory": "No credit history.",
+  "patientLedgerBalance": "balance {amount}",
+  "@patientLedgerBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "creditAdvanceIn": "Advance in",
+  "creditApplied": "Applied",
+  "creditRefundOut": "Refund out",
+  "patientNoOutstandingInvoice": "No invoice has an outstanding balance.",
+  "patientInvoiceDueChoice": "{number} — {amount} due",
+  "@patientInvoiceDueChoice": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "patientApplyCredit": "Apply credit",
+  "patientApplyCreditNote": "The credit is applied oldest first; the server limits the amount to what is left.",
+  "patientCreditApplied": "Credit applied.",
+  "tenantsTitle": "Tenants",
+  "tenantsSubtitle": "Clinics that have been approved on {brand}.",
+  "@tenantsSubtitle": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "tenantsSearchHint": "Search clinic name",
+  "tenantsEmptyTitle": "No tenants found",
+  "tenantsEmptyMessage": "Tenants are created when a clinic application is approved.",
+  "tenantHeaderSubtitle": "Tenant {id} · /{slug}",
+  "@tenantHeaderSubtitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "slug": {
+        "type": "String"
+      }
+    }
+  },
+  "tenantRetryProvisioning": "Retry provisioning",
+  "tenantProvisioningRetried": "Provisioning retried.",
+  "tenantSuspend": "Suspend",
+  "tenantSuspendTitle": "Suspend clinic",
+  "tenantSuspendMessage": "The clinic loses access immediately. Its data is kept.",
+  "tenantSuspended": "Clinic suspended.",
+  "tenantReactivate": "Reactivate",
+  "tenantReactivateTitle": "Reactivate clinic",
+  "tenantReactivateMessage": "Requires a valid subscription. Access is restored only if backend checks pass.",
+  "tenantReactivated": "Clinic reactivated.",
+  "tenantClose": "Close clinic",
+  "tenantCloseMessage": "Closing is final: the subscription is cancelled and the clinic cannot be reopened. No clinical or financial data is deleted.",
+  "tenantClosePermanently": "Close clinic permanently",
+  "tenantClosed": "Clinic closed.",
+  "tenantProvisioningFailed": "Provisioning failed ({error}). The clinic is not active yet. Retry when the cause is fixed.",
+  "@tenantProvisioningFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tenantLastStatusReason": "Last status reason: {reason}",
+  "@tenantLastStatusReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tenantOverview": "Overview",
+  "fieldTenantId": "Tenant ID",
+  "fieldSlug": "Slug",
+  "fieldCreated": "Created",
+  "fieldApproved": "Approved",
+  "fieldApprovedBy": "Approved by",
+  "fieldOwnerAccountId": "Owner account ID",
+  "tenantApplicationSection": "Application",
+  "tenantApplicationLink": "{id} ({status})",
+  "@tenantApplicationLink": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "tenantSubscriptionSection": "Subscription",
+  "tenantAssignSubscription": "Assign subscription",
+  "tenantNoSubscription": "No subscription.",
+  "fieldPlan": "Plan",
+  "planNameVersion": "{name} (v{version})",
+  "@planNameVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldPrice": "Price",
+  "pricePerInterval": "{interval, select, monthly{{price} / monthly} yearly{{price} / yearly} other{{price} / {interval}}}",
+  "@pricePerInterval": {
+    "description": "Price with its billing interval (wire value monthly/yearly).",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldEnds": "Ends",
+  "tenantOpenSubscription": "Open subscription",
+  "tenantProvisioningSection": "Provisioning",
+  "fieldJobStatus": "Job status",
+  "fieldAttempts": "Attempts",
+  "fieldLastError": "Last error",
+  "tenantAuditHistory": "Audit history",
+  "tenantNoEntries": "No entries.",
+  "tenantSubscriptionAssigned": "Subscription assigned.",
+  "tenantStartAsTrial": "Start as a trial",
+  "actionAssign": "Assign",
+  "auditTitle": "Audit log",
+  "auditSubtitle": "Append-only record of who did what, when and why. Entries cannot be edited or deleted.",
+  "auditNounMany": "entries",
+  "auditNounOne": "entry",
+  "fieldCategory": "Category",
+  "auditAllCategories": "All categories",
+  "fieldAction": "Action",
+  "auditActionHint": "e.g. tenant.suspended",
+  "fieldActorUid": "Actor UID",
+  "auditEmptyTitle": "No audit entries",
+  "auditEmptyMessage": "Platform actions will be listed here as they happen.",
+  "fieldWhen": "When",
+  "fieldTarget": "Target",
+  "fieldClinic": "Clinic",
+  "auditPlatform": "Platform",
+  "fieldActor": "Actor",
+  "auditActorSystem": "System",
+  "auditNothingRecorded": "Nothing recorded.",
+  "auditEntry": "Entry",
+  "fieldOutcome": "Outcome",
+  "fieldTargetId": "Target ID",
+  "auditPlatformLevel": "Platform-level",
+  "fieldActorRole": "Actor role",
+  "fieldRequestId": "Request ID",
+  "fieldEntryId": "Entry ID",
+  "auditBefore": "Before",
+  "auditAfter": "After",
+  "auditCatAppointmentType": "Appointment type",
+  "auditCatBranch": "Branch",
+  "auditCatClinic": "Clinic",
+  "auditCatClinicApplication": "Clinic application",
+  "auditCatComplianceCredential": "Compliance credential",
+  "auditCatComplianceEvidence": "Compliance evidence",
+  "auditCatComplianceItem": "Compliance item",
+  "auditCatComplianceProfile": "Compliance profile",
+  "auditCatCountry": "Country",
+  "auditCatDoctor": "Doctor",
+  "auditCatDoctorAvailability": "Doctor availability",
+  "auditCatInvitation": "Invitation",
+  "auditCatMember": "Member",
+  "auditCatPaymentEligibility": "Payment eligibility",
+  "auditCatPlatformUser": "Platform user",
+  "auditCatRole": "Role",
+  "auditCatScheduleException": "Schedule exception",
+  "auditCatStaff": "Staff",
+  "auditCatSubscription": "Subscription",
+  "auditCatSubscriptionPlan": "Subscription plan",
+  "auditCatTaxPolicy": "Tax policy",
+  "auditCatTenant": "Tenant",
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "description": "A duration in minutes, abbreviated.",
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "validationWholeNumberRange": "Enter a whole number from {min} to {max}.",
+  "@validationWholeNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "apptTypeAudienceSpecialitiesOnly": "{specialities} only",
+  "@apptTypeAudienceSpecialitiesOnly": {
+    "placeholders": {
+      "specialities": {
+        "type": "String"
+      }
+    }
+  },
+  "apptTypeAudienceDoctorsOnly": "{count, plural, =1{1 doctor only} other{{count} doctors only}}",
+  "@apptTypeAudienceDoctorsOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apptTypeChooseSpeciality": "Choose at least one speciality.",
+  "apptTypeChooseDoctor": "Choose at least one doctor.",
+  "apptTypeNewTitle": "New appointment type",
+  "apptTypeEditTitle": "Edit appointment type",
+  "apptTypeDurationLabel": "Duration (minutes)",
+  "apptTypeBufferLabel": "Buffer after (minutes)",
+  "apptTypeFeeLabel": "Default fee (paise, optional)",
+  "apptTypeAvailableFor": "Available for",
+  "apptTypeAudienceTheseSpecialities": "These specialities",
+  "apptTypeAudienceTheseDoctors": "These doctors",
+  "apptTypeNoSpecialities": "No doctor has a speciality yet.",
+  "apptTypeAudienceNote": "Other doctors will not see this type when booking. Existing bookings are not changed.",
+  "apptTypesSubtitle": "Visit kinds with their duration and buffer. Slots are built from these.",
+  "apptTypesEmptyTitle": "No appointment types yet",
+  "apptTypesEmptyMessage": "Add a type such as \"General consultation\" before booking.",
+  "apptTypesNew": "New type",
+  "apptTypeCreated": "Appointment type created.",
+  "apptTypeUpdated": "Appointment type updated.",
+  "apptTypeActivated": "Appointment type activated.",
+  "apptTypeDeactivated": "Appointment type deactivated.",
+  "apptTypeDurationWithBuffer": "{minutes} min + {buffer} min buffer",
+  "@apptTypeDurationWithBuffer": {
+    "placeholders": {
+      "minutes": {
+        "type": "Object"
+      },
+      "buffer": {
+        "type": "Object"
+      }
+    }
+  },
+  "schedTitle": "Doctor availability",
+  "schedSubtitle": "Weekly hours per branch, leave, holidays and special days.",
+  "schedSaved": "Schedule saved.",
+  "schedSavedShort": "Saved.",
+  "schedChooseBranchFirst": "Choose a branch first.",
+  "schedChooseBranch": "Choose a branch.",
+  "schedBranchHolidayTitle": "Branch holiday or closure",
+  "schedDoctorLeaveTitle": "Doctor leave or special hours",
+  "schedExceptionNote": "Existing appointments in the period are not cancelled: they are listed so you can reschedule or cancel them yourself.",
+  "schedFirstDay": "First day",
+  "schedLastDayOptional": "Last day (optional)",
+  "schedOnlyFrom": "Only from (HH:MM, optional)",
+  "schedOnlyUntil": "Only until (HH:MM, optional)",
+  "schedSpecialDayHours": "Working hours for a special day (09:00-13:00)",
+  "schedAffectedTitle": "{count, plural, =1{1 appointment needs attention} other{{count} appointments need attention}}",
+  "@schedAffectedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "schedAffectedMessage": "They are still booked. Open each one to reschedule or cancel it.",
+  "schedLoadingDoctors": "Loading doctors…",
+  "schedDoctorsLoadFailed": "Doctors could not be loaded.",
+  "schedNoDoctorsYet": "No doctors yet.",
+  "schedNoDoctorsAtBranch": "No doctors at this branch yet.",
+  "schedChooseDoctorTitle": "Choose a doctor",
+  "schedChooseDoctorMessage": "Pick a branch and a doctor to see or edit their schedule.",
+  "schedWeeklyTitle": "Weekly schedules",
+  "schedNew": "New schedule",
+  "schedNone": "No schedule yet: this doctor cannot be booked.",
+  "schedFrom": "{branch} · from {from}",
+  "@schedFrom": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "schedFromTo": "{branch} · from {from} to {to}",
+  "@schedFromTo": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "schedDayHours": "{day}: {hours}",
+  "@schedDayHours": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "schedClosed": "closed",
+  "schedSessionsWithBreaks": "{sessions} (breaks {breaks})",
+  "@schedSessionsWithBreaks": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "breaks": {
+        "type": "String"
+      }
+    }
+  },
+  "schedDefaults": "Default {duration} min, buffer {buffer} min, {perSlot} per slot · {timezone}",
+  "@schedDefaults": {
+    "placeholders": {
+      "duration": {
+        "type": "Object"
+      },
+      "buffer": {
+        "type": "Object"
+      },
+      "perSlot": {
+        "type": "Object"
+      },
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "schedEndTitle": "End this schedule?",
+  "schedEndMessage": "The doctor cannot be booked for these dates any more. The schedule is kept as history.",
+  "schedEndAction": "End schedule",
+  "schedEnded": "Schedule ended.",
+  "schedLeaveTitle": "Leave and special days",
+  "schedAddLeave": "Add leave",
+  "schedHolidaysTitle": "Branch holidays and closures",
+  "schedAddHoliday": "Add holiday",
+  "schedNothingUpcoming": "Nothing upcoming.",
+  "schedExceptionDay": "{type}: {date}",
+  "@schedExceptionDay": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "schedExceptionDays": "{type}: {start} to {end}",
+  "@schedExceptionDays": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "schedExceptionHours": "{text} ({hours})",
+  "@schedExceptionHours": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "schedDeclaredByDoctor": "declared by the doctor",
+  "schedCancelEntryTitle": "Cancel this entry?",
+  "schedCancelEntryMessage": "The doctor becomes bookable again for these dates.",
+  "schedCancelEntryAction": "Cancel entry",
+  "schedEntryCancelled": "Entry cancelled.",
+  "schedRangesInvalid": "Use 09:00-13:00, 17:00-20:00",
+  "schedNewWeekly": "New weekly schedule",
+  "schedEditWeekly": "Edit weekly schedule",
+  "schedWeeklyHelp": "Write each day as time ranges, for example 09:00-13:00, 17:00-20:00. Leave a day empty when the doctor does not work. Times are in the branch time zone.",
+  "schedSessions": "Sessions",
+  "schedBreaks": "Breaks",
+  "schedSlotMin": "Slot (min)",
+  "schedBufferMin": "Buffer (min)",
+  "schedPerSlot": "Per slot",
+  "schedEffectiveFrom": "Effective from (YYYY-MM-DD)",
+  "schedUntilOptional": "Until (optional)",
+  "schedSaveSchedule": "Save schedule",
+  "schedExceptionClinicHoliday": "Clinic holiday",
+  "schedExceptionBranchClosure": "Branch closure",
+  "schedExceptionEmergency": "Emergency unavailability",
+  "schedExceptionDoctorLeave": "Doctor leave",
+  "schedExceptionPersonalLeave": "Personal leave",
+  "schedExceptionSickLeave": "Sick leave",
+  "schedExceptionSpecialDay": "Special working day",
+  "queueDoctorSubtitle": "Today's patients for one doctor: call, skip and complete.",
+  "queueLive": "Live",
+  "queueLiveTooltip": "The page refreshes itself every few seconds.",
+  "queueRefreshNow": "Refresh now",
+  "queueChooseDoctorMessage": "Pick the branch and doctor whose queue you want to run.",
+  "queueNoShow": "No-show",
+  "queueNowServing": "Now serving",
+  "queueNext": "Next",
+  "queueCallNext": "Call next",
+  "queueNextCalled": "Next patient called.",
+  "queueUpdatedAt": "Updated {time}",
+  "@queueUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "queueEmptyTitle": "Nobody checked in yet",
+  "queueEmptyMessage": "Patients appear here after check-in or as walk-ins.",
+  "queuePosition": "Position {position}",
+  "@queuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "queuePriority": "Priority",
+  "queueReasonRecorded": "This is recorded in the queue history.",
+  "queueActionCall": "Call",
+  "queueActionSkip": "Skip",
+  "queueActionRecall": "Recall",
+  "queueActionStart": "Start",
+  "queueActionRestore": "Restore",
+  "queueActionComplete": "Complete",
+  "queuePatientCalled": "Patient called.",
+  "queuePatientSkipped": "Patient skipped.",
+  "queuePrioritySet": "Priority set.",
+  "queuePatientRecalled": "Patient recalled.",
+  "queueConsultationStarted": "Consultation started.",
+  "queuePatientRestored": "Patient back in the queue.",
+  "queueConsultationCompleted": "Consultation completed.",
+  "queueRemoved": "Removed from the queue.",
+  "queueGivePriorityTitle": "Give priority?",
+  "queueGivePriorityMessage": "Only for urgent cases. The reason is recorded.",
+  "queueGivePriority": "Give priority",
+  "queueRemoveTitle": "Remove from queue?",
+  "queueOpenQueue": "Open queue",
+  "boardSubtitle": "Today's appointments for every doctor at the branch, as they happen.",
+  "boardLiveTooltip": "The board refreshes itself every few seconds.",
+  "boardChooseBranchTitle": "Choose a branch",
+  "boardChooseBranchMessage": "Pick a branch here or in the header to see its doctors and their patients today.",
+  "boardTodayDate": "Today, {date}",
+  "@boardTodayDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "boardYetToArrive": "Yet to arrive",
+  "boardTotalSemantics": "{label}: {count}",
+  "@boardTotalSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "boardTruncated": "This branch has more appointments today than the board shows. Use Appointments for the full list.",
+  "boardNoDoctorsTitle": "No doctors at this branch",
+  "boardNoDoctorsMessage": "Assign doctors to the branch to see their appointments here.",
+  "boardDoctorCount": "{count, plural, =1{1 doctor} other{{count} doctors · scroll sideways to see each one}}",
+  "@boardDoctorCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boardPreviousDoctors": "Previous doctors",
+  "boardMoreDoctors": "More doctors",
+  "boardDoctorSemantics": "{name}, {count, plural, =1{1 appointment today} other{{count} appointments today}}",
+  "@boardDoctorSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apptBookedCount": "{count} booked",
+  "@apptBookedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boardWaitingCount": "{count} waiting",
+  "@boardWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boardDoneCount": "{count} done",
+  "@boardDoneCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "boardNoAppointmentsToday": "No appointments today.",
+  "boardWaitingPosition": "Waiting · #{position}",
+  "@boardWaitingPosition": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      }
+    }
+  },
+  "boardLeftQueue": "Left queue",
+  "apptSubtitle": "Calendar and list of bookings. Slots and conflicts come from the server.",
+  "apptWalkIn": "Walk-in",
+  "apptViewDay": "Day",
+  "apptViewWeek": "Week",
+  "apptViewMonth": "Month",
+  "apptViewList": "List",
+  "apptRangeLabel": "{from} → {to}",
+  "@apptRangeLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "apptSearchLabel": "Search patient, MRN or reference",
+  "apptAttentionNote": "Showing upcoming bookings that clash with leave or a holiday. Reschedule or cancel each one.",
+  "apptRangeTruncated": "Showing the first {count} bookings. Narrow the range or filter by doctor to see the rest.",
+  "@apptRangeTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apptNoAvailabilityInfo": "No availability information.",
+  "apptNotAvailable": "Not available",
+  "apptNotAvailableDot": "Not available.",
+  "apptWorking": "Working: {ranges}",
+  "@apptWorking": {
+    "placeholders": {
+      "ranges": {
+        "type": "String"
+      }
+    }
+  },
+  "apptBreaksLine": "Breaks: {ranges}",
+  "@apptBreaksLine": {
+    "placeholders": {
+      "ranges": {
+        "type": "String"
+      }
+    }
+  },
+  "apptBlockedLine": "Blocked: {ranges}",
+  "@apptBlockedLine": {
+    "placeholders": {
+      "ranges": {
+        "type": "String"
+      }
+    }
+  },
+  "apptNoOpenSlots": "No open slots.",
+  "apptNoAppointmentsTitle": "No appointments",
+  "apptNoAppointmentsMessage": "Nothing is booked for this period and filters.",
+  "apptToken": "token {token}",
+  "@apptToken": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "apptNeedsAttentionTooltip": "Needs attention: the doctor is unavailable",
+  "apptOverlapTooltip": "Overlaps another appointment of this doctor",
+  "apptWeekRowStatus": "{line} ({status})",
+  "@apptWeekRowStatus": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "apptPickerSelected": "Patient: {name} · {mrn}",
+  "@apptPickerSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mrn": {
+        "type": "String"
+      }
+    }
+  },
+  "apptFindPatient": "Find patient (name, MRN or phone)",
+  "apptChangePatient": "Change patient",
+  "apptSearching": "Searching…",
+  "apptSearchFailed": "Search failed.",
+  "apptNoPatientFound": "No patient found.",
+  "apptRegisterNewPatient": "Register a new patient",
+  "apptNoFreeTimesToday": "No free times are left today, so tomorrow is shown. Change the date to pick another day.",
+  "apptWalkInAdded": "Walk-in added",
+  "apptTokenLabel": "Token",
+  "apptSeenAround": "Seen around {time} by {doctor}",
+  "@apptSeenAround": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "apptWalkInTitle": "Walk-in patient",
+  "apptWalkInSubtitle": "Adds the patient to today's queue in the next free slot. A full day cannot be overbooked.",
+  "apptBookSubtitle": "Choose who, with whom and when. Available times come from the server.",
+  "apptStepPatient": "1. Patient",
+  "apptStepBranchDoctorType": "2. Branch, doctor and type",
+  "apptStepDateTime": "3. Date and time",
+  "apptStepReview": "3. Review",
+  "apptStepReviewConfirm": "4. Review and confirm",
+  "apptLoadingBranches": "Loading branches…",
+  "apptBranchesLoadFailed": "Branches could not be loaded.",
+  "apptNoActiveBranches": "No active branches yet.",
+  "apptAddBranch": "Add branch",
+  "apptAddDoctor": "Add doctor",
+  "apptTypeField": "Appointment type",
+  "apptLoadingTypes": "Loading appointment types…",
+  "apptTypesLoadFailed": "Appointment types could not be loaded.",
+  "apptNoTypesYet": "No appointment types yet.",
+  "apptCreateType": "Create appointment type",
+  "apptTypeWithDuration": "{name} ({minutes} min)",
+  "@apptTypeWithDuration": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "Object"
+      }
+    }
+  },
+  "apptChooseAllToSeeTimes": "Choose a patient, branch, doctor, type and date to see times.",
+  "apptNoFreeTimesOnDate": "No free times on this date.",
+  "apptReviewWalkIn": "{patient} will be added to today's queue.",
+  "@apptReviewWalkIn": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "apptReviewBooking": "{patient} on {date} at {time}.",
+  "@apptReviewBooking": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "apptCompleteSteps": "Complete the steps above.",
+  "apptAddWalkIn": "Add walk-in",
+  "apptConfirmBooking": "Confirm booking",
+  "apptCancelTitle": "Cancel appointment?",
+  "apptCancelCheckedInMessage": "The patient has checked in. Cancelling removes them from the queue.",
+  "apptCancelMessage": "The slot becomes free again. The booking stays on record.",
+  "apptCancelAction": "Cancel appointment",
+  "apptCancelled": "Appointment cancelled.",
+  "apptCreateInvoice": "Create invoice",
+  "apptConfirmed": "Appointment confirmed.",
+  "apptCheckIn": "Check in",
+  "apptCheckedIn": "Patient checked in.",
+  "apptReschedule": "Reschedule",
+  "apptMarkNoShow": "Mark no-show",
+  "apptMarkNoShowTitle": "Mark as no-show?",
+  "apptNoShowMessage": "The patient did not arrive. The slot is released.",
+  "apptMarkedNoShow": "Marked as no-show.",
+  "apptCompleted": "Appointment completed.",
+  "apptDoctorUnavailable": "The doctor is unavailable at this time. Reschedule or cancel the appointment.",
+  "apptSectionAppointment": "Appointment",
+  "apptReference": "Reference",
+  "apptWhen": "When",
+  "apptBookedVia": "Booked via",
+  "apptRescheduledTo": "Rescheduled to",
+  "apptRescheduledFrom": "Rescheduled from",
+  "apptRescheduledNote": "rescheduled",
+  "apptHistory": "History",
+  "apptNoHistory": "No history yet.",
+  "apptRescheduleTitle": "Reschedule appointment",
+  "apptRescheduleNow": "Now: {date} {time} with {doctor}. The old booking is kept as history.",
+  "@apptRescheduleNow": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "apptDoctorNoTypes": "This doctor offers no appointment types.",
+  "apptTypeNotOffered": "{type} is not offered by {doctor}. Choose another type for the new booking.",
+  "@apptTypeNotOffered": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "apptCurrentType": "The current type",
+  "apptLoadingTimes": "Loading times…",
+  "apptTimesLoadFailed": "Could not load times.",
+  "apptPatientTabIntro": "Visits and bookings at this clinic, newest first. No clinical notes are shown here.",
+  "apptBook": "Book",
+  "apptPatientNoBookings": "This patient has no bookings yet.",
+  "apptSourceWalkIn": "Walk in",
+  "apptSourcePatientApp": "Patient app",
+  "apptSourceClinicAdmin": "Clinic admin",
+  "apptSourceDoctor": "Doctor",
+  "apptSourceReception": "Reception",
+  "apptSourceQueue": "Queue",
+  "apptSourcePatient": "Patient",
+  "apptSourceClinic": "Clinic",
+  "apptSourceSystem": "System",
+  "accessTabMembers": "Members",
+  "accessTabRoles": "Roles",
+  "accessTabMatrix": "Permission matrix",
+  "accessRolesSubtitle": "Each role starts from the standard permissions. The owner can add or remove permissions per role; the owner role itself cannot be changed.",
+  "accessCustomised": "Customised",
+  "accessYouCanAssign": "You can assign",
+  "accessEditPermissions": "Edit permissions",
+  "accessRoleReset": "Role returned to the standard permissions",
+  "accessPermissionsSaved": "Permissions saved",
+  "accessReasonMin": "Give a reason (at least 5 characters).",
+  "accessPermissionsOf": "Permissions of {role}",
+  "@accessPermissionsOf": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "accessDialogNote": "Changes apply to everyone with this role at once and are recorded. Clinical records can still only be written by a doctor.",
+  "accessOwnerOnly": "Owner only",
+  "accessAddedForClinic": "Added for this clinic",
+  "accessRemovedForClinic": "Removed for this clinic",
+  "accessReasonLabel": "Reason for the change",
+  "accessUseStandard": "Use standard permissions",
+  "accessMatrixSubtitle": "What each role may do. Enforced by the server on every request.",
+  "accessPermission": "Permission",
+  "accessAllowed": "Allowed",
+  "accessNotAllowed": "Not allowed",
+  "accessMembersSubtitle": "People with access to this clinic. Their Firebase account is separate: removing access here never deletes it.",
+  "accessMembersEmptyTitle": "No members",
+  "accessMembersEmptyMessage": "Members appear here once invitations are accepted.",
+  "accessYou": "{name} (you)",
+  "@accessYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accessBranchCount": "{count, plural, other{{count} branch(es)}}",
+  "@accessBranchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accessMemberMeta": "{role} · {branches}",
+  "@accessMemberMeta": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "branches": {
+        "type": "String"
+      }
+    }
+  },
+  "accessChangeRole": "Change role",
+  "accessRoleUpdated": "Role updated.",
+  "accessBranchAccess": "Branch access",
+  "accessBranchAccessUpdated": "Branch access updated.",
+  "accessNewRole": "New role",
+  "refundsSubtitle": "Requests, approvals and payouts. A refund never edits the original payment.",
+  "refundsEmptyTitle": "No refunds",
+  "refundsEmptyMessage": "Refunds are requested from a payment.",
+  "refundAdvance": "Advance",
+  "refundTitle": "Refund {amount}",
+  "@refundTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "refundAdvanceCredit": "advance credit",
+  "refundOriginalPayment": "Original payment",
+  "refundRequestedAt": "Requested",
+  "refundPaidBackBy": "Paid back by",
+  "refundAttempts": "Attempts",
+  "refundFailure": "Failure",
+  "refundApproved": "Refund approved.",
+  "refundAbandon": "Abandon refund",
+  "refundRejectTitle": "Reject refund",
+  "refundRejectMessage": "The patient's payment stays as it is.",
+  "refundRejected": "Refund rejected.",
+  "refundRetryPayout": "Retry payout",
+  "refundRecordPayout": "Record payout",
+  "refundRecordPayoutNote": "Record how the money was actually paid back.",
+  "refundOutcome": "Outcome",
+  "refundFailureReason": "Failure reason (if failed)",
+  "refundUpdated": "Refund updated.",
+  "expensesSubtitle": "Clinic and branch spending with approval.",
+  "expensesEmptyTitle": "No expenses",
+  "expensesEmptyMessage": "Add an expense to track clinic spending.",
+  "expenseNew": "New expense",
+  "expenseCategories": "Categories",
+  "expenseNoVendor": "no vendor",
+  "expenseAddCategoryFirst": "Add an expense category first.",
+  "expenseEdit": "Edit expense",
+  "expenseVendor": "Vendor / payee",
+  "expensePaymentMethod": "Payment method",
+  "expenseReceiptRef": "Receipt / bill reference",
+  "expenseSavedDraft": "Expense saved as a draft.",
+  "expenseUpdated": "Expense updated.",
+  "expenseClinicWide": "Clinic-wide",
+  "expenseReceiptReference": "Receipt reference",
+  "expensePaidBy": "{date} by {method}",
+  "@expensePaidBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseSubmitForApproval": "Submit for approval",
+  "expenseSubmitted": "Expense submitted.",
+  "expenseApproved": "Expense approved.",
+  "expenseRejectTitle": "Reject expense",
+  "expenseRejectMessage": "The submitter will see your reason.",
+  "expenseRejected": "Expense rejected.",
+  "expenseRecord": "Record",
+  "expenseCategoriesTitle": "Expense categories",
+  "expenseCategoriesSubtitle": "Rent, supplies, utilities and so on, as your clinic names them.",
+  "expenseAddCategory": "Add category",
+  "expenseCategoryAdded": "Category added.",
+  "expenseNoCategories": "No categories",
+  "expenseNoCategoriesMessage": "Add the categories your clinic uses.",
+  "financeAsOf": "As of {date}. Collections are money received, not profit.",
+  "@financeAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "financePartialData": "Partial data: narrow the period",
+  "financeCollected": "Collected",
+  "financeNetCollected": "Net collected",
+  "financeLast7Days": "Last 7 days",
+  "financeThisMonth": "This month",
+  "financeInvoiced": "Invoiced",
+  "financeExpensesApproved": "Expenses approved",
+  "financeExpensesPaid": "Expenses paid",
+  "financeOutstandingInvoices": "{count, plural, =1{Outstanding (1 invoice)} other{Outstanding ({count} invoices)}}",
+  "@financeOutstandingInvoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeOverdueInvoices": "{count, plural, =1{Overdue (1 invoice)} other{Overdue ({count} invoices)}}",
+  "@financeOverdueInvoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financePaymentMethodsMonth": "Payment methods this month",
+  "financeNoPaymentsMonth": "No payments this month.",
+  "financeBranchWiseMonth": "Branch-wise this month",
+  "financeNoActivityMonth": "No activity this month.",
+  "financeBranchLine": "Invoiced {invoiced} · refunded {refunded}",
+  "@financeBranchLine": {
+    "placeholders": {
+      "invoiced": {
+        "type": "String"
+      },
+      "refunded": {
+        "type": "String"
+      }
+    }
+  },
+  "financeDoctorRevenue": "Consultation revenue by doctor (billed)",
+  "financeNoConsultationLines": "No consultation lines billed this month.",
+  "financeConsultationCount": "{count, plural, =1{1 consultation} other{{count} consultations}}",
+  "@financeConsultationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "financeOpenReports": "Open reports",
+  "financeServicesTitle": "Services and charges",
+  "financeServicesSubtitle": "Prices and tax used when billing. Changing a price never alters a finalized invoice.",
+  "financeSearchServices": "Search services",
+  "financeNoServices": "No services yet",
+  "financeNoServicesMessage": "Add consultation fees and other charges to start billing.",
+  "financeNewService": "New service",
+  "financeEditService": "Edit service",
+  "financeTaxRules": "Tax rules",
+  "financeServiceVersion": "version {version}",
+  "@financeServiceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "financePriceHistory": "Price history",
+  "financePriceVersion": "Version {version} · {amount}",
+  "@financePriceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "financeServiceAdded": "Service added.",
+  "financeServiceUpdated": "Service updated.",
+  "financeNoTaxExempt": "No tax (exempt)",
+  "financeCurrentRule": "Current rule",
+  "financeTaxConfigNote": "Tax rates are your clinic's configuration. Have your accountant confirm them.",
+  "financeDefaultPrice": "Default price",
+  "financeAmountInvalid": "Enter an amount, e.g. 500 or 1250.50.",
+  "financeTaxRule": "Tax rule",
+  "financeLoadingTaxRules": "Loading tax rules…",
+  "financeTaxRulesFailed": "Tax rules could not be loaded; the service can be saved without tax.",
+  "serviceCategoryConsultation": "Consultation",
+  "serviceCategoryFollowUp": "Follow up consultation",
+  "serviceCategoryRegistration": "Registration",
+  "serviceCategoryProcedure": "Procedure",
+  "serviceCategoryDiagnostic": "Diagnostic",
+  "serviceCategoryLaboratory": "Laboratory",
+  "serviceCategoryCustom": "Custom",
+  "financeTaxRulesSubtitle": "The product ships no tax rates. Enter the components your clinic charges and have them confirmed by your accountant or tax advisor.",
+  "financeNewTaxRule": "New tax rule",
+  "financeTaxRuleName": "Name (for example GST 18%)",
+  "financeFirstComponentName": "First component name",
+  "financeFirstComponentRate": "First component rate (%)",
+  "financeSecondComponentName": "Second component name (optional)",
+  "financeSecondComponentRate": "Second component rate (%)",
+  "financePricesAre": "Prices are",
+  "taxModeExclusive": "Exclusive",
+  "taxModeInclusive": "Inclusive",
+  "financeRatesInvalid": "Enter rates like 9 or 2.5.",
+  "financeTaxRuleAdded": "Tax rule added.",
+  "financeNoTaxRules": "No tax rules",
+  "financeNoTaxRulesMessage": "Services are billed without tax until you add a rule.",
+  "financePriceIncludesTax": "price includes tax",
+  "financeTaxAddedToPrice": "tax added to price",
+  "financeReportCollections": "Collections",
+  "financeReportBranchWise": "Branch-wise",
+  "financeReportDoctorWise": "Doctor-wise",
+  "financeReportsSubtitle": "Aggregated by the server for the period you choose.",
+  "financeFromDate": "From (YYYY-MM-DD)",
+  "financeToDate": "To (YYYY-MM-DD)",
+  "financeDatesInvalid": "Use dates like 2026-06-01.",
+  "financeTooManyRecords": "Too many records for this period. Narrow the dates for complete figures.",
+  "financeByMethod": "By method",
+  "financeByStatus": "By status",
+  "financeByCategory": "By category",
+  "financeAgeing": "Ageing",
+  "financeNoRecords": "No records in this period.",
+  "reportColPeriod": "Period",
+  "reportColInvoiceNumber": "Invoice number",
+  "reportColPatientName": "Patient name",
+  "reportColPatientMrn": "Patient MRN",
+  "reportColDaysOverdue": "Days overdue",
+  "reportColInvoices": "Invoices",
+  "reportColCurrent": "Current",
+  "reportColDays1to30": "1–30 days",
+  "reportColDays31to60": "31–60 days",
+  "reportColDays61to90": "61–90 days",
+  "reportColOver90": "Over 90 days",
+  "reportColApprovedAndPaid": "Approved and paid",
+  "reportColRevenue": "Revenue",
+  "reportColConsultations": "Consultations",
+  "reportColAmountPaid": "Amount paid",
+  "reportColTotal": "Total",
+  "reportColBranchName": "Branch",
+  "reportColDoctor": "Doctor",
+  "commonRequiredMinChars": "{label} is required (at least {min} characters).",
+  "@commonRequiredMinChars": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "complianceStatusEvidenceNeeded": "Evidence needed",
+  "complianceStatusEvidenceApproved": "Evidence approved",
+  "complianceReadinessUnconfirmed": "Waiting for a reviewer to confirm which registers apply to your clinic.",
+  "complianceReadinessAwaitingLegal": "The registers that apply have not been validated by counsel yet.",
+  "complianceReadinessIncomplete": "Some requirements still need evidence or review.",
+  "complianceReadinessAllApproved": "All required evidence has been approved by a reviewer. This is not a certification and not legal advice.",
+  "complianceReadinessNoCountry": "Your clinic has no legal country yet. Contact support.",
+  "complianceValid": "Valid",
+  "complianceExpiringSoon": "Expiring soon",
+  "complianceNoEndDate": "No end date recorded",
+  "complianceVerifiedByReviewer": "Verified by reviewer",
+  "complianceRejectedByReviewer": "Rejected by reviewer",
+  "complianceNotVerified": "Not verified",
+  "complianceKindLicense": "License",
+  "complianceKindRegistration": "Registration",
+  "complianceKindCertificate": "Certificate",
+  "complianceKindPolicy": "Policy",
+  "complianceKindAssessment": "Assessment",
+  "complianceKindAgreement": "Agreement",
+  "complianceKindOther": "Other",
+  "complianceKindFacilityLicense": "Facility license",
+  "complianceKindFacilityRegistration": "Facility registration",
+  "complianceKindPractitionerRegistration": "Practitioner registration",
+  "complianceKindPractitionerLicense": "Practitioner license",
+  "complianceSubjectFacility": "Facility",
+  "complianceSubjectPractitioner": "Practitioner",
+  "complianceSubjectPlatform": "Platform",
+  "complianceCategoryStatutory": "Statutory",
+  "complianceCategoryContractual": "Contractual",
+  "complianceCategoryPlatformControl": "Platform control",
+  "complianceCategoryOptionalIntegration": "Optional integration",
+  "complianceSubtitle": "Evidence for the registers that apply to your clinic. A platform reviewer approves evidence.",
+  "complianceNoRegistersForCountry": "No registers for your country yet",
+  "complianceRegistersAppearHere": "Registers appear here once your country has them.",
+  "complianceVersion": "Version {version}",
+  "@complianceVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceValidatedByCounsel": "Validated by counsel",
+  "complianceNotValidatedByCounsel": "Not validated by counsel",
+  "complianceAppliesToClinic": "Applies to your clinic",
+  "complianceDoesNotApply": "Does not apply",
+  "complianceApplicabilityNotConfirmed": "Applicability not confirmed",
+  "complianceRecordedNotApply": "A reviewer has recorded that this register does not apply.",
+  "complianceMustConfirmApplies": "A reviewer must confirm that this register applies before you can add evidence.",
+  "complianceNeededBeforeGoLive": "Needed before go-live",
+  "complianceExpiredOn": "Expired on {date}",
+  "@complianceExpiredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceApprovalValidUntil": "Approval valid until {date}",
+  "@complianceApprovalValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceValidUntil": "Valid until {date}",
+  "@complianceValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceRequirementChanged": "This requirement changed after it was approved. New evidence is needed.",
+  "complianceReviewerNote": "Reviewer note: {note}",
+  "@complianceReviewerNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceUploadEvidence": "Upload evidence",
+  "complianceUploadNewEvidence": "Upload new evidence",
+  "complianceDownloadFile": "Download file",
+  "complianceFileDownloaded": "File downloaded.",
+  "complianceEvidenceSubmitted": "Evidence submitted for review.",
+  "complianceEnterExpiryDate": "Enter the expiry date.",
+  "complianceDateFormatHint": "Use the format 2027-03-31.",
+  "complianceDocumentType": "Document type",
+  "complianceFieldTitle": "Title",
+  "complianceEnterTitle": "Enter a title.",
+  "complianceDocumentNumberOptional": "Document number (optional)",
+  "complianceValidUntilField": "Valid until (YYYY-MM-DD)",
+  "complianceValidUntilOptionalField": "Valid until (optional, YYYY-MM-DD)",
+  "complianceChooseFile": "Choose file",
+  "complianceChangeFile": "Change file",
+  "complianceFileTypesHint": "PDF, PNG or JPEG, up to 3 MB",
+  "complianceChooseAFile": "Choose a file.",
+  "complianceCredentialsAndLicences": "Credentials and licences",
+  "complianceValidCount": "Valid: {count}",
+  "@complianceValidCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceExpiringSoonCount": "Expiring soon: {count}",
+  "@complianceExpiringSoonCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceExpiredCount": "Expired: {count}",
+  "@complianceExpiredCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceNotVerifiedCount": "Not verified: {count}",
+  "@complianceNotVerifiedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceAddCredential": "Add credential",
+  "complianceCredentialSaved": "Credential saved.",
+  "complianceNoCredentialsYet": "No credentials recorded yet.",
+  "complianceNoCredentials": "No credentials recorded.",
+  "complianceCredentialLine": "{authority} · No. {number}",
+  "@complianceCredentialLine": {
+    "placeholders": {
+      "authority": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceCredentialLineValid": "{authority} · No. {number} · valid until {date}",
+  "@complianceCredentialLineValid": {
+    "placeholders": {
+      "authority": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceAttachDocument": "Attach document",
+  "complianceDocumentSubmitted": "Document submitted for review.",
+  "complianceArchive": "Archive",
+  "complianceArchiveCredentialTitle": "Archive this credential?",
+  "complianceArchiveCredentialMessage": "It will no longer be tracked or raise expiry alerts.",
+  "complianceCredentialArchived": "Credential archived.",
+  "complianceEnterName": "Enter a name.",
+  "complianceEnterAuthorityCode": "Enter the authority code.",
+  "complianceEnterAuthorityName": "Enter the authority name.",
+  "complianceEnterNumber": "Enter the number.",
+  "complianceAppliesTo": "Applies to",
+  "complianceFacilityName": "Facility name",
+  "compliancePractitionerName": "Practitioner name",
+  "complianceAuthorityCodeField": "Authority code (e.g. DHA, NMC)",
+  "complianceIssuingAuthority": "Issuing authority",
+  "complianceLicenceNumber": "Licence or registration number",
+  "complianceRegistersTitle": "Compliance registers",
+  "complianceRegistersSubtitle": "Country, jurisdiction and authority registers, and the evidence clinics submit against them.",
+  "complianceSeedBaseline": "Seed baseline registers",
+  "complianceSeedDone": "Baseline registers checked. Existing registers were not changed.",
+  "complianceEvidenceWaiting": "Evidence waiting for review",
+  "complianceNothingWaiting": "Nothing is waiting for review.",
+  "complianceCredentialDocument": "Credential document",
+  "complianceQueueSubtitle": "Clinic {clinic} · submitted {when}",
+  "@complianceQueueSubtitle": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceReview": "Review",
+  "complianceRegisters": "Registers",
+  "complianceNoRegistersYet": "No registers yet",
+  "complianceSeedToStart": "Seed the baseline registers to start.",
+  "complianceRequirementsCount": "{count, plural, other{{authority} · {count} requirements}}",
+  "@complianceRequirementsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "authority": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceClinicTitle": "Clinic compliance",
+  "complianceApplicabilityMessage": "This decides whether the register applies to this clinic. It is recorded with your reason.",
+  "complianceApplicabilityUpdated": "Applicability updated.",
+  "complianceApplies": "Applies",
+  "complianceNotConfirmed": "Not confirmed",
+  "complianceConfirmApplies": "Confirm it applies",
+  "complianceConfirmAppliesTitle": "Confirm that this register applies?",
+  "complianceMarkNotApplicable": "Mark not applicable",
+  "complianceMarkRegisterNaTitle": "Mark this register not applicable?",
+  "complianceResetUnknown": "Reset to unknown",
+  "complianceResetTitle": "Reset applicability?",
+  "complianceRejectEvidenceTitle": "Reject this evidence?",
+  "complianceRejectEvidenceMessage": "The clinic will see your reason and can upload new evidence.",
+  "complianceReject": "Reject",
+  "complianceApproveEvidenceTitle": "Approve this evidence?",
+  "complianceApproveEvidenceMessage": "Only approve after you have checked the document. The approval expires with the document.",
+  "complianceApprove": "Approve",
+  "complianceEvidenceApproved": "Evidence approved.",
+  "complianceEvidenceRejected": "Evidence rejected.",
+  "complianceRecordedWithReason": "This is recorded with your reason.",
+  "complianceRequirementUpdated": "Requirement updated.",
+  "complianceMarkRequirementNaTitle": "Mark this requirement not applicable?",
+  "complianceAskEvidenceAgain": "Ask for evidence again",
+  "complianceReopenTitle": "Reopen this requirement?",
+  "complianceCredentials": "Credentials",
+  "complianceVerify": "Verify",
+  "complianceCredentialVerified": "Credential verified.",
+  "complianceRejectCredentialTitle": "Reject this credential?",
+  "complianceRejectCredentialMessage": "The clinic will see your reason.",
+  "complianceCredentialRejected": "Credential rejected.",
+  "planNoTrial": "No trial",
+  "planTrialDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@planTrialDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planDoctorsLimit": "{count, plural, =1{1 doctor} other{{count} doctors}}",
+  "@planDoctorsLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planBranchesLimit": "{count, plural, =1{1 branch} other{{count} branches}}",
+  "@planBranchesLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planStaffLimit": "{count, plural, =1{1 staff} other{{count} staff}}",
+  "@planStaffLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planPatientsLimit": "{count, plural, =1{1 patient} other{{count} patients}}",
+  "@planPatientsLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planUnlimitedDoctors": "Unlimited doctors",
+  "planUnlimitedBranches": "Unlimited branches",
+  "planUnlimitedStaff": "Unlimited staff",
+  "planUnlimitedPatients": "Unlimited patients",
+  "planUnlimited": "Unlimited",
+  "planLimitMaxBranches": "Max branches",
+  "planLimitMaxDoctors": "Max doctors",
+  "planLimitMaxStaff": "Max staff",
+  "planLimitMaxPatients": "Max patients",
+  "planFeatureAppointments": "Appointments",
+  "planFeaturePatientManagement": "Patient management",
+  "planFeatureDoctorWorkspace": "Doctor workspace",
+  "planFeaturePrescriptions": "Prescriptions",
+  "planFeatureBilling": "Billing",
+  "planFeatureReports": "Reports",
+  "planFeatureLaboratory": "Laboratory",
+  "planFeaturePatientMobileApp": "Patient mobile app",
+  "planFeatureMultipleBranches": "Multiple branches",
+  "planFeatureAdvancedAnalytics": "Advanced analytics",
+  "planPerInterval": "{interval, select, monthly{per month} yearly{per year} other{per {interval}}}",
+  "@planPerInterval": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "planPriceEveryInterval": "{interval, select, monthly{{price} per month} yearly{{price} per year} other{{price} per {interval}}}",
+  "@planPriceEveryInterval": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "planPricePerLabel": "{interval, select, monthly{Price per month} yearly{Price per year} other{Price per {interval}}}",
+  "@planPricePerLabel": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "countOfTotal": "{count} of {total}",
+  "@countOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "plansTitle": "Subscription plans",
+  "plansSubtitle": "The plan catalogue: price, usage limits and included features. Limits are enforced by the backend.",
+  "plansNounMany": "plans",
+  "plansNounOne": "plan",
+  "plansInCatalogue": "Plans in catalogue",
+  "plansActive": "Active plans",
+  "plansInactive": "Inactive plans",
+  "plansLiveSubscriptions": "Live subscriptions",
+  "fieldBilling": "Billing",
+  "plansAllIntervals": "All intervals",
+  "plansEmptyTitle": "No plans yet",
+  "plansEmptyMessage": "Create a plan, then activate it so tenants can be assigned to it.",
+  "planNew": "New plan",
+  "planRowSemantic": "Plan {name}, {status}",
+  "@planRowSemantic": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldTrial": "Trial",
+  "fieldLimits": "Limits",
+  "fieldFeatures": "Features",
+  "fieldClinics": "Clinics",
+  "fieldUpdated": "Updated",
+  "planVersionLabel": "Version {version}",
+  "@planVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "planPricingSection": "Pricing and billing",
+  "fieldBillingInterval": "Billing interval",
+  "fieldCurrency": "Currency",
+  "fieldTrialPeriod": "Trial period",
+  "planUsageLimits": "Usage limits",
+  "planIncludedCount": "Included ({count})",
+  "@planIncludedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planNoFeatures": "No features included.",
+  "planNotIncludedCount": "Not included ({count})",
+  "@planNotIncludedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planRecordSection": "Record",
+  "fieldPlanId": "Plan ID",
+  "fieldVersion": "Version",
+  "fieldLastUpdated": "Last updated",
+  "planIdSubtitle": "Plan {id}",
+  "@planIdSubtitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "planDeactivateTitle": "Deactivate plan?",
+  "planDeactivateMessage": "New subscriptions can no longer use this plan. Plans with live subscriptions cannot be deactivated.",
+  "planDeactivated": "Plan deactivated.",
+  "planActivated": "Plan activated.",
+  "planClinicsOnPlan": "Clinics on this plan",
+  "planFeaturesIncluded": "Features included",
+  "planNoLiveSubscriptions": "No live subscriptions use this plan.",
+  "planClinicSemantic": "Clinic {name}",
+  "@planClinicSemantic": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldSubscription": "Subscription",
+  "planIncluded": "Included",
+  "planNotIncluded": "Not included",
+  "planWholeNumber": "Enter a whole number (0 or more).",
+  "planPriceInvalid": "Enter an amount in rupees, e.g. 999.00.",
+  "formFixFields": "Some fields need attention. Check the form above.",
+  "planSaveFailed": "The plan could not be saved. Check the plan list before trying again.",
+  "planEdit": "Edit plan",
+  "planEditSubtitle": "Saving creates a new plan version. Existing subscriptions keep the terms they were assigned with.",
+  "planNewSubtitle": "New plans start inactive. Activate the plan when it is ready to be assigned.",
+  "planDetailsSection": "Plan details",
+  "planName": "Plan name",
+  "planNameInvalid": "Enter a name (2–80 characters).",
+  "planDescriptionHelper": "Shown to platform admins when assigning plans.",
+  "planPriceField": "Price ({currency})",
+  "@planPriceField": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "planTrialDaysField": "Trial (days)",
+  "planTrialHelper": "0 for no trial.",
+  "planLimitsHelp": "Leave a limit empty for unlimited.",
+  "planCreate": "Create plan",
+  "labFlagLow": "Low",
+  "labFlagHigh": "High",
+  "labFlagAbnormal": "Abnormal",
+  "labFlagCriticalLow": "Critical low",
+  "labFlagCriticalHigh": "Critical high",
+  "labFlagCritical": "Critical",
+  "labFlagUnitMismatch": "Unit differs from range",
+  "labFlagNoRange": "No reference range",
+  "labFlagNormal": "Normal",
+  "labTileOrdersToday": "Orders today",
+  "labTileOpenOrders": "Open orders",
+  "labTileSamplesToCollect": "Samples to collect",
+  "labTileInProcessing": "In processing",
+  "labTileAwaitingVerification": "Awaiting verification",
+  "labTileReportsPublished": "Reports published",
+  "labTileRecollections": "Recollections needed",
+  "labTileSamplesRejected": "Samples rejected",
+  "labTileUrgentOpen": "Urgent or emergency open",
+  "labDashboardSubtitle": "Live counts from laboratory orders and samples.",
+  "labTruncated": "Very many orders match; figures cover the most recent ones only.",
+  "labDefinitions": "Definitions",
+  "labOrdersTitle": "Laboratory orders",
+  "labOrdersSubtitle": "Requests from doctors and the laboratory desk.",
+  "labOrderSearchHint": "Order number (exact)",
+  "labPriority": "Priority",
+  "labOrdersEmptyTitle": "No laboratory orders",
+  "labOrdersEmptyMessage": "Orders appear here when a doctor or the desk requests tests.",
+  "labNewOrder": "New order",
+  "labPriorityRoutine": "Routine",
+  "labPriorityUrgent": "Urgent",
+  "labPriorityEmergency": "Emergency",
+  "labAddTestsFirst": "Add tests to the catalogue first.",
+  "labNewOrderFor": "New order for {patient}",
+  "@labNewOrderFor": {
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "labCreateOrder": "Create order",
+  "labTest": "Test",
+  "labOrderCreated": "Order created",
+  "labAccept": "Accept",
+  "labRejectOrder": "Reject this order",
+  "labAddSample": "Add sample",
+  "labSampleAdded": "Sample added",
+  "labVerifyResults": "Verify results",
+  "labReturnForCorrection": "Return for correction",
+  "labReturned": "Returned",
+  "labPublishReport": "Publish report",
+  "labReportPublished": "Report published",
+  "labSubmitForVerification": "Submit for verification",
+  "labSubmittedForVerification": "Submitted for verification",
+  "labUploadExternal": "Upload external report",
+  "labCancelOrder": "Cancel order",
+  "labCancelThisOrder": "Cancel this order",
+  "labOrderCancelled": "Order cancelled",
+  "labOrder": "Order",
+  "labRequestedBy": "Requested by",
+  "labDesk": "Laboratory desk",
+  "labCreated": "Created",
+  "labSource": "Source",
+  "labExternalLab": "External laboratory",
+  "labInHouseLab": "In-house laboratory",
+  "labRejectedCancelled": "Rejected / cancelled",
+  "labTests": "Tests",
+  "labFastingRequired": "Fasting required",
+  "labEnterResults": "Enter results",
+  "labSamples": "Samples",
+  "labNoSamples": "No samples yet.",
+  "labReportUploaded": "Report uploaded. A colleague must review it before it is published.",
+  "labResultsSavedDraft": "Results saved as a draft",
+  "labCollectSample": "Collect sample {number}",
+  "@labCollectSample": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "labRecordCollection": "Record collection",
+  "labCollectNote": "Check the patient's identity first: ask them to confirm their name and enter the patient number printed on their card.",
+  "labConfirmMrn": "Patient number (confirm identity)",
+  "labSampleLabel": "Sample label / barcode",
+  "labSampleCollectedMsg": "Sample collected",
+  "labRejectSampleTitle": "Reject sample {number}",
+  "@labRejectSampleTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "labRejectSample": "Reject sample",
+  "labSampleRejectedMsg": "Sample rejected. Recollection is required.",
+  "labSampleLabelValue": "Label {identifier}",
+  "@labSampleLabelValue": {
+    "placeholders": {
+      "identifier": {
+        "type": "String"
+      }
+    }
+  },
+  "labSampleCollectedAt": "Collected {date}",
+  "@labSampleCollectedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "labCollect": "Collect",
+  "labRecollectionRequested": "Recollection requested",
+  "labRequestRecollection": "Request recollection",
+  "labMustBeNumber": "{name} must be a number.",
+  "@labMustBeNumber": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "labEnterOneValue": "Enter at least one value.",
+  "labResultsTitle": "Results: {test}",
+  "@labResultsTitle": {
+    "placeholders": {
+      "test": {
+        "type": "String"
+      }
+    }
+  },
+  "labSaveDraft": "Save draft",
+  "labResults": "Results",
+  "labAmend": "Amend",
+  "labAmendedRevision": "Amended: revision {revision}. {reason}",
+  "@labAmendedRevision": {
+    "placeholders": {
+      "revision": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "labNoRangeConfigured": "No reference range configured",
+  "labRangeUpTo": "up to {high}",
+  "@labRangeUpTo": {
+    "placeholders": {
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "labRangeFrom": "from {low}",
+  "@labRangeFrom": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      }
+    }
+  },
+  "labReferenceRange": "Reference {range}",
+  "@labReferenceRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "labReferenceRangeWithSource": "Reference {range} ({source})",
+  "@labReferenceRangeWithSource": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "labAmendWhy": "Why is this being amended?",
+  "labAmendNote": "The previous values are kept. The amended results must be verified by someone else before the report is republished.",
+  "labAmendmentSaved": "Amendment saved. Verification is required.",
+  "labReportVersion": "{number} · version {version}",
+  "@labReportVersion": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "labNotReviewed": "Not yet reviewed by this clinic",
+  "labPublishedAt": "Published {date}",
+  "@labPublishedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "labReportDownloaded": "Report downloaded",
+  "labTestsTitle": "Laboratory tests",
+  "labTestsSubtitle": "The catalogue. Reference ranges are set by this clinic and always carry their source.",
+  "labTestSearchHint": "Test name",
+  "labNoTests": "No tests yet",
+  "labNoTestsMessage": "Add the tests your laboratory offers.",
+  "labAddTest": "Add test",
+  "labTurnaroundHours": "{hours} h",
+  "@labTurnaroundHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "labCategoryHematology": "Hematology",
+  "labCategoryBiochemistry": "Biochemistry",
+  "labCategoryClinicalPathology": "Clinical pathology",
+  "labCategoryMicrobiology": "Microbiology",
+  "labCategorySerology": "Serology",
+  "labCategoryImmunology": "Immunology",
+  "labCategoryOther": "Other",
+  "labSampleBlood": "Blood",
+  "labSampleSerum": "Serum",
+  "labSamplePlasma": "Plasma",
+  "labSampleUrine": "Urine",
+  "labSampleStool": "Stool",
+  "labSampleSwab": "Swab",
+  "labSampleSputum": "Sputum",
+  "labSampleTissue": "Tissue",
+  "labSampleCsf": "CSF",
+  "labAddTestTitle": "Add a laboratory test",
+  "labAddTestNote": "This form adds a test with one measured value. Use the reference range fields only with figures approved by your laboratory.",
+  "labCode": "Code",
+  "labSampleType": "Sample type",
+  "labTurnaround": "Turnaround (hours)",
+  "labPrice": "Price ({currency})",
+  "@labPrice": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "labMeasuredValueName": "Measured value name",
+  "labUnit": "Unit",
+  "labReferenceLow": "Reference low",
+  "labReferenceHigh": "Reference high",
+  "labReferenceSource": "Reference source",
+  "labTurnaroundWhole": "Turnaround must be a whole number.",
+  "labTestAdded": "Test added",
+  "labExternalTitle": "External laboratories",
+  "labExternalSubtitle": "Laboratories that run tests this clinic does not. Their reports are labelled as external.",
+  "labAddLaboratory": "Add laboratory",
+  "labAddExternalTitle": "Add an external laboratory",
+  "labContactPerson": "Contact person",
+  "labLaboratoryAdded": "Laboratory added",
+  "labNoExternal": "No external laboratories yet.",
+  "addressSection": "Address",
+  "addressLine1": "Address line 1",
+  "addressLine2": "Address line 2",
+  "addressCity": "City",
+  "addressState": "State",
+  "addressPostalCode": "PIN / postal code",
+  "addressPinCode": "PIN code",
+  "branchesSubtitle": "Locations of your clinic. Limits come from your subscription.",
+  "branchesSearchHint": "Search name or code",
+  "branchesEmptyTitle": "No branches yet",
+  "branchesEmptyMessage": "Create your first branch to start assigning doctors and staff.",
+  "branchNew": "New branch",
+  "branchCodeLine": "Code {code} · {id}",
+  "@branchCodeLine": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "branchDeactivateTitle": "Deactivate branch?",
+  "branchDeactivateMessage": "The branch stays on record with its history but can no longer be used. A clinic needs at least one active branch.",
+  "branchDeactivated": "Branch deactivated.",
+  "branchActivated": "Branch activated.",
+  "branchTimeZone": "Time zone",
+  "branchClinicDefault": "Clinic default",
+  "branchOperatingHours": "Operating hours",
+  "branchUsesClinicHours": "Uses the clinic hours.",
+  "branchDoctorsCount": "Doctors ({count})",
+  "@branchDoctorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "branchNoDoctors": "No doctors assigned.",
+  "branchStaffCount": "Staff ({count})",
+  "@branchStaffCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "branchNoStaff": "No staff assigned.",
+  "branchEditTitle": "Edit branch",
+  "branchName": "Branch name",
+  "branchCode": "Branch code",
+  "branchCodeInvalid": "Use 2–12 letters, digits or hyphens.",
+  "branchOwnHours": "This branch has its own hours",
+  "branchOwnHoursHelp": "Otherwise it follows the clinic hours.",
+  "branchCreate": "Create branch",
+  "branchTypeMain": "Main",
+  "branchTypeSatellite": "Satellite",
+  "branchTypeClinic": "Clinic",
+  "branchTypeDiagnostic": "Diagnostic",
+  "branchTypeOther": "Other",
+  "clinicTypeGeneralMedicine": "General medicine",
+  "clinicTypePaediatrics": "Paediatrics",
+  "clinicTypeDentistry": "Dentistry",
+  "clinicTypeDermatology": "Dermatology",
+  "clinicTypeGynaecology": "Gynaecology",
+  "clinicTypePhysiotherapy": "Physiotherapy",
+  "clinicTypeMultiSpecialty": "Multi specialty",
+  "clinicTypeOther": "Other",
+  "clinicProfileEditTitle": "Edit clinic profile",
+  "clinicProfileEditSubtitle": "Identity, ownership and verification status cannot be edited here.",
+  "clinicProfileLogoUpdated": "Logo updated.",
+  "clinicProfileLogo": "Logo",
+  "clinicProfileUploadLogo": "Upload logo",
+  "clinicProfileChangeLogo": "Change logo",
+  "clinicProfileLogoHelp": "PNG, JPEG or WebP, up to 512 KB.",
+  "clinicProfileClinic": "Clinic",
+  "clinicProfileName": "Clinic name",
+  "clinicProfileSpecialities": "Specialities (comma separated)",
+  "clinicProfileWebsite": "Website",
+  "clinicProfileContact": "Contact",
+  "clinicProfileAltEmail": "Alternate email",
+  "clinicProfileAltPhone": "Alternate phone",
+  "settingsTimeZoneRequired": "Choose the clinic time zone.",
+  "settingsSaved": "Settings saved.",
+  "settingsSubtitleEdit": "Regional settings and operating hours. Branches can override the hours.",
+  "settingsSubtitleView": "You can view these settings; only clinic owners and admins can change them.",
+  "settingsChooseTimeZone": "Choose your clinic time zone. It is never assumed.",
+  "settingsRegional": "Regional",
+  "settingsCurrency": "Currency",
+  "settingsCurrencyHelp": "Set by the clinic's country.",
+  "settingsDefaultAppointment": "Default appointment (minutes)",
+  "settingsDefaultConsultation": "Default consultation (minutes)",
+  "settingsDoctorPolicy": "Doctor policy",
+  "settingsRequireRegistration": "Require a medical registration number for every doctor",
+  "settingsWeeklyHours": "Weekly operating hours",
+  "settingsHolidays": "Holidays",
+  "settingsAddHoliday": "Add holiday",
+  "settingsNoHolidays": "No holidays.",
+  "settingsHolidayName": "Holiday name",
+  "settingsHolidayNameHint": "e.g. Republic Day",
+  "settingsRemoveHoliday": "Remove holiday",
+  "settingsSpecialDays": "Special working days",
+  "settingsAddDay": "Add day",
+  "settingsNoSpecialDays": "None. Special days are one-off openings, e.g. a Sunday camp (10:00–13:00 by default).",
+  "settingsRemoveSpecialDay": "Remove special day",
+  "settingsSave": "Save settings",
+  "languageNameEn": "English",
+  "languageNameHi": "Hindi",
+  "languageNameMr": "Marathi",
+  "languageNameTa": "Tamil",
+  "languageNameTe": "Telugu",
+  "languageNameBn": "Bengali",
+  "languageNameGu": "Gujarati",
+  "languageNameKn": "Kannada",
+  "languageNameMl": "Malayalam",
+  "languageNamePa": "Punjabi",
+  "patientTabOverview": "Overview",
+  "patientTabHistory": "Medical history",
+  "patientTabAllergies": "Allergies",
+  "patientTabMedications": "Medications",
+  "patientTabAlerts": "Alerts",
+  "patientTabConsent": "Consent",
+  "patientTabDocuments": "Documents",
+  "patientTabIdentity": "Identity",
+  "patientTabAudit": "Audit",
+  "patientHeaderSubtitle": "{mrn} · {birth} · {sex}",
+  "@patientHeaderSubtitle": {
+    "placeholders": {
+      "mrn": {
+        "type": "String"
+      },
+      "birth": {
+        "type": "String"
+      },
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "patientBilling": "Billing",
+  "patientArchive": "Archive",
+  "patientActivated": "Patient activated.",
+  "patientDeactivated": "Patient deactivated.",
+  "patientDeactivateTitle": "Deactivate patient?",
+  "patientDeactivateMessage": "The record and its history are kept.",
+  "patientArchived": "Patient archived.",
+  "patientArchiveTitle": "Archive patient?",
+  "patientArchiveMessage": "Archived records stay on file but cannot be changed or reactivated.",
+  "patientAlertLine": "{title}: {message}",
+  "@patientAlertLine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "patientNoAllergyInfo": "No allergy information recorded. This does not mean the patient has no known allergies.",
+  "patientAllergyBanner": "Allergies: {list}",
+  "@patientAllergyBanner": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "patientAllergySevere": "{allergen} (severe)",
+  "@patientAllergySevere": {
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "patientAllergyUnverified": "{allergen} (unverified)",
+  "@patientAllergyUnverified": {
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "patientAllergySevereUnverified": "{allergen} (severe) (unverified)",
+  "@patientAllergySevereUnverified": {
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "patientPersonalInformation": "Personal information",
+  "patientUnknownBranch": "Unknown branch",
+  "patientClinicId": "Clinic ID",
+  "patientMobileApp": "Mobile app",
+  "patientNotLinked": "Not linked",
+  "patientLastUpdated": "Last updated",
+  "patientContactAndAddress": "Contact and address",
+  "patientLanguage": "Language",
+  "patientPreferredContactShort": "Preferred contact",
+  "patientGuardian": "Guardian",
+  "patientVerification": "Verification",
+  "patientVerifiedByStaff": "Verified by staff ({method})",
+  "@patientVerifiedByStaff": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "patientNotVerified": "Not verified",
+  "patientEmergencyContacts": "Emergency contacts",
+  "patientNoEmergencyContact": "No emergency contact recorded.",
+  "patientEmergencyContactName": "{name} ({relationship})",
+  "@patientEmergencyContactName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "relationship": {
+        "type": "String"
+      }
+    }
+  },
+  "patientEmergencyContactPreferred": "{name} ({relationship}) · preferred",
+  "@patientEmergencyContactPreferred": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "relationship": {
+        "type": "String"
+      }
+    }
+  },
+  "patientAddContact": "Add contact",
+  "patientReplaceMainContact": "Replace main contact",
+  "patientEmergencyContact": "Emergency contact",
+  "patientEmergencyContactSaved": "Emergency contact saved.",
+  "patientSourceLabel": "Source: {source}",
+  "@patientSourceLabel": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "patientVerifiedByClinician": "Verified by clinician",
+  "patientRecordWhereFrom": "Where does this come from?",
+  "patientRecordUpdateNote": "Changing this clears its clinician verification. The previous version is kept.",
+  "patientUpdated": "Updated.",
+  "patientRecordLoadError": "Could not load this information",
+  "patientNothingRecorded": "Nothing recorded yet",
+  "patientMarkVerified": "Mark as verified",
+  "patientMarkedVerified": "Marked as verified.",
+  "actionLoadMore": "Load more",
+  "patientHistoryAdd": "Add history entry",
+  "patientHistoryUpdate": "Update history entry",
+  "patientHistoryAdded": "History entry added.",
+  "patientHistoryNone": "No history entry has been recorded. This does not confirm that there is none.",
+  "patientHistoryIntro": "Conditions, surgeries, hospital stays, family and immunization history.",
+  "patientHistoryRelative": "{category} · {relative}",
+  "@patientHistoryRelative": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "patientHistorySince": "{text} · since {date}",
+  "@patientHistorySince": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "patientFieldCategory": "Category",
+  "patientFieldConditionProcedure": "Condition / procedure / vaccine",
+  "patientFieldRelative": "Relative (family history)",
+  "patientFieldOnsetDate": "Onset date",
+  "patientFieldResolvedDate": "Resolved date",
+  "patientFieldEventDate": "Procedure / vaccination date",
+  "patientFieldProvider": "Hospital / surgeon / provider",
+  "patientAllergyAdd": "Add allergy",
+  "patientAllergyUpdate": "Update allergy",
+  "patientAllergyAdded": "Allergy added.",
+  "patientAllergyNone": "No allergy has been recorded. This does not confirm that there is none.",
+  "patientAllergyNote": "New allergies stay \"unverified\" until a doctor verifies them.",
+  "patientAllergyIntro": "Absence of a record does not mean no known allergies.",
+  "patientAllergySubtitle": "{category} · severity {severity}",
+  "@patientAllergySubtitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "severity": {
+        "type": "String"
+      }
+    }
+  },
+  "patientFieldAllergen": "Allergen",
+  "patientFieldReaction": "Reaction",
+  "patientFieldSeverity": "Severity",
+  "patientMedicationAdd": "Add medication",
+  "patientMedicationUpdate": "Update medication",
+  "patientMedicationAdded": "Medication added.",
+  "patientMedicationNone": "No medication has been recorded. This does not confirm that there is none.",
+  "patientMedicationNote": "This is a history of medicines, not a prescription. Prescribing comes later.",
+  "patientMedicationIntro": "Medicines the patient has taken or is taking, as reported or recorded.",
+  "patientFieldMedicine": "Medicine",
+  "patientFieldGenericName": "Generic name",
+  "patientFieldStrength": "Strength",
+  "patientFieldDosage": "Dosage",
+  "patientFieldRoute": "Route",
+  "patientFieldFrequency": "Frequency",
+  "patientFieldStartDate": "Start date",
+  "patientFieldEndDate": "End date",
+  "patientFieldPrescriber": "Prescribed by",
+  "patientAlertAdd": "Add alert",
+  "patientAlertUpdate": "Update alert",
+  "patientAlertAdded": "Alert added.",
+  "patientAlertNone": "No alert has been recorded. This does not confirm that there is none.",
+  "patientAlertNote": "Medical and allergy alerts can only be created by clinical staff.",
+  "patientAlertIntro": "Important information shown at the top of the patient record.",
+  "patientFieldTitle": "Title",
+  "patientFieldMessage": "Message",
+  "patientFieldPriority": "Priority",
+  "patientThreeParts": "{a} · {b} · {c}",
+  "@patientThreeParts": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      },
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "patientConsentIntro": "Each consent is specific, recorded with who gave it, and can be withdrawn at any time.",
+  "patientRecordConsent": "Record consent",
+  "patientConsentRecorded": "Consent recorded.",
+  "patientConsentLoadError": "Could not load consents",
+  "patientNoConsent": "No consent recorded",
+  "patientNoConsentMessage": "Nothing is assumed from silence.",
+  "patientConsentDecided": "Decided {when} · by {by} · {method} · text v{version}",
+  "@patientConsentDecided": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "patientConsentRevokedAt": "Revoked {when}: {reason}",
+  "@patientConsentRevokedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "patientRevokeConsentTitle": "Revoke consent?",
+  "patientRevokeConsentMessage": "New processing that depends on this consent stops. The original record is kept as evidence.",
+  "patientRevoke": "Revoke",
+  "patientConsentRevoked": "Consent revoked.",
+  "patientPurpose": "Purpose",
+  "patientDescribePurpose": "Describe the purpose",
+  "patientTheDecision": "The decision",
+  "patientDecisionAgreed": "Agreed",
+  "patientDecisionDeclined": "Declined",
+  "patientMinorGuardianDecision": "This patient is a minor: the decision is recorded as given by the verified guardian.",
+  "patientRecord": "Record",
+  "patientConsentDataProcessing": "Data processing",
+  "patientConsentCommSms": "Communication sms",
+  "patientConsentCommEmail": "Communication email",
+  "patientConsentCommWhatsapp": "Communication whatsapp",
+  "patientConsentFamilyAccess": "Family access",
+  "patientConsentRecordSharing": "Record sharing",
+  "patientConsentDocumentProcessing": "Document processing",
+  "patientConsentAccountLinking": "Account linking",
+  "patientGrantorPatient": "Patient",
+  "patientGrantorGuardian": "Guardian",
+  "patientUploadTitle": "Upload {file}",
+  "@patientUploadTitle": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "patientUploadNote": "Needs the patient's document consent. Files are stored privately for this clinic only.",
+  "patientDocumentName": "Document name",
+  "patientFieldSource": "Source",
+  "patientFieldAccess": "Access",
+  "patientDocumentUploaded": "Document uploaded.",
+  "patientDocumentsIntro": "Reports and records for this clinic. Access is checked and logged every time.",
+  "patientUploadDocument": "Upload document",
+  "patientDocumentsLoadError": "Could not load documents",
+  "patientNoDocuments": "No documents",
+  "patientNoDocumentsMessage": "Upload an external report or scanned record.",
+  "patientFileSize": "Size",
+  "patientFileSizeKb": "{size} KB",
+  "@patientFileSizeKb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "patientUploaded": "Uploaded",
+  "patientRemoveDocumentTitle": "Remove document?",
+  "patientRemoveDocumentMessage": "It is hidden from the list. The stored file is retained under the clinic's retention policy.",
+  "patientDocumentRemoved": "Document removed.",
+  "patientRestricted": "Restricted",
+  "patientAccountLink": "Patient account link",
+  "patientLinkedToAccount": "Linked to a patient account",
+  "patientLinkingInfo": "Linking lets the patient see their own information at this clinic in the app. It never shares this record with another clinic, and a matching phone number or e-mail never links anything.",
+  "patientIssueLinkCode": "Issue link code",
+  "patientIssueCode": "Issue code",
+  "patientIssueCodeNote": "Check the patient's identity in person first. The patient enters the code in their app with a verified e-mail. It works once and expires in 24 hours.",
+  "patientHowIdentified": "How did you identify them?",
+  "patientConfirmIdentity": "Confirm identity check",
+  "patientConfirmIdentityMessage": "I have identified this patient in person and they asked to link their account.",
+  "patientConfirmAndIssue": "Confirm and issue",
+  "patientUnlinkAccount": "Unlink account",
+  "patientUnlinkTitle": "Unlink patient account?",
+  "patientUnlinkMessage": "The clinic keeps this record. The patient can be linked again later.",
+  "patientUnlink": "Unlink",
+  "patientAccountUnlinked": "Account unlinked.",
+  "patientFamilyDependents": "Family and dependents",
+  "patientFamilyInfo": "Family relationships belong to the patient's own account and are managed by the patient in the app. Clinics see no relationship details, and a relationship never gives access to this record.",
+  "patientLinkCode": "Link code",
+  "patientLinkCodeWarning": "Shown only once. Give it to the patient in person; do not send it by message.",
+  "patientExpires": "Expires {when}",
+  "@patientExpires": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "actionCopy": "Copy",
+  "patientAuditIntro": "Who did what, and when. Entries hold references only, never clinical content.",
+  "patientAuditLoadError": "Could not load the audit history",
+  "patientNoEntries": "No entries",
+  "patientNothingRecordedYet": "Nothing recorded yet.",
+  "patientTwoParts": "{a} · {b}",
+  "@patientTwoParts": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "patientOptCondition": "Condition",
+  "patientOptChronicCondition": "Chronic condition",
+  "patientOptPreviousIllness": "Previous illness",
+  "patientOptSurgery": "Surgery",
+  "patientOptHospitalization": "Hospitalization",
+  "patientOptFamilyHistory": "Family history",
+  "patientOptImmunization": "Immunization",
+  "patientOptLifestyle": "Lifestyle",
+  "patientOptEnteredInError": "Entered in error",
+  "patientOptDrug": "Drug",
+  "patientOptFood": "Food",
+  "patientOptEnvironmental": "Environmental",
+  "patientOptInsect": "Insect",
+  "patientOptLatex": "Latex",
+  "patientOptOther": "Other",
+  "patientOptMild": "Mild",
+  "patientOptModerate": "Moderate",
+  "patientOptSevere": "Severe",
+  "patientOptUnknown": "Unknown",
+  "patientOptCurrent": "Current",
+  "patientOptDiscontinued": "Discontinued",
+  "patientOptMedical": "Medical",
+  "patientOptAllergy": "Allergy",
+  "patientOptSpecialAssistance": "Special assistance",
+  "patientOptCommunication": "Communication",
+  "patientOptAdministrative": "Administrative",
+  "patientOptInfo": "Info",
+  "patientOptWarning": "Warning",
+  "patientOptCritical": "Critical",
+  "patientOptPatientReported": "Patient reported",
+  "patientOptCaregiverReported": "Caregiver reported",
+  "patientOptClinicRecorded": "Clinic recorded",
+  "patientOptImported": "Imported",
+  "patientOptPreviousReport": "Previous report",
+  "patientOptLabReport": "Lab report",
+  "patientOptScannedRecord": "Scanned record",
+  "patientOptReferral": "Referral",
+  "patientOptPatientPrescription": "Patient prescription",
+  "patientOptPatientProvided": "Patient provided",
+  "patientOptExternalClinic": "External clinic",
+  "patientOptClinicScanned": "Clinic scanned",
+  "patientOptNormal": "Normal",
+  "complianceRegistersCount": "Registers: {count}",
+  "@complianceRegistersCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceAwaitingLegalCount": "Awaiting legal validation: {count}",
+  "@complianceAwaitingLegalCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceEvidenceAwaitingCount": "Evidence awaiting review: {count}",
+  "@complianceEvidenceAwaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceConfirmedApplicabilitiesCount": "Confirmed applicabilities: {count}",
+  "@complianceConfirmedApplicabilitiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceClinicSubtitle": "Clinic {clinic} · country {country}",
+  "@complianceClinicSubtitle": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceCountryNotAssigned": "not assigned",
+  "complianceJurisdictionChip": "{country} · {jurisdiction}",
+  "@complianceJurisdictionChip": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "jurisdiction": {
+        "type": "String"
+      }
+    }
+  },
+  "complianceQueueTitle": "{requirement} · {register}",
+  "@complianceQueueTitle": {
+    "placeholders": {
+      "requirement": {
+        "type": "String"
+      },
+      "register": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionsTitle": "Subscriptions",
+  "subscriptionsSubtitle": "Each clinic's plan, term and status. Admin-managed; no online payments are connected yet.",
+  "subscriptionsNounMany": "subscriptions",
+  "subscriptionsNounOne": "subscription",
+  "subscriptionsOnTrial": "On trial",
+  "fieldDateRange": "Date range",
+  "subscriptionsAllPlans": "All plans",
+  "subscriptionsEmptyTitle": "No subscriptions yet",
+  "subscriptionsEmptyMessage": "Assign a plan to an approved clinic to create a subscription.",
+  "subscriptionRowSemantic": "Subscription of {clinic}, {status}",
+  "@subscriptionRowSemantic": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldStarted": "Started",
+  "subscriptionLapsed": "Lapsed {when}",
+  "@subscriptionLapsed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionRecorded": "Recorded: {status}",
+  "@subscriptionRecorded": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionAuditNote": "This is recorded in the audit log.",
+  "subscriptionExtendTrial": "Extend trial",
+  "subscriptionExtendTrialBy": "{days, plural, =1{Extend trial by 1 day} other{Extend trial by {days} days}}",
+  "@subscriptionExtendTrialBy": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionExtend": "Extend",
+  "subscriptionTrialExtended": "Trial extended.",
+  "subscriptionRenew": "Renew",
+  "subscriptionRenewed": "Subscription renewed.",
+  "subscriptionMarkPastDue": "Mark past due",
+  "subscriptionMarkedPastDue": "Marked past due.",
+  "subscriptionChangePlan": "Change plan",
+  "subscriptionPlanChanged": "Plan changed.",
+  "subscriptionSuspendTitle": "Suspend subscription",
+  "subscriptionSuspended": "Subscription suspended.",
+  "subscriptionCancelTitle": "Cancel subscription",
+  "subscriptionCancelled": "Subscription cancelled.",
+  "subscriptionTreatedExpired": "Recorded status is \"{status}\" but its end date has passed, so it is treated as expired. Renew it to restore access.",
+  "@subscriptionTreatedExpired": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTermsSection": "Terms (snapshot at assignment)",
+  "fieldTenant": "Tenant",
+  "fieldTrialEnds": "Trial ends",
+  "fieldCancellationReason": "Cancellation reason",
+  "fieldPreviousSubscription": "Previous subscription",
+  "subscriptionOverridesTitle": "Entitlement overrides",
+  "subscriptionSaveOverrides": "Save entitlement overrides",
+  "subscriptionOverridesSaved": "Overrides saved.",
+  "subscriptionNoOverrides": "None. The plan defaults apply.",
+  "valueEnabled": "Enabled",
+  "valueDisabled": "Disabled",
+  "subscriptionHistory": "History",
+  "subscriptionDaysField": "Days (1–90)",
+  "subscriptionDaysInvalid": "Enter 1 to 90.",
+  "subscriptionChooseNewPlan": "Choose the new plan",
+  "subscriptionPlanDefault": "Plan default",
+  "importPluralPatients": "patients",
+  "importPluralDoctors": "doctors",
+  "importPluralStaff": "staff members",
+  "importPluralServices": "services",
+  "importPluralAppointmentTypes": "appointment types",
+  "importNounPatient": "patient",
+  "importNounDoctor": "doctor",
+  "importNounStaff": "staff member",
+  "importNounService": "service",
+  "importNounAppointmentType": "appointment type",
+  "importListStaff": "staff",
+  "importListServices": "services and charges",
+  "importCountPatients": "{count, plural, =1{1 patient} other{{count} patients}}",
+  "@importCountPatients": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountDoctors": "{count, plural, =1{1 doctor} other{{count} doctors}}",
+  "@importCountDoctors": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountStaff": "{count, plural, =1{1 staff member} other{{count} staff members}}",
+  "@importCountStaff": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountServices": "{count, plural, =1{1 service} other{{count} services}}",
+  "@importCountServices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountAppointmentTypes": "{count, plural, =1{1 appointment type} other{{count} appointment types}}",
+  "@importCountAppointmentTypes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importTemplateDownloaded": "Template downloaded.",
+  "importReportDownloaded": "Report downloaded.",
+  "importCouldNotSave": "The file could not be saved.",
+  "importNothingHereTitle": "Nothing to import here",
+  "importTypeMissing": "This import type does not exist.",
+  "importTitle": "Import {plural}",
+  "@importTitle": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "importSubtitle": "Add many {plural} at once from a CSV file. Every row is checked the same way as when you add one by hand.",
+  "@importSubtitle": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "importBackTo": "Back to {list}",
+  "@importBackTo": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "importStep1": "1. Download the template",
+  "importTemplateHelp": "Fill one row per {noun}, then save the file as CSV (in Excel: File → Save As → \"CSV UTF-8\"). Keep the header row. Rows starting with # are ignored. Dates are YYYY-MM-DD; separate several values in one cell with \";\".",
+  "@importTemplateHelp": {
+    "description": "Excel menu names stay in English: they are what users click.",
+    "placeholders": {
+      "noun": {
+        "type": "String"
+      }
+    }
+  },
+  "importSeats": "Your plan allows {limit} {plural}; {used} are in use. Rows beyond the limit are not imported.",
+  "@importSeats": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "plural": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "importDownloadTemplate": "Download template",
+  "importColumnGuide": "{count, plural, other{Column guide ({count} columns)}}",
+  "@importColumnGuide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importColColumn": "Column",
+  "importColRequired": "Required",
+  "importColWhatToEnter": "What to enter",
+  "importValues": "Values: {values}.",
+  "@importValues": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "importBranchesYouCanUse": "Branches you can use: {list}.",
+  "@importBranchesYouCanUse": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "importStep2": "2. Upload your file",
+  "importChooseCsv": "Choose CSV file",
+  "importChooseAnother": "Choose another file",
+  "importFileLine": "{name} · {count}",
+  "@importFileLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "importCheckingRows": "Checking rows",
+  "importProgress": "{label}: {done} of {total}",
+  "@importProgress": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importStep3": "3. Review and import",
+  "importReadyCount": "{count} ready to import",
+  "@importReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importNeedFixingCount": "{count} need fixing",
+  "@importNeedFixingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFixingHelp": "Rows that need fixing are not imported. Download them, correct the problems and import that file afterwards.",
+  "importDownloadProblems": "Download rows that need fixing",
+  "importConsent": "I confirm that every patient in this file (or the guardian of a minor) agreed to the clinic processing their data, as recorded in the consent columns.",
+  "importNothingToImport": "Nothing to import",
+  "importAction": "Import {count}",
+  "@importAction": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "importColLine": "Line",
+  "importColProblem": "Problem",
+  "importShowingFirst": "Showing the first {shown}. The download has all {total}.",
+  "@importShowingFirst": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importImporting": "Importing…",
+  "importFinished": "Import finished",
+  "importImportingRows": "Importing rows",
+  "importKeepOpen": "Keep this page open until the import finishes.",
+  "importStopping": "Stopping after this part…",
+  "importStop": "Stop",
+  "importSummaryImported": "{count} imported.",
+  "@importSummaryImported": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryFailed": "{count} could not be imported.",
+  "@importSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummarySkipped": "{count} needed fixing and were skipped.",
+  "@importSummarySkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummaryNotSent": "{count} were not sent (stopped).",
+  "@importSummaryNotSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailureKept": "{error} Rows imported so far are kept; the report below lists them.",
+  "@importFailureKept": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importDownloadNotImported": "Download rows not imported",
+  "importView": "View {plural}",
+  "@importView": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "importAnother": "Import another file",
+  "importRecent": "Recent imports",
+  "importColStarted": "Started",
+  "importColFile": "File",
+  "importColBy": "By",
+  "importColImported": "Imported",
+  "importColNotImported": "Not imported",
+  "importStatusFinished": "Finished",
+  "importStatusNotFinished": "Not finished",
+  "importErrNotCsv": "Choose a .csv file. In Excel use File → Save As → \"CSV UTF-8\".",
+  "importErrTooLarge": "The file is larger than 2 MB. Split it into smaller files.",
+  "importErrUnreadable": "The file could not be read: {detail}",
+  "@importErrUnreadable": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "importErrUnreadableLine": "The file could not be read (line {line}): {detail}",
+  "@importErrUnreadableLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "importErrNoRows": "The file has no rows to import. Rows starting with # are ignored.",
+  "importErrTooManyRows": "The file has {rows} rows; up to {max} can be imported at once. Split it into smaller files.",
+  "@importErrTooManyRows": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "importDuplicate": "Same {columns} as line {line}.",
+  "@importDuplicate": {
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "commonAndJoin": "{first} and {second}",
+  "@commonAndJoin": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSubtitle": "Messages for you about this clinic.",
+  "notifMarkAllRead": "Mark all read",
+  "notifAllMarkedRead": "All marked as read",
+  "notifPreferences": "Preferences",
+  "notifUnread": "{count, plural, other{{count} unread}}",
+  "@notifUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifUnreadCapped": "{count}+ unread",
+  "@notifUnreadCapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifEmptyTitle": "No notifications",
+  "notifEmptyMessage": "New messages about appointments, reports and the clinic appear here.",
+  "notifDismiss": "Dismiss",
+  "notifDismissed": "Dismissed",
+  "notifPrefsSaved": "Preferences saved",
+  "notifPrefsTitle": "Notification preferences",
+  "notifPrefsSubtitle": "Service messages always appear in your notification centre. You choose which ones also reach you as push, email, SMS or WhatsApp.",
+  "notifChannels": "Channels",
+  "notifPush": "Push notifications",
+  "notifChannelSetupNote": "Used only if your clinic has set this channel up.",
+  "notifMessages": "Messages",
+  "notifEssentialNote": "Service message: always shown in the app. This switch controls extra channels.",
+  "notifOptionalNote": "Optional. Sent only if you turn it on.",
+  "notifAdminTitle": "Notification administration",
+  "notifAdminSubtitle": "Delivery monitoring, templates and channels for this clinic.",
+  "notifDeliveries": "Deliveries",
+  "notifTemplates": "Templates",
+  "notifHealthFailed": "Failed",
+  "notifHealthRetryBacklog": "Waiting to send",
+  "notifHealthConfigRequired": "Need configuration",
+  "notifHealthEventsWaiting": "Events waiting",
+  "notifSentMeaning": "\"Sent\" means the provider accepted the message. It does not confirm that the person received it.",
+  "notifFilterByStatus": "Filter by status",
+  "notifDeliveriesEmptyTitle": "No deliveries",
+  "notifDeliveriesEmptyMessage": "Deliveries appear when notifications are created.",
+  "notifDeliveryMeta": "{when} · attempts {count}",
+  "@notifDeliveryMeta": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifRetryTitle": "Retry this delivery?",
+  "notifRetryMessage": "The message is sent again to the same recipient. This is recorded in the audit trail.",
+  "notifRetry": "Retry",
+  "notifRetryStarted": "Retry started",
+  "notifNewTemplate": "New template",
+  "notifTemplateNote": "Use {clinicNameToken}, {doctorNameToken}, {dateToken} and {timeToken} where the event allows them. Never put clinical details in a message.",
+  "@notifTemplateNote": {
+    "description": "Tokens are the literal template variables, e.g. {{clinicName}}.",
+    "placeholders": {
+      "clinicNameToken": {
+        "type": "String"
+      },
+      "doctorNameToken": {
+        "type": "String"
+      },
+      "dateToken": {
+        "type": "String"
+      },
+      "timeToken": {
+        "type": "String"
+      }
+    }
+  },
+  "notifEvent": "Event",
+  "notifChannel": "Channel",
+  "notifLanguageCode": "Language (2 letters)",
+  "notifSubject": "Subject",
+  "notifMessage": "Message",
+  "notifTemplateCreated": "Template created",
+  "notifTemplateBuiltIn": "Built in · version {version}",
+  "@notifTemplateBuiltIn": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTemplateClinic": "This clinic · version {version}",
+  "@notifTemplateClinic": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPreview": "Preview",
+  "notifEditTemplate": "Edit template",
+  "notifEditTemplateNote": "Saving creates version {version}. Earlier versions are kept.",
+  "@notifEditTemplateNote": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTemplateSaved": "Template saved",
+  "notifChannelPaused": "Paused: queued messages wait",
+  "notifChannelConfigured": "Configured",
+  "notifChannelNotConfigured": "Configuration required: no provider is set up for this environment",
+  "notifChannelResumed": "Channel resumed",
+  "notifChannelPausedDone": "Channel paused",
+  "notifResume": "Resume",
+  "notifPause": "Pause",
+  "notifChannelInApp": "In app",
+  "notifChannelPush": "Push",
+  "notifChannelEmail": "Email",
+  "notifChannelSms": "Sms",
+  "notifChannelWhatsapp": "Whatsapp",
+  "notifEventAppointmentBooked": "Appointment booked",
+  "notifEventAppointmentConfirmed": "Appointment confirmed",
+  "notifEventAppointmentRescheduled": "Appointment rescheduled",
+  "notifEventAppointmentCancelled": "Appointment cancelled",
+  "notifEventAppointmentReminder": "Appointment reminder",
+  "notifEventTokenGenerated": "Token generated",
+  "notifEventDoctorCalling": "Doctor calling",
+  "notifEventQueueChanged": "Queue changed",
+  "notifEventSummaryAvailable": "Summary available",
+  "notifEventPrescriptionAvailable": "Prescription available",
+  "notifEventReportAvailable": "Report available",
+  "notifEventFollowupReminder": "Followup reminder",
+  "notifEventInvoiceGenerated": "Invoice generated",
+  "notifEventPaymentReceived": "Payment received",
+  "notifEventRefundStatus": "Refund status",
+  "notifEventLabSampleRejected": "Lab sample rejected",
+  "notifEventSecurityEvent": "Security event",
+  "notifEventComplianceExpiry": "Compliance expiry",
+  "notifEventClinicAnnouncement": "Clinic announcement",
+  "countryWarnNeverReviewed": "Not reviewed yet",
+  "countryWarnNoReviewSources": "No review sources recorded",
+  "countryWarnNoTimezone": "No suggested time zone",
+  "countryWarnNoCurrencies": "No supported currencies listed",
+  "countryWarnPostalPattern": "Postal code required but no format set",
+  "countryWarnNoNativeName": "No native-language name",
+  "countryWarnInvalidProfile": "Stored profile is invalid and is hidden from onboarding",
+  "countriesTitle": "Countries",
+  "countriesSubtitle": "Where new clinics can register. A clinic's legal country is fixed when it is approved and can only be corrected by an audited migration.",
+  "countriesBackfillReport": "Backfill report",
+  "countriesSeed": "Seed India and UAE",
+  "countriesSeeded": "Baseline profiles checked. Existing profiles were not changed.",
+  "countriesEmptyTitle": "No countries yet",
+  "countriesEmptyMessage": "Seed the reviewed India and UAE profiles, or add a country through the API.",
+  "countryUpdated": "Country updated.",
+  "countryNameCode": "{name} ({code})",
+  "@countryNameCode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "countryOnboardingOpen": "Onboarding open",
+  "countryOnboardingPaused": "Onboarding paused",
+  "countryInvalid": "Invalid",
+  "countryVersion": "version {version}",
+  "@countryVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "countryActiveClinics": "{count, plural, =1{1 active clinic} other{{count} active clinics}}",
+  "@countryActiveClinics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countryPauseOnboarding": "Pause onboarding",
+  "countryOpenOnboarding": "Open onboarding",
+  "countryPauseOnboardingTitle": "Pause onboarding?",
+  "countryOpenOnboardingTitle": "Open onboarding?",
+  "countryPauseOnboardingMessage": "New clinics will not be able to choose this country. Existing clinics are not affected.",
+  "countryOpenOnboardingMessage": "New clinics will be able to choose this country. The review date and sources must be recorded first.",
+  "countryDisableBlocked": "Not allowed while clinics use this country.",
+  "countryDisableHint": "Disable this country.",
+  "countryDisable": "Disable",
+  "countryDisableTitle": "Disable {code}?",
+  "@countryDisableTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "countryDisableMessage": "The country can no longer be used. No clinics use it.",
+  "backfillTitle": "Country backfill report",
+  "backfillSubtitle": "Dry run: classifies clinics without a legal country from what the applicant entered. Nothing is changed until you assign a country to a clinic below.",
+  "backfillBack": "Back to countries",
+  "backfillAlreadyAssigned": "Already assigned: {count}",
+  "@backfillAlreadyAssigned": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "backfillClass": "{kind, select, verified{verified} ambiguous{ambiguous} unmapped{unmapped} other{{kind}}}",
+  "@backfillClass": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "backfillClassCount": "{kind, select, verified{verified: {count}} ambiguous{ambiguous: {count}} unmapped{unmapped: {count}} other{{kind}: {count}}}",
+  "@backfillClassCount": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "backfillNothingTitle": "Nothing to migrate",
+  "backfillNothingMessage": "Every clinic already has a legal country.",
+  "backfillCandidate": "Candidate: {code}",
+  "@backfillCandidate": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "backfillAssignCountry": "Assign country…",
+  "backfillCountryAssigned": "Country assigned.",
+  "backfillAssignTitle": "Assign country to {clinic}",
+  "@backfillAssignTitle": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "backfillAssignInfo": "This sets the clinic's legal country. It is audited and cannot be changed by the clinic.",
+  "backfillChooseCountry": "Choose a country.",
+  "validationMin3Chars": "Enter at least 3 characters.",
+  "applyClinicTypeGeneralMedicine": "General medicine",
+  "applyClinicTypePaediatrics": "Paediatrics",
+  "applyClinicTypeDentistry": "Dentistry",
+  "applyClinicTypeDermatology": "Dermatology",
+  "applyClinicTypeGynaecology": "Gynaecology",
+  "applyClinicTypePhysiotherapy": "Physiotherapy",
+  "applyClinicTypeMultiSpecialty": "Multi specialty",
+  "applyClinicTypeOther": "Other",
+  "applyThisField": "This field",
+  "applyPostalCodeLower": "postal code",
+  "applyEnterValidLabel": "Enter a valid {label}.",
+  "@applyEnterValidLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "applyUrlInvalid": "Enter a full http(s) address.",
+  "applyLoadingCountries": "Loading countries…",
+  "applyCountriesLoadFailed": "Could not load countries.",
+  "applyNoCountries": "Clinic registration is not open in any country yet. Please contact {brand} support.",
+  "@applyNoCountries": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "applyTitle": "Register your clinic",
+  "applySubtitle": "Tell us about your clinic. A platform administrator reviews every application. Submitting does not give access to any clinic yet.",
+  "applyMyApplications": "My applications",
+  "applyClinicName": "Clinic name",
+  "applyClinicType": "Clinic type / speciality",
+  "applyRegistrationNumber": "Registration number (if any)",
+  "applyClinicEmail": "Clinic email",
+  "applyClinicPhone": "Clinic phone",
+  "applyWebsiteOptional": "Website (optional)",
+  "applyDescriptionOptional": "Description (optional)",
+  "applyAddressLine1": "Address line 1",
+  "applyAddressLine2Optional": "Address line 2 (optional)",
+  "fieldPostalCodeShort": "Postal code",
+  "applyMobileNumber": "Mobile number",
+  "applyDesignationOptional": "Professional designation (optional)",
+  "applyNumberOfDoctors": "Number of doctors",
+  "applyNumberOfStaff": "Number of staff",
+  "applySubmit": "Submit application",
+  "reportKindQueues": "Queues",
+  "reportKindConsultations": "Consultations",
+  "reportNotEnoughData": "Not enough data",
+  "reportFromIso": "From (YYYY-MM-DD)",
+  "reportToIso": "To (YYYY-MM-DD)",
+  "reportDateFormatHint": "Use dates like {example}.",
+  "@reportDateFormatHint": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsSubtitle": "Figures computed from the clinic's own records for the period you choose.",
+  "reportFreshness": "Last updated {when} · period {from} to {to} ({timezone})",
+  "@reportFreshness": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "reportLastUpdated": "Last updated {when}",
+  "@reportLastUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoShowRate": "No-show rate",
+  "reportQueueTokens": "Queue tokens",
+  "reportNewRegistrations": "New registrations",
+  "reportActivePatients": "Active patients",
+  "reportReportsPublished": "Reports published",
+  "reportGrossBilled": "Gross billed",
+  "reportOutstandingOnInvoices": "Outstanding on these invoices",
+  "reportPerDay": "Appointments per day",
+  "reportOpen": "Open report",
+  "reportUnavailable": "Not available for your role or plan.",
+  "reportTruncated": "Too many records: these figures are incomplete.",
+  "reportPeriod": "Period {from} to {to}",
+  "@reportPeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "reportAll": "All reports",
+  "reportExportCsv": "Export CSV",
+  "reportExportPdf": "Export PDF",
+  "reportExportDownloadedExpiry": "Export downloaded. The file link expires in 6 hours.",
+  "reportSummary": "Summary",
+  "reportTable": "Table",
+  "reportNoRows": "No records in this period.",
+  "reportHowCalculated": "How these figures are calculated",
+  "reportRecentExports": "Your recent exports",
+  "reportNoExports": "No exports yet.",
+  "reportExportRows": "{when} · {count} rows",
+  "@reportExportRows": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportExportDownloaded": "Export downloaded",
+  "dashGoodMorning": "Good morning",
+  "dashGoodAfternoon": "Good afternoon",
+  "dashGoodEvening": "Good evening",
+  "dashGreetingName": "{greeting}, {name}",
+  "@dashGreetingName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashNoShow": "No-show",
+  "dashWalkIn": "Walk-in",
+  "dashCheckInAt": "Check-in {time}",
+  "@dashCheckInAt": {
+    "description": "Chip on a booking: the time check-in opens.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dashWalkInToken": "Walk-in token {token}",
+  "@dashWalkInToken": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "dashOnDuty": "On duty",
+  "dashOnLeave": "On leave",
+  "dashNoHoursSet": "No hours set",
+  "dashOffToday": "Off today",
+  "dashAway": "away {spans}",
+  "@dashAway": {
+    "placeholders": {
+      "spans": {
+        "type": "String"
+      }
+    }
+  },
+  "dashClosureKind": "{kind, select, clinic_holiday{Clinic holiday} branch_closure{Branch closed} emergency_unavailability{Closed (emergency)} sick_leave{sick leave} personal_leave{personal leave} other{leave}}",
+  "@dashClosureKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDoctorOnLeave": "{name} on {kind, select, sick_leave{sick leave} personal_leave{personal leave} other{leave}}",
+  "@dashDoctorOnLeave": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDoctorUnavailable": "{name} unavailable",
+  "@dashDoctorUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashWithTime": "{text} {from}–{to}",
+  "@dashWithTime": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dashUntil": "{text} until {date}",
+  "@dashUntil": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashSpecialHours": "{name}: special hours {spans}",
+  "@dashSpecialHours": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "spans": {
+        "type": "String"
+      }
+    }
+  },
+  "dashChangedHours": "{name}: changed hours {spans}",
+  "@dashChangedHours": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "spans": {
+        "type": "String"
+      }
+    }
+  },
+  "dashFullyBookedSuffix": "{text} · fully booked",
+  "@dashFullyBookedSuffix": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dashFullyBooked": "Fully booked",
+  "dashADoctor": "A doctor",
+  "dashHoliday": "Holiday",
+  "dashLeaveDay": "Leave",
+  "dashClosed": "Closed",
+  "dashVerifyTitle": "Clinic profile is not verified.",
+  "dashVerifyText": "Check the details on your profile.",
+  "dashVerifyAction": "Verify",
+  "dashHoursTitle": "{count, plural, =1{1 doctor can't be booked} other{{count} doctors can't be booked}}",
+  "@dashHoursTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashHoursText": "— no weekly schedule.",
+  "dashHoursAction": "Set hours",
+  "dashClashTitle": "{count, plural, =1{1 booking clashes} other{{count} bookings clash}}",
+  "@dashClashTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashClashText": "with leave or a holiday.",
+  "dashReview": "Review",
+  "dashDraftsTitle": "{count, plural, =1{1 draft invoice} other{{count} draft invoices}}",
+  "@dashDraftsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDraftsTitleCapped": "{count}+ draft invoices",
+  "@dashDraftsTitleCapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDraftsText": "not finalised.",
+  "dashLoading": "Loading",
+  "dashLoadError": "Could not load this",
+  "dashNoActiveBranch": "No active branch",
+  "dashNoActiveBranchMessage": "Add or activate a branch to see appointments, doctors and bookings here.",
+  "dashAddBranch": "Add a branch",
+  "dashWalkInButton": "Walk-in",
+  "dashNeedsAttention": "Needs attention",
+  "dashAppointmentsToday": "Appointments today",
+  "dashAppointmentsBreakdown": "{booked} booked · {walkIns} walk-in · {cancelled} cancelled",
+  "@dashAppointmentsBreakdown": {
+    "placeholders": {
+      "booked": {
+        "type": "int"
+      },
+      "walkIns": {
+        "type": "int"
+      },
+      "cancelled": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNextPatient": "Next patient",
+  "dashNoMoreToday": "No more today",
+  "dashWalkInsToday": "Walk-ins today",
+  "dashNoWalkInsYet": "No walk-ins yet",
+  "dashTokenSeenAround": "Token {token} · seen around {time}",
+  "@dashTokenSeenAround": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dashSeenAround": "seen around {time}",
+  "@dashSeenAround": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dashCollectedToday": "Collected today",
+  "dashPaymentsCount": "{count, plural, =1{1 payment} other{{count} payments}}",
+  "@dashPaymentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashInvoicesInDraft": "{count, plural, =1{1 invoice in draft} other{{count} invoices in draft}}",
+  "@dashInvoicesInDraft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashInvoicesInDraftCapped": "{count}+ invoices in draft",
+  "@dashInvoicesInDraftCapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashTodaysSchedule": "Today's schedule",
+  "dashOpenQueue": "Open queue",
+  "dashNoAppointmentsToday": "No appointments today",
+  "dashNoAppointmentsTodayMessage": "Bookings for this branch appear here as they come in.",
+  "dashShowingFirst": "Showing the first {count}. Open Appointments for the full day.",
+  "@dashShowingFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashScheduleRowSemantics": "{time}, {name}, {detail}, {status}",
+  "@dashScheduleRowSemantics": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDoctorsToday": "Doctors today",
+  "dashNoDoctorsAssigned": "No doctors are assigned to this branch.",
+  "dashComingUp": "Coming up",
+  "dashNothingComingUp": "No leave, holidays or full days in the next 7 days.",
+  "dashBookingsThisWeek": "Bookings this week",
+  "dashWeekTotal": "{range} · {count, plural, =1{1 appointment} other{{count} appointments}}",
+  "@dashWeekTotal": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDateRange": "{from} – {to}",
+  "@dashDateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDayRangeSameMonth": "{from}–{to}",
+  "@dashDayRangeSameMonth": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "dashBarSemantics": "{day}: {count, plural, =1{1 appointment} other{{count} appointments}}",
+  "@dashBarSemantics": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashBarClosedSemantics": "{day}: {reason}",
+  "@dashBarClosedSemantics": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dashBarFullyBooked": "{text}, fully booked",
+  "@dashBarFullyBooked": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dashBarToday": "{text}, today",
+  "@dashBarToday": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dashPlanAndClinic": "Plan & clinic",
+  "dashPlan": "Plan",
+  "dashClinicLogo": "Clinic logo",
+  "dashClinicIdLine": "Clinic ID {id}",
+  "@dashClinicIdLine": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "dashEditProfile": "Edit profile",
+  "dashUsageUnlimited": "{used} · Unlimited",
+  "@dashUsageUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "dashUsageOf": "{used} / {limit}",
+  "@dashUsageOf": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "dashUsageSemantics": "{label}: {text}",
+  "@dashUsageSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dashUsageAtLimit": "{label}: {text}, at the limit",
+  "@dashUsageAtLimit": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationsTitle": "My clinic applications",
+  "myApplicationsEmptyTitle": "No applications yet",
+  "myApplicationsEmptyMessage": "Register your clinic to get started.",
+  "myApplicationsRegister": "Register a clinic",
+  "myApplicationsRowSubtitle": "Submitted {date} · {id}",
+  "@myApplicationsRowSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationIdSubtitle": "Application {id}",
+  "@myApplicationIdSubtitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationWithdraw": "Withdraw",
+  "myApplicationWithdrawTitle": "Withdraw application?",
+  "myApplicationWithdrawMessage": "You can submit a new application afterwards.",
+  "myApplicationWithdrawn": "Application withdrawn.",
+  "myApplicationApproved": "Your clinic has been approved. Sign out and back in if you do not see it yet.",
+  "myApplicationNotApproved": "Not approved: {reason}",
+  "@myApplicationNotApproved": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationNoReason": "no reason given",
+  "myApplicationNeedInfo": "We need more information: {message}",
+  "@myApplicationNeedInfo": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationWithTeam": "Your application is with the {brand} team. You will see the decision here.",
+  "@myApplicationWithTeam": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "myApplicationRespond": "Respond",
+  "myApplicationRespondTitle": "Respond to the request",
+  "myApplicationRespondMessage": "Your answer goes back to the reviewer and your application is re-submitted.",
+  "myApplicationSendResponse": "Send response",
+  "myApplicationYourResponse": "Your response",
+  "myApplicationResponseSent": "Response sent.",
+  "fieldSubmitted": "Submitted",
+  "myApplicationProgress": "Progress",
+  "inviteJoinClinic": "Join a clinic",
+  "inviteLinkIncomplete": "This invitation link is incomplete. Ask the clinic to send it again.",
+  "inviteSignedInAs": "You are signed in as {email}. The invitation only works for the email address it was sent to.",
+  "@inviteSignedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteYourAccount": "your account",
+  "inviteAccept": "Accept invitation",
+  "inviteUseDifferentAccount": "Use a different account",
+  "clinicHomeTitle": "Your clinic",
+  "clinicHomeSubtitle": "Clinic management modules will appear here as they are released.",
+  "clinicHomeReadOnly": "Your subscription payment is overdue. You can view existing information but cannot make changes until it is renewed.",
+  "clinicHomeIncludedFeatures": "Included features",
+  "clinicHomeSuspended": "Your clinic is suspended. Contact {brand} support.",
+  "@clinicHomeSuspended": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicHomeClosed": "Your clinic account is closed.",
+  "clinicHomeProvisioning": "Your clinic is still being set up. Please check back shortly.",
+  "clinicHomeExpired": "Your subscription has expired. Contact {brand} to renew it.",
+  "@clinicHomeExpired": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicHomeCancelled": "Your subscription was cancelled.",
+  "clinicHomeSubSuspended": "Your subscription is suspended. Contact {brand} support.",
+  "@clinicHomeSubSuspended": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicHomeNoSubscription": "Your clinic does not have a subscription yet.",
+  "clinicHomeRestricted": "Access to your clinic is restricted. Contact {brand} support.",
+  "@clinicHomeRestricted": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "foundationDescription": "Clinic Management Web",
+  "foundationEnvironment": "Environment: {name}",
+  "@foundationEnvironment": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foundationPhase0": "Phase 0 foundation",
+  "foundationOpenDesignSystem": "Open design system",
+  "actionRetry": "Retry",
+  "authClinicAudience": "Sign in to manage your clinic",
+  "authClinicRegistrationNote": "Creating an account does not give access to a clinic. Access is granted by your clinic or by {brand}.",
+  "@authClinicRegistrationNote": {
+    "description": "Registration page note. {brand} is EazyClinic (not translated).",
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "authClinicDeniedHint": "Your account is signed in but has not been given access to a clinic yet. Ask your clinic administrator to invite you.",
+  "statusFull": "Full",
+  "statusReadOnly": "Read only",
+  "statusBlocked": "Blocked",
+  "validationPhoneRequired": "Phone number is required.",
+  "validationPhoneNotMobile": "Enter a mobile number: messages cannot be sent to a landline.",
+  "validationPhoneInvalid": "Enter a valid phone number. For another country, start with + and the country code (e.g. {example}).",
+  "@validationPhoneInvalid": {
+    "description": "{example} is a sample international number, shown left to right.",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "validationEmailRequired": "Email is required.",
+  "apptNewDateLabel": "New date"
 }

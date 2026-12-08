@@ -8,6 +8,8 @@ import 'package:backend/features/auth/data/membership_access_resolver.dart';
 import 'package:backend/features/auth/domain/platform_user.dart';
 import 'package:backend/features/platform/applications/application_service.dart';
 import 'package:backend/features/platform/audit/audit_service.dart';
+import 'package:backend/features/platform/countries/country_directory.dart';
+import 'package:backend/features/platform/countries/country_service.dart';
 import 'package:backend/features/platform/dashboard/dashboard_service.dart';
 import 'package:backend/features/platform/entitlements/entitlement_service.dart';
 import 'package:backend/features/platform/plans/plan_service.dart';
@@ -47,7 +49,7 @@ void main() {
       late TenantService tenants;
       final clock = DateTime.now;
 
-      setUp(() {
+      setUp(() async {
         store = FirestoreDocumentStore(
           projectId: 'demo-eazyclinic',
           host: 'http://$host',
@@ -58,6 +60,13 @@ void main() {
         subs = SubscriptionService(store, audit);
         apps = ApplicationService(store, audit);
         tenants = TenantService(store, audit, subs);
+        // Applications are checked against the country master; seed the
+        // reviewed baseline (idempotent: keeps an existing profile).
+        await CountryService(
+          store,
+          audit,
+          CountryDirectory(store),
+        ).seedBaseline(admin);
       });
 
       Request req([String q = '']) => Request('GET', Uri.parse('http://x/l$q'));

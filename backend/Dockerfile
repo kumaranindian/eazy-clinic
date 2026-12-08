@@ -1,6 +1,8 @@
 # Build from the MONOREPO ROOT so path dependencies in ../packages resolve:
 #   docker build -f backend/Dockerfile -t eazyclinic-backend .
-FROM dart:stable AS build
+# Pinned to the SDK that local development and CI use (backend/pubspec.yaml,
+# docs/TECHNICAL_DEBT.md TD-02). Upgrade both together.
+FROM dart:3.8.1 AS build
 
 WORKDIR /workspace
 COPY packages/api_contracts packages/api_contracts

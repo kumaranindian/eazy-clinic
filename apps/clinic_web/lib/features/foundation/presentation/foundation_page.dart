@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ class FoundationPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(clientConfigProvider);
+    final t = context.l10n;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -34,23 +36,25 @@ class FoundationPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: EcSpacing.sm),
                   Text(
-                    AppInfo.description,
+                    t.foundationDescription,
                     style: EcTypography.bodySecondary,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: EcSpacing.lg),
                   EcStatusChip(
-                    label: 'Environment: ${config.environment.wireName}',
+                    label: t.foundationEnvironment(
+                      context.ltr(config.environment.wireName),
+                    ),
                     tone: config.environment.isProduction
                         ? EcStatusTone.success
                         : EcStatusTone.info,
                   ),
                   const SizedBox(height: EcSpacing.xs),
-                  const EcStatusChip(label: 'Phase 0 foundation'),
+                  EcStatusChip(label: t.foundationPhase0),
                   if (!config.environment.isProduction) ...[
                     const SizedBox(height: EcSpacing.xl),
                     EcSecondaryButton(
-                      label: 'Open design system',
+                      label: t.foundationOpenDesignSystem,
                       onPressed: () => context.go(AppRoutes.designSystem),
                     ),
                   ],

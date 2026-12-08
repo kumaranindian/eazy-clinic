@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
@@ -21,13 +22,13 @@ class AccessPage extends ConsumerWidget {
       length: 3,
       child: Column(
         children: [
-          const Material(
+          Material(
             color: EcColors.surface,
             child: TabBar(
               tabs: [
-                Tab(text: 'Members'),
-                Tab(text: 'Roles'),
-                Tab(text: 'Permission matrix'),
+                Tab(text: context.l10n.accessTabMembers),
+                Tab(text: context.l10n.accessTabRoles),
+                Tab(text: context.l10n.accessTabMatrix),
               ],
             ),
           ),
@@ -53,25 +54,24 @@ class RolesTab extends ConsumerWidget {
       builder: (roles) => ListView(
         padding: const EdgeInsets.all(EcSpacing.lg),
         children: [
-          const PageHeader(
-            title: 'Roles',
-            subtitle:
-                'Each role starts from the standard permissions. The owner can add or remove permissions per role; the owner role itself cannot be changed.',
+          PageHeader(
+            title: context.l10n.accessTabRoles,
+            subtitle: context.l10n.accessRolesSubtitle,
           ),
           for (final r in roles)
             Section(
-              title: Fmt.humanize(r['role']),
+              title: memberRoleLabel(context.l10n, r['role']),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (r['custom'] == true)
-                    const EcStatusChip(
-                      label: 'Customised',
+                    EcStatusChip(
+                      label: context.l10n.accessCustomised,
                       tone: EcStatusTone.warning,
                     ),
                   if (r['assignableByYou'] == true)
-                    const EcStatusChip(
-                      label: 'You can assign',
+                    EcStatusChip(
+                      label: context.l10n.accessYouCanAssign,
                       tone: EcStatusTone.success,
                     ),
                   if (r['editable'] == true &&
@@ -79,7 +79,7 @@ class RolesTab extends ConsumerWidget {
                     TextButton(
                       key: Key('edit-role-${r['role']}'),
                       onPressed: () => _editRole(context, ref, r),
-                      child: const Text('Edit permissions'),
+                      child: Text(context.l10n.accessEditPermissions),
                     ),
                 ],
               ),
@@ -131,8 +131,8 @@ Future<void> _editRole(
           })
         : repo.sendMap('PUT', '/roles/${role['role']}/permissions', body),
     success: reset
-        ? 'Role returned to the standard permissions'
-        : 'Permissions saved',
+        ? context.l10n.accessRoleReset
+        : context.l10n.accessPermissionsSaved,
     after: () => ref
       ..invalidate(rolesProvider)
       ..invalidate(permissionCatalogProvider)
@@ -170,7 +170,7 @@ class _RolePermissionsDialogState extends State<_RolePermissionsDialog> {
   void _finish({required bool reset}) {
     final reason = _reason.text.trim();
     if (reason.length < 5) {
-      setState(() => _error = 'Give a reason (at least 5 characters).');
+      setState(() => _error = context.l10n.accessReasonMin);
       return;
     }
     Navigator.of(context).pop(
@@ -191,18 +191,18 @@ class _RolePermissionsDialogState extends State<_RolePermissionsDialog> {
     final ownerOnly = {
       ...((widget.catalog['ownerOnly'] as List?) ?? const []).cast<String>(),
     };
+    final t = context.l10n;
     return AlertDialog(
-      title: Text('Permissions of ${Fmt.humanize(widget.role['role'])}'),
+      title: Text(
+        t.accessPermissionsOf(memberRoleLabel(t, widget.role['role'])),
+      ),
       content: SizedBox(
         width: 560,
         height: 520,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Changes apply to everyone with this role at once and are recorded. Clinical records can still only be written by a doctor.',
-              style: EcTypography.bodySecondary,
-            ),
+            Text(t.accessDialogNote, style: EcTypography.bodySecondary),
             if (_error != null)
               EcInlineMessage(tone: EcStatusTone.error, message: _error!),
             Expanded(
@@ -223,12 +223,12 @@ class _RolePermissionsDialogState extends State<_RolePermissionsDialog> {
                         controlAffinity: ListTileControlAffinity.leading,
                         title: Text(p),
                         subtitle: ownerOnly.contains(p)
-                            ? const Text('Owner only')
+                            ? Text(t.accessOwnerOnly)
                             : (_defaults.contains(p) != _selected.contains(p)
                                   ? Text(
                                       _selected.contains(p)
-                                          ? 'Added for this clinic'
-                                          : 'Removed for this clinic',
+                                          ? t.accessAddedForClinic
+                                          : t.accessRemovedForClinic,
                                     )
                                   : null),
                         value: _selected.contains(p),
@@ -247,9 +247,7 @@ class _RolePermissionsDialogState extends State<_RolePermissionsDialog> {
             TextField(
               key: const Key('role-reason'),
               controller: _reason,
-              decoration: const InputDecoration(
-                labelText: 'Reason for the change',
-              ),
+              decoration: InputDecoration(labelText: t.accessReasonLabel),
             ),
           ],
         ),
@@ -257,17 +255,17 @@ class _RolePermissionsDialogState extends State<_RolePermissionsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         TextButton(
           key: const Key('role-reset'),
           onPressed: () => _finish(reset: true),
-          child: const Text('Use standard permissions'),
+          child: Text(t.accessUseStandard),
         ),
         FilledButton(
           key: const Key('role-save'),
           onPressed: () => _finish(reset: false),
-          child: const Text('Save'),
+          child: Text(t.save),
         ),
       ],
     );
@@ -288,18 +286,17 @@ class MatrixTab extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(EcSpacing.lg),
           children: [
-            const PageHeader(
-              title: 'Permission matrix',
-              subtitle:
-                  'What each role may do. Enforced by the server on every request.',
+            PageHeader(
+              title: context.l10n.accessTabMatrix,
+              subtitle: context.l10n.accessMatrixSubtitle,
             ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
                 columns: [
-                  const DataColumn(label: Text('Permission')),
+                  DataColumn(label: Text(context.l10n.accessPermission)),
                   for (final r in roles)
-                    DataColumn(label: Text(Fmt.humanize(r))),
+                    DataColumn(label: Text(memberRoleLabel(context.l10n, r))),
                 ],
                 rows: [
                   for (final p in ClinicPermission.all)
@@ -317,8 +314,8 @@ class MatrixTab extends ConsumerWidget {
                                   ? EcColors.success
                                   : EcColors.textSecondary,
                               semanticLabel: ((matrix[r]! as List).contains(p))
-                                  ? 'Allowed'
-                                  : 'Not allowed',
+                                  ? context.l10n.accessAllowed
+                                  : context.l10n.accessNotAllowed,
                             ),
                           ),
                       ],
@@ -341,19 +338,20 @@ class MembersTab extends ConsumerWidget {
     final canRole = can(ref, ClinicPermission.staffAssignRole);
     final canBranch = can(ref, ClinicPermission.staffAssignBranch);
     final repo = ref.read(controlPlaneRepositoryProvider);
+    final t = context.l10n;
     return ListScreen(
-      title: 'Members',
-      subtitle:
-          'People with access to this clinic. Their Firebase account is separate: removing access here never deletes it.',
+      title: t.accessTabMembers,
+      subtitle: t.accessMembersSubtitle,
       path: '/members',
       extraDropdown: (
-        'Role',
+        t.teamRole,
         'role',
         [for (final r in ClinicRole.values) r.wireName],
       ),
+      extraOptionLabel: (context, v) => memberRoleLabel(context.l10n, v),
       statusOptions: const ['active', 'suspended', 'deactivated'],
-      emptyTitle: 'No members',
-      emptyMessage: 'Members appear here once invitations are accepted.',
+      emptyTitle: t.accessMembersEmptyTitle,
+      emptyMessage: t.accessMembersEmptyMessage,
       rowBuilder: (context, m) {
         final isOwner = m['role'] == 'clinic_owner';
         final you = m['isYou'] == true;
@@ -367,11 +365,22 @@ class MembersTab extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${m['displayName'] ?? m['email'] ?? m['uid']}${you ? ' (you)' : ''}',
+                    you
+                        ? t.accessYou(
+                            '${m['displayName'] ?? context.ltr(m['email'] ?? m['uid'])}',
+                          )
+                        : '${m['displayName'] ?? context.ltr(m['email'] ?? m['uid'])}',
                     style: EcTypography.bodyStrong,
                   ),
                   Text(
-                    '${Fmt.humanize(m['role'])} · ${m['allBranches'] == true ? 'All branches' : '${(m['branchIds'] as List).length} branch(es)'}',
+                    t.accessMemberMeta(
+                      memberRoleLabel(t, m['role']),
+                      m['allBranches'] == true
+                          ? t.filterAllBranches
+                          : t.accessBranchCount(
+                              (m['branchIds'] as List).length,
+                            ),
+                    ),
                     style: EcTypography.bodySecondary,
                   ),
                 ],
@@ -382,7 +391,7 @@ class MembersTab extends ConsumerWidget {
                   statusChip(m['status']),
                   if (canRole && !isOwner && !you)
                     EcSecondaryButton(
-                      label: 'Change role',
+                      label: t.accessChangeRole,
                       compact: true,
                       onPressed: () async {
                         final role = await showDialog<String>(
@@ -397,7 +406,7 @@ class MembersTab extends ConsumerWidget {
                               '/members/${m['memberId']}/role',
                               {'role': role},
                             ),
-                            success: 'Role updated.',
+                            success: t.accessRoleUpdated,
                             after: () => ref.invalidate(pagedListProvider),
                           );
                         }
@@ -405,7 +414,7 @@ class MembersTab extends ConsumerWidget {
                     ),
                   if (canBranch && !isOwner && !you && m['doctorId'] == null)
                     EcSecondaryButton(
-                      label: 'Branch access',
+                      label: t.accessBranchAccess,
                       compact: true,
                       onPressed: () async {
                         final result = await showDialog<Json>(
@@ -424,7 +433,7 @@ class MembersTab extends ConsumerWidget {
                               '/members/${m['memberId']}/branches',
                               result,
                             ),
-                            success: 'Branch access updated.',
+                            success: t.accessBranchAccessUpdated,
                             after: () => ref.invalidate(pagedListProvider),
                           );
                         }
@@ -460,28 +469,29 @@ class _RoleDialogState extends ConsumerState<_RoleDialog> {
       for (final r in assignableRoles)
         if (actor != null && ClinicRolePolicy.canGrant(actor, r)) r.wireName,
     ];
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Change role'),
+      title: Text(t.accessChangeRole),
       content: SizedBox(
         width: 360,
         child: EcDropdown<String>(
-          label: 'New role',
+          label: t.accessNewRole,
           items: choices,
           value: _role,
-          itemLabel: Fmt.humanize,
+          itemLabel: (r) => memberRoleLabel(t, r),
           onChanged: (v) => setState(() => _role = v),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         FilledButton(
           onPressed: _role == null || _role == widget.current
               ? null
               : () => Navigator.of(context).pop(_role),
-          child: const Text('Change role'),
+          child: Text(t.accessChangeRole),
         ),
       ],
     );
@@ -513,8 +523,9 @@ class _BranchesDialogState extends ConsumerState<_BranchesDialog> {
             .where((b) => b['status'] == 'active')
             .toList() ??
         const [];
+    final t = context.l10n;
     return AlertDialog(
-      title: const Text('Branch access'),
+      title: Text(t.accessBranchAccess),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -524,7 +535,7 @@ class _BranchesDialogState extends ConsumerState<_BranchesDialog> {
             if (actorAll)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('All branches'),
+                title: Text(t.filterAllBranches),
                 value: _all,
                 onChanged: (v) => setState(() => _all = v),
               ),
@@ -550,7 +561,7 @@ class _BranchesDialogState extends ConsumerState<_BranchesDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         FilledButton(
           onPressed: !_all && _ids.isEmpty
@@ -560,7 +571,7 @@ class _BranchesDialogState extends ConsumerState<_BranchesDialog> {
                       ? <String, Object?>{'allBranches': true}
                       : <String, Object?>{'branchIds': _ids.toList()},
                 ),
-          child: const Text('Save'),
+          child: Text(t.save),
         ),
       ],
     );

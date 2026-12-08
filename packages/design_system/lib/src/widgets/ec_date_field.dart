@@ -12,6 +12,7 @@ class EcDateField extends StatelessWidget {
     required this.onChanged,
     this.value,
     this.validator,
+    this.format,
     super.key,
   });
 
@@ -21,6 +22,9 @@ class EcDateField extends StatelessWidget {
   final DateTime lastDate;
   final ValueChanged<DateTime> onChanged;
   final FormFieldValidator<DateTime>? validator;
+
+  /// How the chosen day is shown; defaults to the Material medium date.
+  final String Function(DateTime)? format;
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +61,10 @@ class EcDateField extends StatelessWidget {
             child: Text(
               selected == null
                   ? ''
-                  : MaterialLocalizations.of(
-                      context,
-                    ).formatMediumDate(selected),
+                  : format?.call(selected) ??
+                        MaterialLocalizations.of(
+                          context,
+                        ).formatMediumDate(selected),
             ),
           ),
         );

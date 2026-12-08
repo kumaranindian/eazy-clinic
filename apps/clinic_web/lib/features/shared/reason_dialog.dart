@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
@@ -7,7 +8,7 @@ Future<String?> showReasonDialog(
   required String title,
   required String message,
   required String confirmLabel,
-  String fieldLabel = 'Reason',
+  String? fieldLabel,
   int minLength = 3,
   bool destructive = false,
 }) {
@@ -17,7 +18,7 @@ Future<String?> showReasonDialog(
       title: title,
       message: message,
       confirmLabel: confirmLabel,
-      fieldLabel: fieldLabel,
+      fieldLabel: fieldLabel ?? context.l10n.fieldReason,
       minLength: minLength,
       destructive: destructive,
     ),
@@ -75,7 +76,10 @@ class _ReasonDialogState extends State<_ReasonDialog> {
                 maxLines: 3,
                 maxLength: 500,
                 validator: (v) => (v ?? '').trim().length < widget.minLength
-                    ? '${widget.fieldLabel} is required (at least ${widget.minLength} characters).'
+                    ? context.l10n.commonRequiredMinChars(
+                        widget.fieldLabel,
+                        widget.minLength,
+                      )
                     : null,
               ),
             ],
@@ -85,7 +89,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           style: widget.destructive

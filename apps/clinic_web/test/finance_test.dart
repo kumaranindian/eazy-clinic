@@ -906,7 +906,8 @@ void main() {
         };
       await open(t, _app(e), '/clinic/finance/reports');
       expect(find.text('₹1,200.00'), findsWidgets);
-      expect(find.text('2026-06-01'), findsWidgets);
+      // Calendar dates are shown in the reader's language, not as ISO text.
+      expect(find.text(RegionalDisplay.shortDate('2026-06-01')), findsWidgets);
       await t.tap(find.byKey(const Key('report-outstanding')));
       await t.pumpAndSettle();
       expect(find.text('INV-000002'), findsOneWidget);

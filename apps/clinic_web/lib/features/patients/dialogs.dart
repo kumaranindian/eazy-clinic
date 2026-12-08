@@ -2,8 +2,6 @@ import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
-import '../shared/ui_helpers.dart';
-
 enum FieldKind { text, multiline, date, choice, money }
 
 /// One input of a record dialog.
@@ -16,6 +14,7 @@ class FieldSpec {
     this.required = false,
     this.maxLength = 200,
     this.editable = true,
+    this.optionLabel,
   });
 
   final String key;
@@ -27,6 +26,18 @@ class FieldSpec {
 
   /// False for fields that cannot change after creation.
   final bool editable;
+
+  /// Label of a choice option in the user's language. Without it, wire
+  /// values (snake_case) are shown with [statusLabel] (localized for known
+  /// statuses, otherwise made readable) and free labels stay as given.
+  final String Function(AppLocalizations t, String option)? optionLabel;
+}
+
+/// Default label of a choice option (see [FieldSpec.optionLabel]).
+String _optionText(AppLocalizations t, FieldSpec f, String v) {
+  final custom = f.optionLabel;
+  if (custom != null) return custom(t, v);
+  return RegExp(r'^[a-z0-9_]+$').hasMatch(v) ? statusLabel(t, v) : v;
 }
 
 final RegExp _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -38,7 +49,7 @@ Future<Map<String, Object?>?> showRecordDialog(
   required String title,
   required List<FieldSpec> fields,
   Map<String, Object?> initial = const {},
-  String confirmLabel = 'Save',
+  String? confirmLabel,
   String? note,
 }) {
   return showDialog<Map<String, Object?>>(
@@ -60,7 +71,9 @@ class _RecordDialog extends StatefulWidget {
   final String title;
   final List<FieldSpec> fields;
   final Map<String, Object?> initial;
-  final String confirmLabel;
+
+  /// Defaults to "Save" in the user's language.
+  final String? confirmLabel;
   final String? note;
 
   @override
@@ -109,6 +122,7 @@ class _RecordDialogState extends State<_RecordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
@@ -136,42 +150,53 @@ class _RecordDialogState extends State<_RecordDialog> {
                               label: f.label,
                               items: f.options,
                               value: _choice[f.key],
-                              // wire values (snake_case) are made readable; free labels stay as given
-                              itemLabel: (v) =>
-                                  RegExp(r'^[a-z0-9_]+$').hasMatch(v)
-                                  ? Fmt.humanize(v)
-                                  : v,
+                              itemLabel: (v) => _optionText(t, f, v),
                               validator: (v) => f.required && v == null
-                                  ? '${f.label} is required.'
+                                  ? t.validationRequiredField(f.label)
                                   : null,
                               onChanged: (v) =>
                                   setState(() => _choice[f.key] = v),
                             )
                           : EcTextField(
                               label: f.kind == FieldKind.date
-                                  ? '${f.label} (YYYY-MM-DD)'
+                                  ? t.dialogDateFieldLabel(f.label)
                                   : f.kind == FieldKind.money
-                                  ? '${f.label} (${RegionalDisplay.currencyLabel()})'
+                                  ? t.dialogMoneyFieldLabel(
+                                      f.label,
+                                      RegionalDisplay.currencyLabel(),
+                                    )
                                   : f.label,
+                              // The value stays ISO (YYYY-MM-DD); the date it
+                              // means is shown in the user's language below.
+                              helperText: f.kind == FieldKind.date
+                                  ? _datePreview(_c[f.key]!.text)
+                                  : null,
+                              onChanged: f.kind == FieldKind.date
+                                  ? (_) => setState(() {})
+                                  : null,
                               controller: _c[f.key],
                               maxLength: f.maxLength,
                               maxLines: f.kind == FieldKind.multiline ? 3 : 1,
                               validator: (v) {
-                                final t = (v ?? '').trim();
-                                if (t.isEmpty) {
+                                final text = (v ?? '').trim();
+                                if (text.isEmpty) {
                                   return f.required
-                                      ? '${f.label} is required.'
+                                      ? t.validationRequiredField(f.label)
                                       : null;
                                 }
                                 if (f.kind == FieldKind.date &&
-                                    !_isoDate.hasMatch(t)) {
-                                  return 'Use the format YYYY-MM-DD.';
+                                    !_isoDate.hasMatch(text)) {
+                                  return t.dialogDateFormatError;
                                 }
                                 if (f.kind == FieldKind.money &&
-                                    (!_money.hasMatch(t.replaceAll(',', '')) ||
-                                        double.parse(t.replaceAll(',', '')) <=
+                                    (!_money.hasMatch(
+                                          text.replaceAll(',', ''),
+                                        ) ||
+                                        double.parse(
+                                              text.replaceAll(',', ''),
+                                            ) <=
                                             0)) {
-                                  return 'Enter an amount like 1250.50.';
+                                  return t.dialogAmountFormatError;
                                 }
                                 return null;
                               },
@@ -185,10 +210,10 @@ class _RecordDialogState extends State<_RecordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(t.cancel),
         ),
         EcPrimaryButton(
-          label: widget.confirmLabel,
+          label: widget.confirmLabel ?? t.save,
           compact: true,
           onPressed: _submit,
         ),
@@ -197,20 +222,30 @@ class _RecordDialogState extends State<_RecordDialog> {
   }
 }
 
+/// A typed ISO date shown in the user's language, or null while incomplete.
+String? _datePreview(String text) {
+  final v = text.trim();
+  return _isoDate.hasMatch(v) && DateTime.tryParse(v) != null
+      ? RegionalDisplay.shortDate(v)
+      : null;
+}
+
 /// Asks for a reason (at least 5 characters). Null when cancelled.
+/// [confirmLabel] defaults to "Continue" in the user's language.
 Future<String?> askReason(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'Continue',
+  String? confirmLabel,
 }) async {
+  final t = context.l10n;
   final r = await showRecordDialog(
     context,
     title: title,
     note: message,
-    confirmLabel: confirmLabel,
-    fields: const [
-      FieldSpec('reason', 'Reason', required: true, maxLength: 300),
+    confirmLabel: confirmLabel ?? t.actionContinue,
+    fields: [
+      FieldSpec('reason', t.fieldReason, required: true, maxLength: 300),
     ],
   );
   final reason = r?['reason'] as String?;

@@ -126,6 +126,36 @@ void main() {
     );
 
     test(
+      'gender is optional, validated and editable (drives the avatar)',
+      () async {
+        final s = await mkStaff(
+          'owner',
+          staffBody(branchIds: [b1], extra: {'gender': 'female'}),
+        );
+        expect(s['gender'], 'female');
+        final id = s['staffId']! as String;
+        expect(
+          (await h.okData(h.call('GET', '/staff/$id', uid: 'owner')))['gender'],
+          'female',
+        );
+        final updated = await h.okData(
+          h.call(
+            'PATCH',
+            '/staff/$id',
+            uid: 'owner',
+            body: {'gender': 'undisclosed'},
+          ),
+        );
+        expect(updated['gender'], 'undisclosed');
+        final none = await mkStaff(
+          'owner',
+          staffBody(email: 'plain@example.test', branchIds: [b1]),
+        );
+        expect(none.containsKey('gender'), isFalse);
+      },
+    );
+
+    test(
       'client cannot set identity, status, uid, tenant or permission fields',
       () async {
         for (final extra in [
@@ -163,6 +193,8 @@ void main() {
         staffBody(),
         staffBody(branchIds: <String>[]),
         staffBody(branchIds: [b1], allBranches: true),
+        staffBody(branchIds: [b1], extra: {'gender': 'robot'}),
+        staffBody(branchIds: [b1], extra: {'gender': 7}),
       ]) {
         expect(
           (await h.call('POST', '/staff', uid: 'owner', body: bad)).statusCode,

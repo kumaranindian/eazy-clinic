@@ -98,14 +98,17 @@ class _ButtonContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Long labels (Tamil, Hindi) in a narrow slot end with an ellipsis
+    // instead of overflowing the button.
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
     final content = icon == null
-        ? Text(label)
+        ? text
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: EcIconSizes.md),
               const SizedBox(width: EcSpacing.sm),
-              Text(label),
+              Flexible(child: text),
             ],
           );
     if (!isLoading) return content;

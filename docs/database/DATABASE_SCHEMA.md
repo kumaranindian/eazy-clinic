@@ -40,7 +40,7 @@ Access for all rows below also requires: valid token → active membership → b
 | `members/{uid}` | Membership of a user in the tenant | `uid`, `role`, `permissionOverrides`, `branchIds[]` (empty = all), `status` (invited, active, deactivated), `doctorId?`, `staffId?`, `lastLoginAt` | Owner/Admin manage; user reads own | **collection group** `members` where `uid == X` (tenant discovery) → collection-group index; list by `role`,`status` | Keep after deactivation (audit) |
 | `roles/{roleId}` | Tenant role definitions with permission sets (extends platform defaults) | `key`, `label`, `permissions[]`, `system` (bool) | Owner | list | Life of tenant |
 | `doctors/{doctorId}` | Doctor profile | `uid?`, `displayName`, `qualifications[]`, `registrationNo` + `council`, `specialties[]`, `consultationFeeMinor`, `branchAssignments[]`, `availability` (weekly rules), `slotMinutes`, `signaturePath`, `status` | Owner/Admin write; doctor edits own non-critical fields; staff read | by `branchId` + `status`; by specialty → indexes | Life of tenant |
-| `staff/{staffId}` | Non-doctor staff profile | `uid?`, `displayName`, `role`, `phone`, `branchIds`, `status` | Owner/Admin | by `branchId`+`status` | Life of tenant |
+| `staff/{staffId}` | Non-doctor staff profile | `uid?`, `displayName`, `role`, `phone`, `gender?` (male, female, other, undisclosed; selects the profile avatar), `branchIds`, `status` | Owner/Admin | by `branchId`+`status` | Life of tenant |
 
 ### 3.2 Patients, family and consent
 
@@ -182,3 +182,8 @@ New index: collection group `gateway_exceptions(status, createdAt)`. Details: `d
 - `tenants/{t}/request_idempotency/{hash}` and `platform_request_idempotency/{hash}`: `fingerprint` (hash of the request body), `resourceType`, `resourceId`, `createdAt`, `expiresAt` (7 days; meant for a Firestore TTL policy, not yet configured: TD-134). Written in the same commit as the created record; backend-only.
 - `patients`: `dateOfBirthEstimated` (bool; true when only an age was given, and `dateOfBirth` then holds the same calendar day that many years ago). `address` is optional and may be partial. `phone` is optional when `email` is given. New phone numbers are stored in E.164; older records keep their local form (no migration; `phoneNorm` still compares the last 10 digits, TD-135).
 - Patient detail responses add `branchName` (read from the branch at request time, not stored on the patient).
+
+## Bulk import (8 Dec 2026)
+- `tenants/{t}/imports/{importId}`: `kind`, `fileName`, `totalRows`, `processedRows`, `created`, `failed`, `status` (`running` | `completed`), `startedAt`, `completedAt`, `updatedAt`, `createdBy`, `createdByLabel`. Kept as the import history.
+- `tenants/{t}/import_chunks/{importId}_{n}`: `importId`, `chunk`, `status` (`processing` | `done`), `results[]` (`line`, `status`, `id`, `mrn`, `errors[{column, message}]`), `startedAt`, `finishedAt`, `expiresAt` (30 days; for a Firestore TTL policy, not yet configured: TD-142). Created with a does-not-exist precondition so a chunk is imported once.
+- Neither holds imported cell values (names, phones, ...). Queries: `imports` ordered by `startedAt`; `import_chunks` by `importId`; `service_catalogue` by `nameLower` (single-field indexes, no composite index needed). Details: `docs/api/BULK_IMPORT.md`.

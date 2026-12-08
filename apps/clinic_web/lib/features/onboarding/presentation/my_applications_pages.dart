@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,14 +16,15 @@ class MyApplicationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     return ListScreen(
-      title: 'My clinic applications',
+      title: t.myApplicationsTitle,
       path: '/clinic-applications/my',
-      emptyTitle: 'No applications yet',
-      emptyMessage: 'Register your clinic to get started.',
+      emptyTitle: t.myApplicationsEmptyTitle,
+      emptyMessage: t.myApplicationsEmptyMessage,
       actions: [
         EcPrimaryButton(
-          label: 'Register a clinic',
+          label: t.myApplicationsRegister,
           icon: Icons.add,
           compact: true,
           onPressed: () => context.go('/apply'),
@@ -30,8 +32,10 @@ class MyApplicationsPage extends StatelessWidget {
       ],
       rowBuilder: (context, a) => RowCard(
         title: '${(a['clinic'] as Map<String, Object?>?)?['name']}',
-        subtitle:
-            'Submitted ${Fmt.date(a['submittedAt'])} · ${a['applicationId']}',
+        subtitle: t.myApplicationsRowSubtitle(
+          Fmt.date(a['submittedAt']),
+          context.ltr(a['applicationId']),
+        ),
         status: a['status'],
         onTap: () => context.go('/applications/${a['applicationId']}'),
       ),
@@ -57,6 +61,7 @@ class MyApplicationDetailPage extends ConsumerWidget {
         final history = (a['history']! as List).cast<Map<String, Object?>>();
         final repo = ref.read(controlPlaneRepositoryProvider);
         final info = a['infoRequest'] as Map<String, Object?>?;
+        final t = context.l10n;
         final open = const [
           'submitted',
           'under_review',
@@ -67,25 +72,27 @@ class MyApplicationDetailPage extends ConsumerWidget {
           children: [
             PageHeader(
               title: '${clinic['name']}',
-              subtitle: 'Application ${a['applicationId']}',
+              subtitle: t.myApplicationIdSubtitle(
+                context.ltr(a['applicationId']),
+              ),
               actions: [
                 statusChip(status),
                 if (open)
                   EcSecondaryButton(
-                    label: 'Withdraw',
+                    label: t.myApplicationWithdraw,
                     compact: true,
                     onPressed: () async {
                       final ok = await showEcConfirmDialog(
                         context,
-                        title: 'Withdraw application?',
-                        message: 'You can submit a new application afterwards.',
-                        confirmLabel: 'Withdraw',
+                        title: t.myApplicationWithdrawTitle,
+                        message: t.myApplicationWithdrawMessage,
+                        confirmLabel: t.myApplicationWithdraw,
                       );
                       if (ok && context.mounted) {
                         await runAction(
                           context,
                           action: () => repo.withdraw(applicationId),
-                          success: 'Application withdrawn.',
+                          success: t.myApplicationWithdrawn,
                           after: reload,
                         );
                       }
@@ -94,23 +101,22 @@ class MyApplicationDetailPage extends ConsumerWidget {
               ],
             ),
             switch (status) {
-              'approved' => const EcInlineMessage(
+              'approved' => EcInlineMessage(
                 tone: EcStatusTone.success,
-                message:
-                    'Your clinic has been approved. Sign out and back in if you do not see it yet.',
+                message: t.myApplicationApproved,
               ),
               'rejected' => EcInlineMessage(
-                message:
-                    'Not approved: ${a['decisionReason'] ?? 'no reason given'}',
+                message: t.myApplicationNotApproved(
+                  '${a['decisionReason'] ?? t.myApplicationNoReason}',
+                ),
               ),
               'additional_information_required' => EcInlineMessage(
                 tone: EcStatusTone.warning,
-                message: 'We need more information: ${info?['message']}',
+                message: t.myApplicationNeedInfo('${info?['message']}'),
               ),
-              _ => const EcInlineMessage(
+              _ => EcInlineMessage(
                 tone: EcStatusTone.info,
-                message:
-                    'Your application is with the EazyClinic team. You will see the decision here.',
+                message: t.myApplicationWithTeam(context.ltr('EazyClinic')),
               ),
             },
             const SizedBox(height: EcSpacing.lg),
@@ -118,15 +124,14 @@ class MyApplicationDetailPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: EcSpacing.lg),
                 child: EcPrimaryButton(
-                  label: 'Respond',
+                  label: t.myApplicationRespond,
                   onPressed: () async {
                     final msg = await showReasonDialog(
                       context,
-                      title: 'Respond to the request',
-                      message:
-                          'Your answer goes back to the reviewer and your application is re-submitted.',
-                      confirmLabel: 'Send response',
-                      fieldLabel: 'Your response',
+                      title: t.myApplicationRespondTitle,
+                      message: t.myApplicationRespondMessage,
+                      confirmLabel: t.myApplicationSendResponse,
+                      fieldLabel: t.myApplicationYourResponse,
                       minLength: 3,
                     );
                     if (msg != null && context.mounted) {
@@ -134,7 +139,7 @@ class MyApplicationDetailPage extends ConsumerWidget {
                         context,
                         action: () =>
                             repo.respond(applicationId, {'message': msg}),
-                        success: 'Response sent.',
+                        success: t.myApplicationResponseSent,
                         after: reload,
                       );
                     }
@@ -142,23 +147,23 @@ class MyApplicationDetailPage extends ConsumerWidget {
                 ),
               ),
             Section(
-              title: 'Clinic',
+              title: t.applicationClinicSection,
               child: KeyValues([
-                ('Type', Fmt.humanize(clinic['type'])),
-                ('Email', clinic['email']),
-                ('Phone', clinic['phone']),
-                ('City', (a['address']! as Map<String, Object?>)['city']),
-                ('Submitted', Fmt.dateTime(a['submittedAt'])),
+                (t.fieldType, Fmt.humanize(clinic['type'])),
+                (t.fieldEmail, clinic['email']),
+                (t.fieldPhone, clinic['phone']),
+                (t.fieldCity, (a['address']! as Map<String, Object?>)['city']),
+                (t.fieldSubmitted, Fmt.dateTime(a['submittedAt'])),
               ]),
             ),
             Section(
-              title: 'Progress',
+              title: t.myApplicationProgress,
               child: Column(
                 children: [
                   for (final h in history)
                     ListTile(
                       dense: true,
-                      title: Text(Fmt.humanize(h['status'])),
+                      title: Text(statusLabel(t, h['status'])),
                       subtitle: Text(
                         '${Fmt.dateTime(h['at'])} · ${h['by']}${h['reason'] != null ? ' · ${h['reason']}' : ''}',
                       ),
