@@ -2,7 +2,6 @@ import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/clinical_repository.dart';
 import 'lab_section.dart';
@@ -126,7 +125,7 @@ class _ConsultationState extends ConsumerState<ConsultationPage> {
       success: 'Consultation saved.',
     );
     if (ok) {
-      _dirty = false;
+      if (mounted) setState(() => _dirty = false);
       refreshAll(ref);
     }
     return ok;
@@ -255,7 +254,10 @@ class _ConsultationState extends ConsumerState<ConsultationPage> {
             controller: _c[k],
             maxLines: _fields[k]!.$3,
             enabled: editable,
-            onChanged: (_) => _dirty = true,
+            // rebuild once so the unsaved-work guard below switches on
+            onChanged: (_) {
+              if (!_dirty) setState(() => _dirty = true);
+            },
           ),
         );
         return PopScope(
@@ -281,7 +283,7 @@ class _ConsultationState extends ConsumerState<ConsultationPage> {
             );
             if (leave == true && context.mounted) {
               setState(() => _dirty = false);
-              context.go('/patients/${c['patientId']}');
+              context.leavePage('/patients/${c['patientId']}');
             }
           },
           child: ListView(
@@ -449,7 +451,7 @@ class _ConsultationState extends ConsumerState<ConsultationPage> {
                                           {},
                                         );
                                     if (context.mounted) {
-                                      context.go(
+                                      context.openPage(
                                         '/prescriptions/${r['prescriptionId']}',
                                       );
                                     }
@@ -485,8 +487,9 @@ class _ConsultationState extends ConsumerState<ConsultationPage> {
                         ),
                         subtitle: Text('Version ${p['version']}'),
                         trailing: statusChip(p['status']),
-                        onTap: () =>
-                            context.go('/prescriptions/${p['prescriptionId']}'),
+                        onTap: () => context.openPage(
+                          '/prescriptions/${p['prescriptionId']}',
+                        ),
                       ),
                   ],
                 ),

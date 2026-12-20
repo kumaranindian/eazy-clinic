@@ -24,6 +24,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        // flutter_local_notifications (notification bar while the app is open)
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -54,12 +56,18 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+            // keeps what the notification plugin needs after shrinking
+            proguardFiles("proguard-rules.pro")
         }
     }
 }
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 // Fail closed: never produce a release artifact without the release keystore.

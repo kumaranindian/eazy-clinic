@@ -217,6 +217,16 @@ Own notification inbox, preferences and devices need no permission beyond member
 
 No clinic role can approve evidence or confirm applicability.
 
+## Plan change requests (ADR 119, implemented)
+
+| Permission | Clinic Owner | Clinic Admin | Others | Platform Super Admin | Platform Support |
+|---|---|---|---|---|---|
+| `plan.manage` (Plan page, request and withdraw a plan change) | ✔ | ✔ | ✖ | – | – |
+| `platform.subscriptions.read` (list and read requests) | – | – | – | ✔ | ✔ |
+| `platform.subscriptions.manage` (approve, reject) | – | – | – | ✔ | ✖ |
+
+No clinic role can change its own plan; approval is always a platform decision.
+
 ## Phase 15 additions (implemented)
 
 | Permission | Super Admin | Support Admin | Clinic roles |

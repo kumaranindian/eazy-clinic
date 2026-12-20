@@ -2,6 +2,7 @@ import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../control_plane/providers.dart';
 import '../platform/plans_pages.dart' show planFeatureName, planLimitName;
@@ -46,6 +47,14 @@ class ClinicHomePage extends ConsumerWidget {
             const SizedBox(height: EcSpacing.lg),
             Section(
               title: t.fieldSubscription,
+              // the plan page works while the subscription has lapsed
+              trailing: _planReasons.contains(reason) || level == 'read_only'
+                  ? TextButton(
+                      key: const Key('home-view-plans'),
+                      onPressed: () => context.go('/clinic/plan'),
+                      child: Text(t.clinicPlanViewPlans),
+                    )
+                  : null,
               child: sub == null
                   ? Text(t.tenantNoSubscription)
                   : KeyValues([
@@ -87,6 +96,13 @@ class ClinicHomePage extends ConsumerWidget {
       },
     );
   }
+
+  /// Restrictions a plan change can help with (not a suspended clinic).
+  static const _planReasons = {
+    'subscription_expired',
+    'subscription_cancelled',
+    'no_subscription',
+  };
 
   String _blockedMessage(BuildContext context, String? reason) {
     final t = context.l10n;

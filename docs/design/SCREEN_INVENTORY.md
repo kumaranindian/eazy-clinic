@@ -27,7 +27,8 @@ Roles abbreviations: Owner, Admin, Doc, Rec (receptionist), Nurse, Acct (account
 | Clinic setup wizard (M7) | Owner | First-time configuration | After approval / settings | Profile, logo, address, specialties | clinic_settings | clinics | 2 |
 | Dashboard (M8 adapted) | Owner, Admin, Rec, Acct | Today's overview | Home | KPIs, quick actions, today's queue | appointments, queue, invoices | reports | 10 (shell with placeholder in 2) |
 | Clinic settings (hours, holidays, policies, invoice, tax) | Owner, Admin | Configure clinic | Settings | Edit sections | clinic_settings | clinics | 2 |
-| Subscription & plan | Owner | View plan, trial, billing status | Settings | View/upgrade | platform_subscriptions | clinics | 2 |
+| Subscription & plan (`/clinic/plan`, ADR 119) | Owner, Clinic Admin (`plan.manage`) | View plan, usage and other plans; request an upgrade or downgrade; withdraw; see the platform's decision | Administration → Plan; overview plan card; restriction page | View / request | platform_subscriptions, plan_change_requests | clinics | 2 |
+| Plan change requests (`/platform/plan-requests`, ADR 119) | Platform Super Admin (decide), Support (read) | Review clinic requests, approve with a note or reject with a reason | Platform side panel; dashboard | List / detail / approve / reject | plan_change_requests | platform | 2 |
 | Branches list / branch form | Owner, Admin | Manage branches | Settings | Add/edit, hours, deactivate | branches | branches | 2 |
 | Doctors list / doctor profile form | Owner, Admin | Manage doctors | Staff menu | Add, qualifications, fees, availability, signature, branch assignment | doctors | doctors | 3 |
 | Staff list / staff form / invite | Owner, Admin | Manage staff | Staff menu | Invite, role, branches, deactivate | staff, members, roles | members | 3 |
@@ -136,3 +137,15 @@ Roles abbreviations: Owner, Admin, Doc, Rec (receptionist), Nurse, Acct (account
 | 9 | Lab, documents, reports in PA |
 | 10 | Dashboards/reports, notification centre/settings |
 | 11 | Audit viewer completion, accessibility/perf fixes |
+
+## Clinic-provisioned login (ADR 117, 12 Dec 2026)
+
+| Screen / element | App | Users | Purpose |
+|---|---|---|---|
+| Activation page `/activate?token=` | CW (all apps register it) | Invited doctor, staff, patient (signed out) | Choose the first password from a copied link; existing logins are told to sign in |
+| "Clinic access waiting for you" panel | DW access-denied, CW no-clinic landing, PA no-access screen | Owner of an existing login | Accept or decline a clinic's invitation / patient connection |
+| PA "Your clinic gives you access" | PA | Signed-in person without a patient account | Explains that the clinic creates patient accounts; replaces the old profile set-up form |
+| "First time here? Set your password" | Sign-in screen (DW, PA) and PA welcome | New users | Sends Firebase's set-password e-mail again |
+| Give app access checkbox | CW staff, doctor (needs a branch) and patient (adults with e-mail) forms | Clinic admin, receptionist | Creates the login and sends the e-mail right after saving |
+| App access section | CW patient Identity tab | Staff with `patients.link_account` | Give, resend, withdraw; shows pending / connected / expired / declined |
+| Invite result dialog | CW | Clinic admin | Shows what was really sent (e-mail sent, failed, not sent, existing login) and the backup link |

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accent of push messages in the notification bar: brand navy. -->
+    <color name="ec_notification">#103B64</color>
+</resources>

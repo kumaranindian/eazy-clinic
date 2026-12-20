@@ -30,6 +30,8 @@ environment:
 dependencies:
   app_core:
     path: ../../packages/app_core
+  app_push:
+    path: ../../packages/app_push
   design_system:
     path: ../../packages/design_system
   flutter:
@@ -52,6 +54,7 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   flutter_test:
     sdk: flutter
+  shared_preferences: ^2.5.3
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

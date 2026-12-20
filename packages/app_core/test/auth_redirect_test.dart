@@ -122,4 +122,15 @@ void main() {
       expect(redirect(s, '/auth-error'), isNull);
     });
   });
+
+  test('the activation link page is open in every state (ADR 117)', () {
+    for (final s in <AuthState>[
+      const AuthResolving(),
+      const Unauthenticated(),
+      const AccessDenied(reason: AccessDeniedReason.notAuthorized),
+      authed,
+    ]) {
+      expect(redirect(s, '/activate?token=ecinv_x'), isNull, reason: '$s');
+    }
+  });
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/clinical_repository.dart';
 import 'providers.dart';
@@ -69,7 +69,7 @@ class _PatientSearchState extends ConsumerState<PatientSearchPage> {
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () =>
-                              context.go('/patients/${p['patientId']}'),
+                              context.openPage('/patients/${p['patientId']}'),
                         ),
                       ),
                   ],
@@ -336,7 +336,7 @@ class _HistorySection extends ConsumerWidget {
                   subtitle: Text(_primary(c)),
                   trailing: statusChip(c['status']),
                   onTap: () =>
-                      context.go('/consultations/${c['consultationId']}'),
+                      context.openPage('/consultations/${c['consultationId']}'),
                 ),
               if (lab['available'] == false)
                 const Padding(

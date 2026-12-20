@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:backend/features/platform/audit/audit_service.dart';
+import 'package:backend/features/platform/plan_requests/plan_change_service.dart';
 import 'package:backend/features/platform/plans/plan_service.dart';
 import 'package:backend/features/platform/subscriptions/subscription_service.dart';
 import 'package:common_models/common_models.dart';
@@ -347,6 +348,13 @@ void main() {
         has(SubscriptionService.collection, s, 'endDate', 'ASCENDING'),
         isTrue,
         reason: 'subscriptions $s by endDate',
+      );
+    }
+    for (final s in PlanChangeService.indexedFilterSets) {
+      expect(
+        has(PlanChangeService.collection, s, 'createdAt', 'DESCENDING'),
+        isTrue,
+        reason: 'plan change requests $s',
       );
     }
     for (final s in PlanService.indexedFilterSets) {

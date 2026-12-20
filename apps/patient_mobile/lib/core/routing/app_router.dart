@@ -35,7 +35,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       AppRoutes.welcome,
       if (!config.environment.isProduction) AppRoutes.designSystem,
     },
-    registrationEnabled: true,
+    // patients are added by their clinic (ADR 117)
+    registrationEnabled: false,
     signedOutLanding: AppRoutes.welcome,
     routes: [
       ShellRoute(

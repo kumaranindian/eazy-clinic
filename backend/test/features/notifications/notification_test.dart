@@ -43,7 +43,12 @@ void main() {
     var data = <String, String>{};
     if (type == 'appointment_reminder') {
       if (apptId == null) {
+        // the setup booking's own "appointment booked" messages are not
+        // what these tests are about
+        final hook = h.clinic.scheduling.onEvent;
+        h.clinic.scheduling.onEvent = null;
         final a = await h.bookOk('recep', p.k.c.body());
+        h.clinic.scheduling.onEvent = hook;
         apptId = a['appointmentId']! as String;
         final st =
             h.store.docs['tenants/${p.tid}/appointments/$apptId']!['startUtc']

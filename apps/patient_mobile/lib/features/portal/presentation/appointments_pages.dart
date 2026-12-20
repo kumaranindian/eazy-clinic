@@ -47,7 +47,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
               EcPrimaryButton(
                 label: 'Book',
                 icon: Icons.add,
-                onPressed: () => context.go('/appointments/new'),
+                onPressed: () => context.openPage('/appointments/new'),
               ),
               140,
             ),
@@ -91,7 +91,7 @@ class _AppointmentsState extends ConsumerState<AppointmentsPage> {
                             '${a['clinicName'] ?? ''} · ${a['typeName'] ?? ''}',
                           ),
                           trailing: statusChip(a['status']),
-                          onTap: () => context.go(
+                          onTap: () => context.openPage(
                             '/appointments/${a['clinicId']}/${a['appointmentId']}${person == null ? '' : '?accountId=$person'}',
                           ),
                         ),

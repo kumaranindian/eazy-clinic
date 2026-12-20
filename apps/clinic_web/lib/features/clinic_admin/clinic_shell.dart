@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/config/app_info.dart';
-import '../../core/config/client_config_provider.dart';
 import '../imports/import_flow.dart';
+import '../shared/shell_kit.dart';
 import '../tenant/clinic_home_page.dart';
+import 'plan_page.dart';
 import 'providers.dart';
 
 class _Dest {
@@ -198,6 +198,12 @@ const _groups = [
       ClinicPermission.complianceView,
     ),
     _Dest(
+      'Plan',
+      Icons.workspace_premium_outlined,
+      '/clinic/plan',
+      ClinicPermission.planManage,
+    ),
+    _Dest(
       'Notification admin',
       Icons.settings_input_antenna,
       '/clinic/notifications/admin',
@@ -239,7 +245,9 @@ class ClinicShell extends ConsumerWidget {
             ),
           ],
         ),
-        body: const ClinicHomePage(),
+        body: location == '/clinic/plan'
+            ? const PlanPage()
+            : const ClinicHomePage(),
       ),
       data: (a) => _Frame(access: a, location: location, child: child),
     );
@@ -374,8 +382,11 @@ class _Frame extends ConsumerWidget {
       ],
       selectedId: entry?.path,
       onSelected: context.go,
-      brand: _Brand(clinicName: clinicName),
-      brandCollapsed: const _BrandMark(),
+      brand: ShellBrand(
+        subtitle: clinicName ?? context.l10n.shellClinicWorkspace,
+        subtitleKey: const Key('shell-clinic-name'),
+      ),
+      brandCollapsed: const ShellBrandMark(),
       title: EcBreadcrumb([
         if (group?.title != null) (_groupTitle(context, group!.title)!, null),
         if (entry != null)
@@ -397,19 +408,28 @@ class _Frame extends ConsumerWidget {
             onPressed: () => context.go('/clinic/notifications'),
           ),
         const SizedBox(width: EcSpacing.xs),
-        _AccountMenu(
+        ShellAccountMenu(
           name: user?.displayName,
           email: user?.email,
           role: memberRoleLabel(context.l10n, access['role']),
-          clinicName: clinicName,
-          canEditProfile: permissions.contains(ClinicPermission.clinicUpdate),
+          context: clinicName,
+          actions: [
+            if (permissions.contains(ClinicPermission.clinicUpdate))
+              ShellMenuAction(
+                Icons.local_hospital_outlined,
+                context.l10n.shellClinicProfile,
+                () => context.go('/clinic/profile'),
+              ),
+          ],
         ),
       ],
       banner: banner,
-      footer: const _Footer(),
+      footer: const ShellFooter(),
       // Pages swap in place: no slide or zoom when moving between sections.
       body: Theme(
-        data: Theme.of(context).copyWith(pageTransitionsTheme: _instant),
+        data: Theme.of(
+          context,
+        ).copyWith(pageTransitionsTheme: shellInstantTransitions),
         child: child,
       ),
     );
@@ -419,85 +439,6 @@ class _Frame extends ConsumerWidget {
     final profile = ref.watch(clinicProfileProvider).asData?.value;
     final name = (profile?['profile'] as Map?)?['name'];
     return name is String && name.trim().isNotEmpty ? name : null;
-  }
-}
-
-final _instant = PageTransitionsTheme(
-  builders: {
-    for (final p in TargetPlatform.values) p: const _InstantTransition(),
-  },
-);
-
-class _InstantTransition extends PageTransitionsBuilder {
-  const _InstantTransition();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => child;
-}
-
-/// Top of the expanded side panel: product mark, product name, clinic name.
-class _Brand extends StatelessWidget {
-  const _Brand({required this.clinicName});
-
-  final String? clinicName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const _BrandMark(),
-        const SizedBox(width: EcSpacing.md),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'EazyClinic',
-                maxLines: 1,
-                style: EcTypography.subsectionTitle.copyWith(
-                  color: EcColors.surface,
-                ),
-              ),
-              Text(
-                clinicName ?? context.l10n.shellClinicWorkspace,
-                key: const Key('shell-clinic-name'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: EcTypography.helper.copyWith(
-                  color: EcColors.navOnDarkMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The official logo mark on a white tile (it is never recoloured).
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: EcColors.surface,
-        borderRadius: BorderRadius.circular(EcRadii.md),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(EcSpacing.xs + EcSpacing.xxs),
-        child: EcBrandLogo.icon(height: 28),
-      ),
-    );
   }
 }
 
@@ -592,160 +533,6 @@ Widget _short(String label) => ConstrainedBox(
   ),
 );
 
-enum _AccountAction { profile, signOut }
-
-/// The signed-in member: initials, name and role, with the account actions.
-class _AccountMenu extends ConsumerWidget {
-  const _AccountMenu({
-    required this.role,
-    required this.canEditProfile,
-    this.name,
-    this.email,
-    this.clinicName,
-  });
-
-  final String? name;
-  final String? email;
-  final String role;
-  final String? clinicName;
-  final bool canEditProfile;
-
-  String get _initials {
-    final source = (name?.trim().isNotEmpty ?? false) ? name! : (email ?? '?');
-    final parts = source
-        .split(RegExp(r'[\s@._-]+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    return (parts.length == 1
-            ? parts.first.substring(0, 1)
-            : '${parts[0][0]}${parts[1][0]}')
-        .toUpperCase();
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final wide = !EcBreakpoints.of(context).isCompact;
-    final display = (name?.trim().isNotEmpty ?? false) ? name! : (email ?? '');
-    return PopupMenuButton<_AccountAction>(
-      key: const Key('account-menu'),
-      tooltip: context.l10n.shellAccount,
-      position: PopupMenuPosition.under,
-      onSelected: (a) => switch (a) {
-        _AccountAction.profile => context.go('/clinic/profile'),
-        _AccountAction.signOut =>
-          ref.read(authControllerProvider.notifier).signOut(),
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<_AccountAction>(
-          enabled: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(display, style: EcTypography.bodyStrong),
-              if (email != null && email != display)
-                Text(email!, style: EcTypography.helper),
-              Text([role, ?clinicName].join(' · '), style: EcTypography.helper),
-            ],
-          ),
-        ),
-        const PopupMenuDivider(),
-        if (canEditProfile)
-          PopupMenuItem(
-            value: _AccountAction.profile,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.local_hospital_outlined),
-              title: Text(context.l10n.shellClinicProfile),
-            ),
-          ),
-        PopupMenuItem(
-          value: _AccountAction.signOut,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.logout),
-            title: Text(context.l10n.signOut),
-          ),
-        ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: EcSpacing.sm,
-          vertical: EcSpacing.xs,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: EcColors.navy,
-              child: Text(
-                _initials,
-                style: EcTypography.buttonSmall.copyWith(
-                  color: EcColors.surface,
-                ),
-              ),
-            ),
-            if (wide) ...[
-              const SizedBox(width: EcSpacing.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 180),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      display,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: EcTypography.bodyStrong,
-                    ),
-                    Text(role, maxLines: 1, style: EcTypography.helper),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.expand_more,
-                size: EcIconSizes.md,
-                color: EcColors.textSecondary,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Footer extends ConsumerWidget {
-  const _Footer();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final env = ref.watch(clientConfigProvider).environment;
-    return EcAppFooter(
-      // The legal name and the brand stay in Latin script in every language.
-      start: context.l10n.footerCopyright(
-        '${DateTime.now().year}',
-        context.ltr('Avail404 (OPC) Private Limited'),
-      ),
-      end: [
-        Text(
-          context.l10n.footerTagline(context.ltr(AppInfo.name)),
-          style: EcTypography.helper,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (!env.isProduction)
-          EcStatusChip(
-            label: env.wireName.toUpperCase(),
-            tone: EcStatusTone.warning,
-          ),
-      ],
-    );
-  }
-}
-
 /// Navigation label in the user's language (also used by the breadcrumb).
 String _navLabel(BuildContext context, _Dest d) {
   final t = context.l10n;
@@ -776,6 +563,7 @@ String _navLabel(BuildContext context, _Dest d) {
     '/clinic/settings' => t.navClinicSettings,
     '/clinic/access' => t.navRolesAccess,
     '/clinic/compliance' => t.navCompliance,
+    '/clinic/plan' => t.navClinicPlan,
     '/clinic/notifications/admin' => t.navNotificationAdmin,
     _ => d.label,
   };

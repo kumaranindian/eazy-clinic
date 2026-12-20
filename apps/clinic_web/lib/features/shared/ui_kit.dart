@@ -198,12 +198,16 @@ class ListScreen extends ConsumerStatefulWidget {
     this.extraParams = const {},
     this.actions = const [],
     this.initialStatus,
+    this.header,
     super.key,
   });
 
   final String title;
   final String? subtitle;
   final String path;
+
+  /// Optional content between the page header and the filters.
+  final Widget? header;
 
   /// Status filter to start with (a link such as "draft invoices").
   final String? initialStatus;
@@ -269,6 +273,7 @@ class _ListScreenState extends ConsumerState<ListScreen> {
           subtitle: widget.subtitle,
           actions: widget.actions,
         ),
+        ?widget.header,
         Wrap(
           spacing: EcSpacing.md,
           runSpacing: EcSpacing.md,

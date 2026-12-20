@@ -354,11 +354,15 @@ void registerSchedulingRoutes(ClinicModule m, SchedulingModule s, Router r) {
   r.post(
     '$_v1/appointments',
     m.secured((Request req, TenantContext t) async {
-      final out = await s.appointments.book(
+      final out = await s.notify(
         t,
-        await m.body(req),
-        idempotencyKey: req.headers['idempotency-key'],
-        requestId: m.rid(req),
+        'appointment_booked',
+        await s.appointments.book(
+          t,
+          await m.body(req),
+          idempotencyKey: req.headers['idempotency-key'],
+          requestId: m.rid(req),
+        ),
       );
       return ok(req, out, status: out['idempotentReplay'] == true ? 200 : 201);
     }, write: true),
@@ -366,11 +370,16 @@ void registerSchedulingRoutes(ClinicModule m, SchedulingModule s, Router r) {
   r.post(
     '$_v1/appointments/walk-in',
     m.secured((Request req, TenantContext t) async {
-      final out = await s.appointments.walkIn(
+      // a walk-in is checked in at once: the patient gets their token
+      final out = await s.notify(
         t,
-        await m.body(req),
-        idempotencyKey: req.headers['idempotency-key'],
-        requestId: m.rid(req),
+        'token_generated',
+        await s.appointments.walkIn(
+          t,
+          await m.body(req),
+          idempotencyKey: req.headers['idempotency-key'],
+          requestId: m.rid(req),
+        ),
       );
       return ok(req, out, status: out['idempotentReplay'] == true ? 200 : 201);
     }, write: true),

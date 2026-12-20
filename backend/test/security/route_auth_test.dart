@@ -16,6 +16,9 @@ void main() {
   const publicRoutes = <String, String>{
     '/health': 'liveness probe, no data',
     '/ready': 'readiness probe, no data',
+    '/account-activation':
+        'activation link (ADR 117): token-gated, limited per IP, can only set '
+        'the first password of a login a clinic created',
   };
 
   final routes = <(String, String)>[];
@@ -141,6 +144,8 @@ void main() {
       bool selfService(String path) =>
           path.startsWith('/auth/') ||
           path.startsWith('/patient-accounts') ||
+          // invitations bound to the caller's own login (ADR 117)
+          path.startsWith('/me/') ||
           path == '/clinic-applications/my' ||
           path == '/consent-catalog' ||
           // onboarding selector: public-by-design list of countries a new

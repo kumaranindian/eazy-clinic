@@ -15,6 +15,11 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
 
+/// Runs at the start of [AuthController.signOut], while the session is still
+/// valid (apps use it to unregister the phone from push messages). Failures
+/// and slowness never block the sign-out.
+final beforeSignOutProvider = Provider<Future<void> Function()?>((ref) => null);
+
 /// Owns authentication state for the whole app.
 ///
 /// Firebase proves identity; the backend decides access. The state is never
@@ -147,6 +152,15 @@ class AuthController extends Notifier<AuthState> {
   /// the SDK fails, so protected screens close immediately.
   Future<AuthFailure?> signOut({bool allDevices = false}) async {
     AuthFailure? failure;
+    // while the session still works: for example, stop pushes to this phone
+    final hook = ref.read(beforeSignOutProvider);
+    if (hook != null) {
+      try {
+        await hook().timeout(const Duration(seconds: 5));
+      } on Object {
+        // best effort: signing out must never be blocked
+      }
+    }
     try {
       await ref
           .read(authApiProvider)

@@ -8760,4 +8760,446 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get apptNewDateLabel => 'التاريخ الجديد';
+
+  @override
+  String get pendingAccessTitle => 'وصول إلى عيادة بانتظارك';
+
+  @override
+  String get pendingAccessStaffHint =>
+      'أضافت عيادة هذا البريد الإلكتروني إلى فريقها. اقبل لتبدأ العمل هناك، أو ارفض إذا لم تتعرف عليها.';
+
+  @override
+  String get pendingAccessPatientHint =>
+      'سجّلتك عيادة كمريض بهذا البريد الإلكتروني. اقبل لترى زياراتك ووصفاتك وتقاريرك من تلك العيادة.';
+
+  @override
+  String get pendingAccessAccept => 'قبول';
+
+  @override
+  String get pendingAccessDecline => 'رفض';
+
+  @override
+  String get pendingAccessDeclineTitle => 'رفض هذه العيادة؟';
+
+  @override
+  String pendingAccessDeclineMessage(String clinic) {
+    return 'لن تحصل $clinic على وصول إلى حسابك. يمكن للعيادة دعوتك مرة أخرى لاحقًا.';
+  }
+
+  @override
+  String pendingAccessAccepted(String clinic) {
+    return 'أنت الآن متصل بـ $clinic.';
+  }
+
+  @override
+  String get pendingAccessDeclined => 'تم رفض الدعوة.';
+
+  @override
+  String get pendingAccessActionFailed =>
+      'لم ينجح ذلك. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get pendingAccessLoadFailed => 'تعذّر علينا التحقق من دعوات العيادات.';
+
+  @override
+  String get pendingAccessUnnamedClinic => 'عيادة';
+
+  @override
+  String get pendingAccessAsPatient => 'كمريض';
+
+  @override
+  String pendingAccessAsRole(String role) {
+    return 'بصفة $role';
+  }
+
+  @override
+  String get firstTimeHere => 'أول مرة هنا؟';
+
+  @override
+  String get setYourPassword => 'عيّن كلمة المرور';
+
+  @override
+  String get patientNoAccessTitle => 'عيادتك تمنحك الوصول';
+
+  @override
+  String get patientNoAccessMessage =>
+      'تُنشئ عيادتك حسابات المرضى في EazyClinic. اطلب من العيادة إضافة بريدك الإلكتروني ومنحك الوصول إلى التطبيق، ثم استخدم البريد الذي ترسله لتعيين كلمة المرور.';
+
+  @override
+  String inviteDeliveryEmailSent(String email) {
+    return 'أرسلنا إلى $email رابطًا لتعيين كلمة المرور. بعد ذلك يسجّل الدخول بهذا البريد.';
+  }
+
+  @override
+  String inviteDeliveryExistingLogin(String email) {
+    return 'لدى $email حساب دخول في EazyClinic بالفعل، لذا لم يُرسل بريد. بعد تسجيل الدخول سيرى هذا الطلب ويجب أن يقبله.';
+  }
+
+  @override
+  String inviteDeliveryNotSent(String email) {
+    return 'لم يُرسل أي بريد. انسخ الرابط أدناه وشاركه مع $email.';
+  }
+
+  @override
+  String inviteDeliveryFailed(String email) {
+    return 'تعذّر إرسال البريد إلى $email. انسخ الرابط أدناه وشاركه، أو أعد الإرسال لاحقًا.';
+  }
+
+  @override
+  String get inviteLinkHelp => 'رابط التفعيل (مرة واحدة، لهذا البريد فقط):';
+
+  @override
+  String get giveAppAccess => 'منح الوصول إلى التطبيق';
+
+  @override
+  String get giveAppAccessHelp =>
+      'ينشئ حساب دخول لهذا البريد ويرسل رابطًا لتعيين كلمة المرور.';
+
+  @override
+  String get patientGiveAppAccessHelp =>
+      'يتيح للمريض استخدام تطبيق EazyClinic للمرضى بهذا البريد. للبالغين فقط.';
+
+  @override
+  String appAccessNotGiven(String reason) {
+    return 'تم الحفظ، لكن لم يُمنح الوصول إلى التطبيق: $reason';
+  }
+
+  @override
+  String get appAccessSectionTitle => 'الوصول إلى التطبيق';
+
+  @override
+  String get appAccessNone => 'لا يستخدم هذا المريض التطبيق بعد.';
+
+  @override
+  String get appAccessPending => 'بانتظار أن يعيّن المريض كلمة المرور أو يقبل.';
+
+  @override
+  String get appAccessLinked => 'متصل بتطبيق المرضى.';
+
+  @override
+  String get appAccessExpired =>
+      'انتهت صلاحية رابط التفعيل. أعد الإرسال لإنشاء رابط جديد.';
+
+  @override
+  String get appAccessDeclined => 'رفض المريض الاتصال.';
+
+  @override
+  String get appAccessRevoked => 'تم سحب الوصول إلى التطبيق قبل استخدامه.';
+
+  @override
+  String get appAccessResend => 'إعادة الإرسال';
+
+  @override
+  String get appAccessRevoke => 'سحب';
+
+  @override
+  String get appAccessRevokeTitle => 'سحب الوصول إلى التطبيق؟';
+
+  @override
+  String get appAccessRevokeMessage =>
+      'سيتوقف رابط التفعيل عن العمل. لن يتغير سجل المريض.';
+
+  @override
+  String get appAccessRevokedToast => 'تم سحب الوصول إلى التطبيق.';
+
+  @override
+  String get appAccessNeedsEmail =>
+      'أضف عنوان بريد إلكتروني لمنح الوصول إلى التطبيق.';
+
+  @override
+  String get activateTitle => 'إعداد حساب الدخول إلى EazyClinic';
+
+  @override
+  String activateFor(String email, String clinic) {
+    return '$email · $clinic';
+  }
+
+  @override
+  String get activateChoosePassword => 'اختر كلمة مرور لحساب الدخول هذا.';
+
+  @override
+  String get activateSubmit => 'تعيين كلمة المرور';
+
+  @override
+  String get activateDoneTitle => 'تم تعيين كلمة المرور';
+
+  @override
+  String activateDone(String email) {
+    return 'سجّل الدخول باستخدام $email. في المرة الأولى سنطلب منك تأكيد بريدك الإلكتروني.';
+  }
+
+  @override
+  String activateSignInExisting(String email) {
+    return 'لحساب الدخول هذا كلمة مرور بالفعل. سجّل الدخول باستخدام $email للمتابعة.';
+  }
+
+  @override
+  String get activateInvalid =>
+      'هذا الرابط غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من عيادتك.';
+
+  @override
+  String get activateWherePatient =>
+      'افتح تطبيق EazyClinic للمرضى وسجّل الدخول.';
+
+  @override
+  String get activateWhereDoctor =>
+      'سجّل الدخول عبر تطبيق EazyClinic للأطباء أو Doctor Workspace على الويب.';
+
+  @override
+  String get activateGoToSignIn => 'الانتقال إلى تسجيل الدخول';
+
+  @override
+  String get navClinicPlan => 'الخطة';
+
+  @override
+  String get navPlanRequests => 'طلبات الخطط';
+
+  @override
+  String get planDirectionUpgrade => 'ترقية';
+
+  @override
+  String get planDirectionDowngrade => 'تخفيض';
+
+  @override
+  String get planDirectionChange => 'تغيير';
+
+  @override
+  String get clinicPlanTitle => 'الخطة';
+
+  @override
+  String get clinicPlanSubtitle =>
+      'ما تتضمنه خطتك، ومقدار ما تستخدمه منها، والخطط التي يمكنك الانتقال إليها.';
+
+  @override
+  String get clinicPlanRestricted =>
+      'وصول عيادتك محدود حاليًا. لا يزال بإمكانك طلب خطة أخرى من هنا.';
+
+  @override
+  String clinicPlanPending(String plan, String date) {
+    return 'أُرسل طلبك للانتقال إلى $plan في $date. سيراجعه فريق EazyClinic.';
+  }
+
+  @override
+  String get clinicPlanWithdraw => 'سحب الطلب';
+
+  @override
+  String clinicPlanWithdrawConfirm(String plan) {
+    return 'هل تريد سحب طلب الانتقال إلى $plan؟';
+  }
+
+  @override
+  String get clinicPlanWithdrawn => 'تم سحب الطلب';
+
+  @override
+  String get clinicPlanCurrent => 'الخطة الحالية';
+
+  @override
+  String get clinicPlanNone =>
+      'ليس لدى عيادتك خطة حاليًا. اختر واحدة أدناه وسيعدّها فريق EazyClinic.';
+
+  @override
+  String get clinicPlanNoPlanName => 'بلا خطة';
+
+  @override
+  String get clinicPlanUsage => 'الاستخدام';
+
+  @override
+  String get clinicPlanOthers => 'خطط أخرى';
+
+  @override
+  String get clinicPlanNoOthers => 'لا توجد خطط أخرى متاحة حاليًا.';
+
+  @override
+  String get clinicPlanRequestUpgrade => 'طلب الترقية';
+
+  @override
+  String get clinicPlanRequestDowngrade => 'طلب التخفيض';
+
+  @override
+  String get clinicPlanRequestChange => 'طلب هذه الخطة';
+
+  @override
+  String clinicPlanExceeds(String limits) {
+    return 'أنت تستخدم بالفعل أكثر مما تسمح به هذه الخطة: $limits.';
+  }
+
+  @override
+  String clinicPlanLoses(String features) {
+    return 'غير مشمول في هذه الخطة: $features.';
+  }
+
+  @override
+  String clinicPlanDialogTitle(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'upgrade': 'طلب ترقية',
+      'downgrade': 'طلب تخفيض',
+      'other': 'طلب تغيير الخطة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String clinicPlanDialogBody(String from, String to) {
+    return 'سنطلب من فريق EazyClinic نقل عيادتك من $from إلى $to. لن يتغير شيء حتى يوافقوا.';
+  }
+
+  @override
+  String get clinicPlanPaymentNote =>
+      'تغيير الخطة لا يجدد اشتراكك ولا يدفع ثمنه. سيتواصل معك فريق EazyClinic بشأن أي دفعة.';
+
+  @override
+  String get clinicPlanNoteLabel => 'رسالة إلى فريق EazyClinic (اختياري)';
+
+  @override
+  String get clinicPlanSend => 'إرسال الطلب';
+
+  @override
+  String get clinicPlanSent => 'أُرسل الطلب إلى فريق EazyClinic';
+
+  @override
+  String get clinicPlanHistory => 'الطلبات';
+
+  @override
+  String get clinicPlanHistoryEmpty => 'لا توجد طلبات لتغيير الخطة بعد.';
+
+  @override
+  String clinicPlanFromTo(String from, String to) {
+    return '$from ← $to';
+  }
+
+  @override
+  String clinicPlanDecisionNote(String note) {
+    return 'ملاحظة من فريق EazyClinic: $note';
+  }
+
+  @override
+  String get clinicPlanViewPlans => 'عرض الخطط';
+
+  @override
+  String get planRequestsTitle => 'طلبات تغيير الخطة';
+
+  @override
+  String get planRequestsSubtitle =>
+      'عيادات تطلب الانتقال إلى خطة أخرى. الموافقة تغيّر الخطة فورًا؛ ويُعالج الدفع بشكل منفصل.';
+
+  @override
+  String get planRequestsNounMany => 'طلبات';
+
+  @override
+  String get planRequestsNounOne => 'طلب';
+
+  @override
+  String get planRequestsEmptyTitle => 'لا توجد طلبات لتغيير الخطة';
+
+  @override
+  String get planRequestsEmptyMessage =>
+      'تظهر هنا الطلبات التي ترسلها العيادات من صفحة الخطة.';
+
+  @override
+  String planRequestRowSemantic(String clinic, String status) {
+    return 'طلب تغيير خطة من $clinic، $status';
+  }
+
+  @override
+  String get planRequestChange => 'التغيير';
+
+  @override
+  String get planRequestRequestedBy => 'مقدم الطلب';
+
+  @override
+  String get planRequestSent => 'أُرسل';
+
+  @override
+  String planRequestDetailTitle(String clinic) {
+    return '$clinic: تغيير الخطة';
+  }
+
+  @override
+  String get planRequestApprove => 'موافقة';
+
+  @override
+  String get planRequestReject => 'رفض';
+
+  @override
+  String get planRequestApproveTitle => 'الموافقة على تغيير الخطة';
+
+  @override
+  String planRequestApproveBody(String clinic, String plan) {
+    return 'تنتقل $clinic إلى $plan الآن. السعر والحدود والميزات تأتي من الخطة؛ وتبقى حالة الاشتراك وتواريخه كما هي.';
+  }
+
+  @override
+  String get planRequestNoteForClinic => 'ملاحظة للعيادة (اختياري)';
+
+  @override
+  String get planRequestApproved => 'تم تغيير الخطة';
+
+  @override
+  String get planRequestRejectTitle => 'رفض تغيير الخطة';
+
+  @override
+  String get planRequestRejectMessage =>
+      'سترى العيادة هذا السبب في صفحة الخطة.';
+
+  @override
+  String get planRequestRejected => 'تم رفض الطلب';
+
+  @override
+  String get planRequestPlanMoved => 'تغيّرت خطة العيادة منذ إرسال هذا الطلب.';
+
+  @override
+  String planRequestExceedsWarn(String limits) {
+    return 'تستخدم العيادة أكثر مما تسمح به الخطة المطلوبة ($limits). الموافقة لا تحذف شيئًا، لكن تُرفض السجلات الجديدة من هذا النوع حتى يصبح الاستخدام ضمن الحد.';
+  }
+
+  @override
+  String planRequestLosesWarn(String features) {
+    return 'ستتوقف هذه الميزات عن العمل لدى العيادة: $features.';
+  }
+
+  @override
+  String get planRequestDetails => 'الطلب';
+
+  @override
+  String get planRequestCurrentNow => 'الخطة الآن';
+
+  @override
+  String get planRequestRequested => 'الخطة المطلوبة';
+
+  @override
+  String get planRequestSubscription => 'الاشتراك';
+
+  @override
+  String get planRequestClinicNote => 'رسالة من العيادة';
+
+  @override
+  String get planRequestUsageNow => 'الاستخدام الحالي مقارنة بالخطة المطلوبة';
+
+  @override
+  String planRequestUsageOf(String used, String limit) {
+    return '$used من $limit';
+  }
+
+  @override
+  String get planRequestDecision => 'القرار';
+
+  @override
+  String get platformStatPlanRequests => 'طلبات خطط بانتظار القرار';
+
+  @override
+  String platformPlanRequestsWaiting(String count) {
+    return 'بانتظار القرار: $count';
+  }
+
+  @override
+  String get backAgainToExit => 'اضغط رجوع مرة أخرى للخروج';
+
+  @override
+  String get platformNavSectionClinics => 'العيادات';
+
+  @override
+  String get platformNavSectionPlans => 'الخطط والفوترة';
+
+  @override
+  String get platformNavSectionPlatform => 'المنصة';
 }

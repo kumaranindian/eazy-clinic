@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:backend/core/data/document_store.dart';
 import 'package:backend/core/data/firestore_document_store.dart';
+import 'package:backend/features/auth/application/account_provisioner.dart';
 import 'package:backend/features/auth/domain/auth_context.dart';
 import 'package:backend/features/auth/domain/platform_user.dart';
 import 'package:backend/features/auth/domain/verified_identity.dart';
@@ -21,6 +22,7 @@ import 'package:common_models/common_models.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
+import '../support/auth_fixtures.dart' show FakeAuthAdmin;
 import '../support/platform_http_fixtures.dart' show branchBody;
 
 class _OwnerClient extends http.BaseClient {
@@ -101,7 +103,13 @@ void main() {
           final branches = BranchService(deps);
           final doctors = DoctorService(deps, branches);
           final staff = StaffService(deps, branches);
-          final invitations = InvitationService(deps, staff, doctors);
+          final authAdmin = FakeAuthAdmin();
+          final invitations = InvitationService(
+            deps,
+            staff,
+            doctors,
+            AccountProvisioner(authAdmin),
+          );
 
           Future<TenantContext> ctx() async => TenantContext(
             tenantId: tid,
@@ -159,6 +167,8 @@ void main() {
             'role': 'nurse',
             'branchIds': [b1['branchId']],
           });
+          // Nina already has a login (ADR 117: the invitation binds to it)
+          authAdmin.addLogin('nina$suffix', 'nina$suffix@example.test');
           final inv = await invitations.createForStaff(
             t,
             person['staffId']! as String,

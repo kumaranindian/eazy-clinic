@@ -17,6 +17,7 @@ import '../application/security_event_recorder.dart';
 import '../application/token_verifier.dart';
 import '../data/firebase_auth_admin.dart';
 import '../domain/access_resolver.dart';
+import '../domain/auth_context.dart';
 import '../domain/platform_user.dart';
 
 AuthProfileDto _profile(PlatformUser u) => AuthProfileDto(
@@ -41,6 +42,12 @@ AuthSessionDto _session(PlatformUser u, List<MembershipSummaryDto> m) =>
       memberships: m,
       preferredLanguage: u.preferredLanguage,
     );
+
+/// Activates clinic access that was granted to this login before its owner
+/// signed in (ADR 117): returns how many grants it activated. Runs only for an
+/// active account whose token proves a verified e-mail.
+typedef AccessActivationHook =
+    Future<int> Function(AuthContext ctx, {String? requestId});
 
 /// Everything the auth feature needs, built once at startup.
 class AuthModule {
@@ -70,6 +77,28 @@ class AuthModule {
   final bool trustForwardedFor;
   final RateLimiter ipLimiter;
   final RateLimiter revokeLimiter;
+
+  /// Registered by the clinic and patient features at startup.
+  final List<AccessActivationHook> activationHooks = [];
+
+  /// Runs [activationHooks] and returns the memberships to report: re-read
+  /// when a hook activated something, otherwise [current].
+  Future<List<MembershipSummaryDto>> _activatePending(
+    AuthContext ctx,
+    List<MembershipSummaryDto> current,
+    String? requestId,
+  ) async {
+    if (activationHooks.isEmpty ||
+        !ctx.user.accountStatus.canAccessProtectedFeatures ||
+        !ctx.identity.emailVerified) {
+      return current;
+    }
+    var activated = 0;
+    for (final hook in activationHooks) {
+      activated += await hook(ctx, requestId: requestId);
+    }
+    return activated == 0 ? current : access.membershipsFor(ctx.user);
+  }
 
   /// Middleware for *any* protected business route: authenticate, then
   /// authorize account status (active only unless [allowedStatuses] says so).
@@ -167,7 +196,12 @@ class AuthModule {
 
   Future<Response> _sessionHandler(Request request) async {
     final ctx = authContextOf(request);
-    return ok(request, _session(ctx.user, ctx.memberships).toJson());
+    final memberships = await _activatePending(
+      ctx,
+      ctx.memberships,
+      requestIdOf(request),
+    );
+    return ok(request, _session(ctx.user, memberships).toJson());
   }
 
   Future<Response> _initializeProfile(Request request) async {
@@ -192,9 +226,14 @@ class AuthModule {
       displayNameHint: hint,
       requestId: requestIdOf(request),
     );
-    final memberships = user.accountStatus.canAccessProtectedFeatures
+    var memberships = user.accountStatus.canAccessProtectedFeatures
         ? await access.membershipsFor(user)
         : <MembershipSummaryDto>[];
+    memberships = await _activatePending(
+      AuthContext(identity: identity, user: user, memberships: memberships),
+      memberships,
+      requestIdOf(request),
+    );
     return ok(request, {
       ..._session(user, memberships).toJson(),
       'profile': _profile(user).toJson(),

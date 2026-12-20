@@ -5107,5 +5107,330 @@
     }
   },
   "validationEmailRequired": "Email is required.",
-  "apptNewDateLabel": "New date"
+  "apptNewDateLabel": "New date",
+  "pendingAccessTitle": "Clinic access waiting for you",
+  "pendingAccessStaffHint": "A clinic added this email to its team. Accept to start working there, or decline if you do not recognise it.",
+  "pendingAccessPatientHint": "A clinic registered you as a patient with this email. Accept to see your visits, prescriptions and reports from that clinic.",
+  "pendingAccessAccept": "Accept",
+  "pendingAccessDecline": "Decline",
+  "pendingAccessDeclineTitle": "Decline this clinic?",
+  "pendingAccessDeclineMessage": "{clinic} will not get access to your account. The clinic can invite you again later.",
+  "@pendingAccessDeclineMessage": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingAccessAccepted": "You are now connected to {clinic}.",
+  "@pendingAccessAccepted": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingAccessDeclined": "Invitation declined.",
+  "pendingAccessActionFailed": "That did not work. Please try again.",
+  "pendingAccessLoadFailed": "We could not check for clinic invitations.",
+  "pendingAccessUnnamedClinic": "A clinic",
+  "pendingAccessAsPatient": "As a patient",
+  "pendingAccessAsRole": "As {role}",
+  "@pendingAccessAsRole": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "firstTimeHere": "First time here?",
+  "setYourPassword": "Set your password",
+  "patientNoAccessTitle": "Your clinic gives you access",
+  "patientNoAccessMessage": "EazyClinic accounts for patients are created by your clinic. Ask the clinic to add your email and give you app access, then use the email they send to set your password.",
+  "inviteDeliveryEmailSent": "We emailed {email} a link to set a password. They then sign in with this email.",
+  "@inviteDeliveryEmailSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteDeliveryExistingLogin": "{email} already has an EazyClinic login, so nothing was emailed. After signing in they see this request and must accept it.",
+  "@inviteDeliveryExistingLogin": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteDeliveryNotSent": "No email was sent. Copy the link below and share it with {email}.",
+  "@inviteDeliveryNotSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteDeliveryFailed": "The email to {email} could not be sent. Copy the link below and share it, or use Resend later.",
+  "@inviteDeliveryFailed": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteLinkHelp": "Activation link (works once, only for this email):",
+  "giveAppAccess": "Give app access",
+  "giveAppAccessHelp": "Creates a login for this email and emails a link to set the password.",
+  "patientGiveAppAccessHelp": "Lets the patient use the EazyClinic patient app with this email. Adults only.",
+  "appAccessNotGiven": "Saved, but app access was not given: {reason}",
+  "@appAccessNotGiven": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "appAccessSectionTitle": "App access",
+  "appAccessNone": "This patient does not use the app yet.",
+  "appAccessPending": "Waiting for the patient to set a password or accept.",
+  "appAccessLinked": "Connected to the patient app.",
+  "appAccessExpired": "The activation link expired. Resend to create a new one.",
+  "appAccessDeclined": "The patient declined the connection.",
+  "appAccessRevoked": "App access was withdrawn before it was used.",
+  "appAccessResend": "Resend",
+  "appAccessRevoke": "Withdraw",
+  "appAccessRevokeTitle": "Withdraw app access?",
+  "appAccessRevokeMessage": "The activation link stops working. The patient record is not changed.",
+  "appAccessRevokedToast": "App access withdrawn.",
+  "appAccessNeedsEmail": "Add an email address to give app access.",
+  "activateTitle": "Set up your EazyClinic login",
+  "activateFor": "{email} · {clinic}",
+  "@activateFor": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "activateChoosePassword": "Choose a password for this login.",
+  "activateSubmit": "Set password",
+  "activateDoneTitle": "Password set",
+  "activateDone": "Sign in with {email}. The first time, we ask you to confirm your email address.",
+  "@activateDone": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "activateSignInExisting": "This login already has a password. Sign in with {email} to continue.",
+  "@activateSignInExisting": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "activateInvalid": "This link is invalid or has expired. Ask your clinic for a new one.",
+  "activateWherePatient": "Open the EazyClinic Patient app and sign in.",
+  "activateWhereDoctor": "Sign in with the EazyClinic Doctor app or Doctor Workspace on the web.",
+  "activateGoToSignIn": "Go to sign in",
+  "navClinicPlan": "Plan",
+  "navPlanRequests": "Plan requests",
+  "planDirectionUpgrade": "Upgrade",
+  "planDirectionDowngrade": "Downgrade",
+  "planDirectionChange": "Change",
+  "clinicPlanTitle": "Plan",
+  "clinicPlanSubtitle": "What your plan includes, how much of it you use, and the plans you can move to.",
+  "clinicPlanRestricted": "Your clinic's access is limited right now. You can still ask for another plan here.",
+  "clinicPlanPending": "Your request to move to {plan} was sent on {date}. The EazyClinic team will review it.",
+  "@clinicPlanPending": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanWithdraw": "Withdraw request",
+  "clinicPlanWithdrawConfirm": "Withdraw your request to move to {plan}?",
+  "@clinicPlanWithdrawConfirm": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanWithdrawn": "Request withdrawn",
+  "clinicPlanCurrent": "Current plan",
+  "clinicPlanNone": "Your clinic has no plan at the moment. Choose one below and the EazyClinic team will set it up.",
+  "clinicPlanNoPlanName": "No plan",
+  "clinicPlanUsage": "Usage",
+  "clinicPlanOthers": "Other plans",
+  "clinicPlanNoOthers": "No other plans are available right now.",
+  "clinicPlanRequestUpgrade": "Request upgrade",
+  "clinicPlanRequestDowngrade": "Request downgrade",
+  "clinicPlanRequestChange": "Request this plan",
+  "clinicPlanExceeds": "You already use more than this plan allows: {limits}.",
+  "@clinicPlanExceeds": {
+    "placeholders": {
+      "limits": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanLoses": "Not included in this plan: {features}.",
+  "@clinicPlanLoses": {
+    "placeholders": {
+      "features": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanDialogTitle": "{direction, select, upgrade{Request an upgrade} downgrade{Request a downgrade} other{Request a plan change}}",
+  "@clinicPlanDialogTitle": {
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanDialogBody": "We will ask the EazyClinic team to move your clinic from {from} to {to}. Nothing changes until they approve it.",
+  "@clinicPlanDialogBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanPaymentNote": "A plan change does not renew or pay for your subscription. The EazyClinic team will contact you about any payment.",
+  "clinicPlanNoteLabel": "Message to the EazyClinic team (optional)",
+  "clinicPlanSend": "Send request",
+  "clinicPlanSent": "Request sent to the EazyClinic team",
+  "clinicPlanHistory": "Requests",
+  "clinicPlanHistoryEmpty": "No plan change requests yet.",
+  "clinicPlanFromTo": "{from} → {to}",
+  "@clinicPlanFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanDecisionNote": "Note from the EazyClinic team: {note}",
+  "@clinicPlanDecisionNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "clinicPlanViewPlans": "View plans",
+  "planRequestsTitle": "Plan change requests",
+  "planRequestsSubtitle": "Clinics asking to move to another plan. Approving changes the plan at once; payment is handled separately.",
+  "planRequestsNounMany": "requests",
+  "planRequestsNounOne": "request",
+  "planRequestsEmptyTitle": "No plan change requests",
+  "planRequestsEmptyMessage": "Requests that clinics send from their Plan page appear here.",
+  "planRequestRowSemantic": "Plan change request from {clinic}, {status}",
+  "@planRequestRowSemantic": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestChange": "Change",
+  "planRequestRequestedBy": "Requested by",
+  "planRequestSent": "Sent",
+  "planRequestDetailTitle": "{clinic}: plan change",
+  "@planRequestDetailTitle": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestApprove": "Approve",
+  "planRequestReject": "Reject",
+  "planRequestApproveTitle": "Approve plan change",
+  "planRequestApproveBody": "{clinic} moves to {plan} now. Price, limits and features come from the plan; the subscription's status and dates stay as they are.",
+  "@planRequestApproveBody": {
+    "placeholders": {
+      "clinic": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestNoteForClinic": "Note for the clinic (optional)",
+  "planRequestApproved": "Plan changed",
+  "planRequestRejectTitle": "Reject plan change",
+  "planRequestRejectMessage": "The clinic sees this reason on its Plan page.",
+  "planRequestRejected": "Request rejected",
+  "planRequestPlanMoved": "The clinic's plan has changed since this request was sent.",
+  "planRequestExceedsWarn": "The clinic uses more than the requested plan allows ({limits}). Approving removes nothing, but new records of that kind are refused until usage is within the limit.",
+  "@planRequestExceedsWarn": {
+    "placeholders": {
+      "limits": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestLosesWarn": "These features stop working for the clinic: {features}.",
+  "@planRequestLosesWarn": {
+    "placeholders": {
+      "features": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestDetails": "Request",
+  "planRequestCurrentNow": "Plan now",
+  "planRequestRequested": "Requested plan",
+  "planRequestSubscription": "Subscription",
+  "planRequestClinicNote": "Message from the clinic",
+  "planRequestUsageNow": "Usage now against the requested plan",
+  "planRequestUsageOf": "{used} of {limit}",
+  "@planRequestUsageOf": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "planRequestDecision": "Decision",
+  "platformStatPlanRequests": "Plan requests waiting",
+  "platformPlanRequestsWaiting": "Waiting for a decision: {count}",
+  "@platformPlanRequestsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "backAgainToExit": "Press back again to exit",
+  "platformNavSectionClinics": "Clinics",
+  "platformNavSectionPlans": "Plans & billing",
+  "platformNavSectionPlatform": "Platform"
 }

@@ -14,4 +14,4 @@ Created now, once each (deterministic id per event): appointment booked / resche
 `GET/PUT /patient/notifications/preferences`: push on/off and per-category switches; unknown categories are refused. They govern push delivery (Phase 10).
 
 ## FCM status
-The app contains a `PushTokenSource` interface; the default returns no token, so nothing is registered and no push arrives. Enabling it needs `firebase_messaging` and an environment `google-services.json` (TD-67). Notification-permission prompts will be requested only then.
+Implemented (ADR 118, 12 Dec 2026): the app uses `packages/app_push`. It asks for notification permission after sign-in, registers its FCM token with `/patient/devices`, shows messages in the notification bar (also while the app is open), opens the related screen on a tap, refreshes its screens on a push or when it comes back to the foreground, and unregisters on sign-out. The backend sends push once `NOTIFICATIONS_FCM_ENABLED=true`. See `docs/phase-10/PUSH_AND_LIVE_UPDATES.md`.

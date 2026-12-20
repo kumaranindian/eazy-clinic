@@ -67,6 +67,27 @@ const Map<String, Set<String>> eventVariables = {
 };
 const Set<String> defaultVariables = {'clinicName'};
 
+/// What the appointment's doctor is told (ADR 118). No patient details: the
+/// app loads them after the tap, with the doctor's own access checks.
+const Map<String, (String, String)> doctorAppointmentText = {
+  'appointment_booked': (
+    'New appointment',
+    'An appointment was booked with you. Open the app for details.',
+  ),
+  'appointment_cancelled': (
+    'Appointment cancelled',
+    'An appointment with you was cancelled. Open the app for details.',
+  ),
+  'appointment_rescheduled': (
+    'Appointment moved',
+    'An appointment with you moved to a new time. Open the app for details.',
+  ),
+  'token_generated': (
+    'Patient checked in',
+    'A patient joined your queue. Open the app for details.',
+  ),
+};
+
 Set<String> variablesFor(String eventType) =>
     eventVariables[eventType] ?? defaultVariables;
 
@@ -338,6 +359,10 @@ class UnconfiguredFcmSender implements FcmSender {
   }) async => const ProviderResult('not_configured');
 }
 
+/// Android notification channel of the patient and doctor apps
+/// (`packages/app_push`). Keep the two in step.
+const String fcmAndroidChannelId = 'eazyclinic_updates';
+
 /// FCM HTTP v1 sender. [client] must carry Google credentials with the
 /// `firebase.messaging` scope. Not exercised against live FCM in this
 /// repository (needs a configured Firebase project and a device token).
@@ -372,7 +397,17 @@ class HttpFcmSender implements FcmSender {
             'token': token,
             'notification': {'title': title, 'body': body},
             'data': data,
-            'android': {'priority': 'high'},
+            'android': {
+              'priority': 'high',
+              // the channel both mobile apps create at start-up; the system
+              // shows the message in the notification bar even when the app
+              // is closed
+              'notification': {
+                'channel_id': fcmAndroidChannelId,
+                'notification_priority': 'PRIORITY_HIGH',
+                'default_sound': true,
+              },
+            },
           },
         }),
       );

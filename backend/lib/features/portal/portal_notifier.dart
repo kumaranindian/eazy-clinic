@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../core/data/document_store.dart';
 import '../clinic/common/clinic_deps.dart';
+import '../notifications/notification_core.dart';
 import '../notifications/notification_hub.dart';
 
 /// Categories of patient notifications (see PATIENT_NOTIFICATION_WORKFLOW.md).
@@ -150,5 +151,32 @@ class PortalNotifier {
       fallbackBody: body,
     );
     await h.processNow(tenantId, eventId);
+  }
+
+  /// Tells an appointment's doctor that a patient booked, moved, cancelled
+  /// or checked in to it from the patient app (ADR 118).
+  Future<void> notifyDoctorOfAppointment(
+    String tenantId,
+    Map<String, Object?> appointment,
+    String type,
+  ) async {
+    final text = doctorAppointmentText[type];
+    final doctorId = appointment['doctorId'];
+    final id = appointment['appointmentId'];
+    if (text == null || doctorId is! String || id is! String) return;
+    try {
+      await notifyDoctor(
+        tenantId,
+        doctorId,
+        category: type,
+        title: text.$1,
+        body: text.$2,
+        dedupeKey: 'doctor:$type:$id:${appointment['startUtc'] ?? ''}:',
+        resourceType: 'appointment',
+        resourceId: id,
+      );
+    } on Object {
+      // best effort: the durable event is retried by the worker
+    }
   }
 }

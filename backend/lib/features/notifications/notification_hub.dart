@@ -93,6 +93,7 @@ class NotificationHub {
     String? accountId,
     String? staffDoctorId,
     String? staffUid,
+    String? actorUid,
     String? resourceType,
     String? resourceId,
     Map<String, String> variables = const {},
@@ -115,6 +116,8 @@ class NotificationHub {
             'accountId': accountId,
             'staffDoctorId': staffDoctorId,
             'staffUid': staffUid,
+            // the person who caused the event is never told about it
+            'actorUid': actorUid,
             'resourceType': resourceType,
             'resourceId': resourceId,
             'variables': variables,
@@ -147,7 +150,10 @@ class NotificationHub {
       }
     }
     if (account != null) out.add(_Recipient('patient_account', account));
-    if (e['staffUid'] != null) out.add(_Recipient('staff', '${e['staffUid']}'));
+    final actor = e['actorUid'];
+    if (e['staffUid'] != null && e['staffUid'] != actor) {
+      out.add(_Recipient('staff', '${e['staffUid']}'));
+    }
     if (e['staffDoctorId'] != null) {
       final rows = await _d.store.query(
         DocQuery(
@@ -157,8 +163,9 @@ class NotificationHub {
         ),
       );
       for (final m in rows) {
-        if (m.data['status'] == 'active') {
-          out.add(_Recipient('staff', '${m.data['uid'] ?? m.id}'));
+        final uid = '${m.data['uid'] ?? m.id}';
+        if (m.data['status'] == 'active' && uid != actor) {
+          out.add(_Recipient('staff', uid));
         }
       }
     }
@@ -406,6 +413,9 @@ class NotificationHub {
           'recipientType': r.type,
           'recipientRef': r.ref,
           'patientId': e['patientId'],
+          // where a tap on the push message leads (ids only, no content)
+          'resourceType': e['resourceType'],
+          'resourceId': e['resourceId'],
           'attempts': 0,
           'createdAt': now2,
         };
@@ -705,6 +715,10 @@ class NotificationHub {
           'type': '${d['type']}',
           'deliveryId': '${d['deliveryId']}',
           'clinicId': tenantId,
+          if (d['resourceType'] is String)
+            'resourceType': d['resourceType']! as String,
+          if (d['resourceId'] is String)
+            'resourceId': d['resourceId']! as String,
         },
       );
       switch (res.outcome) {

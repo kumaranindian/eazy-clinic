@@ -9,3 +9,6 @@
 **Unlinking:** clinic (`POST /patients/{id}/unlink-account` with a reason) or the account holder / their guardian (`POST /patient-accounts/me/clinic-links/{linkId}/unlink`). The record is kept; both pointers become `unlinked`; audited.
 
 **What never links:** matching phone, e-mail or name; a code for another person's record; an unverified e-mail; someone else's dependent.
+
+## Update: clinic-provisioned app access (ADR 117, 12 Dec 2026)
+The usual way a patient gets the app is now **app access** given by the clinic with the e-mail on the record (`POST /patients/{id}/app-access`, permission `patients.link_account`; adults with an e-mail only, one login per record at a clinic). For a new login the patient account is created and the record linked at the patient's first verified sign-in; an existing login must accept in the app (`/me/patient-invitations`). Linking uses the same `linkOps` as the desk code (consent decision, audit `patient.account_linked`, `method: clinic_provisioned`). The desk link code remains for special cases (e.g. a guardian). Patient self sign-up is off (`POST /patient-accounts` → 403).

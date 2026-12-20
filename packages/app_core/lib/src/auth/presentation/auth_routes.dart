@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../application/auth_redirect.dart';
+import 'account_activation_page.dart';
 import 'forgot_password_page.dart';
 import 'login_page.dart';
 import 'register_page.dart';
@@ -37,6 +38,11 @@ List<RouteBase> buildAuthRoutes({bool registrationEnabled = true}) => [
   GoRoute(
     path: AuthPaths.accessDenied,
     builder: (context, state) => const AccessDeniedPage(),
+  ),
+  GoRoute(
+    path: AuthPaths.activate,
+    builder: (context, state) =>
+        AccountActivationPage(token: state.uri.queryParameters['token'] ?? ''),
   ),
   GoRoute(
     path: AuthPaths.authError,

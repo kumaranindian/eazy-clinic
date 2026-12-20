@@ -2,7 +2,6 @@ import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/portal_repository.dart';
 import '../push/push_service.dart';
@@ -213,19 +212,11 @@ class FamilyPage extends ConsumerWidget {
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
-  String _route(Json n) {
-    final id = n['resourceId'];
-    final clinic = n['clinicId'];
-    return switch (n['resourceType']) {
-      'appointment' when id != null && clinic != null =>
-        '/appointments/$clinic/$id',
-      'consultation' => '/records?tab=visits',
-      'prescription' => '/records?tab=prescriptions',
-      'invoice' || 'payment' || 'refund' => '/records?tab=bills',
-      'lab_report' => '/records?tab=reports',
-      _ => '/notifications',
-    };
-  }
+  String _route(Json n) => notificationRoute(
+    resourceType: n['resourceType'],
+    resourceId: n['resourceId'],
+    clinicId: n['clinicId'],
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -249,7 +240,7 @@ class NotificationsPage extends ConsumerWidget {
               child: const Text('Mark all read'),
             ),
             TextButton(
-              onPressed: () => context.go('/notifications/settings'),
+              onPressed: () => context.openPage('/notifications/settings'),
               child: const Text('Settings'),
             ),
           ],
@@ -320,7 +311,7 @@ class NotificationsPage extends ConsumerWidget {
                           }
                           ref.invalidate(mapProvider);
                         }
-                        if (context.mounted) context.go(_route(n));
+                        if (context.mounted) context.openPage(_route(n));
                       },
                     ),
                   ),
@@ -463,7 +454,7 @@ class ProfilePage extends ConsumerWidget {
                             title: Text('${c['clinicName']}'),
                             subtitle: Text('Patient number ${c['mrn'] ?? '—'}'),
                             trailing: TextButton(
-                              onPressed: () => context.go(
+                              onPressed: () => context.openPage(
                                 '/profile/privacy/${c['clinicId']}',
                               ),
                               child: const Text('Privacy'),
@@ -479,12 +470,12 @@ class ProfilePage extends ConsumerWidget {
                   ListTile(
                     title: const Text('Family'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/family'),
+                    onTap: () => context.openPage('/family'),
                   ),
                   ListTile(
                     title: const Text('Notification settings'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/notifications/settings'),
+                    onTap: () => context.openPage('/notifications/settings'),
                   ),
                   ListTile(
                     title: const Text('Help and support'),
@@ -548,11 +539,9 @@ class ProfilePage extends ConsumerWidget {
                 key: const Key('sign-out'),
                 label: 'Sign out',
                 icon: Icons.logout,
-                onPressed: () async {
-                  // stop pushes to this device before the session ends
-                  await ref.read(pushRegistrarProvider).unregister();
-                  await ref.read(authControllerProvider.notifier).signOut();
-                },
+                // the sign-out hook unregisters this phone from push first
+                onPressed: () =>
+                    ref.read(authControllerProvider.notifier).signOut(),
               ),
               200,
             ),

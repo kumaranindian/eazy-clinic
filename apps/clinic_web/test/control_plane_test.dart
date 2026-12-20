@@ -1,6 +1,7 @@
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
 import 'package:common_models/common_models.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -243,6 +244,36 @@ void main() {
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
       expect(find.text('Platform overview'), findsOneWidget);
+    });
+
+    testWidgets('same layout as the clinic: groups, breadcrumb, footer', (
+      t,
+    ) async {
+      final repo = adminRepo()..on('tenant', (a, n) => tenantJson());
+      await open(t, buildApp(repo: repo), '/platform/tenants/ten_1');
+      for (final g in ['CLINICS', 'PLANS & BILLING', 'PLATFORM']) {
+        expect(find.text(g), findsOneWidget, reason: g);
+      }
+      // the page's place: section, entry (a link back to the list), page
+      expect(find.text('Clinics'), findsOneWidget, reason: 'breadcrumb');
+      expect(find.text('Details'), findsOneWidget);
+      expect(find.byKey(const Key('account-menu')), findsOneWidget);
+      expect(find.textContaining('Avail404 (OPC) Private Limited'), findsOne);
+      await t.tap(find.widgetWithText(InkWell, 'Tenants').last);
+      await t.pumpAndSettle();
+      expect(
+        routerOf(t).routerDelegate.currentConfiguration.uri.path,
+        '/platform/tenants',
+      );
+      expect(find.text('Details'), findsNothing);
+    });
+
+    testWidgets('the account menu shows the role and signs out', (t) async {
+      await open(t, buildApp(repo: adminRepo()));
+      await t.tap(find.byKey(const Key('account-menu')));
+      await t.pumpAndSettle();
+      expect(find.text('Super admin · Platform admin'), findsOne);
+      expect(find.text('Sign out'), findsOneWidget);
     });
 
     testWidgets('narrow screens use a drawer instead of a side bar', (t) async {
@@ -878,7 +909,15 @@ void main() {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       for (final header in ['PLAN', 'PRICE', 'LIMITS', 'CLINICS', 'STATUS']) {
-        expect(find.text(header), findsOneWidget, reason: header);
+        // 'CLINICS' is also a side-panel section; look inside the table
+        expect(
+          find.descendant(
+            of: find.byType(EcDataTable<Map<String, Object?>>),
+            matching: find.text(header),
+          ),
+          findsOneWidget,
+          reason: header,
+        );
       }
       expect(find.text('3 doctors · 1 branch'), findsOneWidget);
       expect(find.text('1 of 10'), findsOneWidget, reason: 'features');

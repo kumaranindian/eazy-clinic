@@ -1,19 +1,20 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/clinical_repository.dart';
+import '../push/push_service.dart';
 import 'providers.dart';
 import 'ui_kit.dart';
 
 /// Where a notification leads. The link is a convenience only: the target
 /// screen and the API check access again.
-String? _route(Json n) => switch (n['resourceType']) {
-  'appointment' => '/today',
-  'followup' => '/followups',
-  _ => null,
-};
+String? _route(Json n) {
+  final r = doctorNotificationRoute(n['resourceType']);
+  return r == '/notifications' ? null : r;
+}
 
 /// The doctor's notification center and preferences.
 class NotificationsPage extends ConsumerWidget {
@@ -47,7 +48,7 @@ class NotificationsPage extends ConsumerWidget {
             ),
             TextButton(
               key: const Key('open-preferences'),
-              onPressed: () => context.go('/notifications/settings'),
+              onPressed: () => context.openPage('/notifications/settings'),
               child: const Text('Preferences'),
             ),
           ],

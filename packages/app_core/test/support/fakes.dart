@@ -101,7 +101,52 @@ class FakeAuthRepository implements AuthRepository {
       _current == null ? null : 'test-token';
 }
 
-class FakeAuthApi implements AuthApi {
+class FakeAuthApi implements AuthApi, PendingAccessApi, AccountActivationApi {
+  /// Activation link (ADR 117): the info returned, or an error to throw.
+  Object activation = const ActivationInfo(canSetPassword: true);
+  Object? setPasswordResult;
+  final List<(String, String)> passwordsSet = [];
+
+  @override
+  Future<ActivationInfo> activationInfo(String token) async {
+    final a = activation;
+    if (a is Exception) throw a;
+    return a as ActivationInfo;
+  }
+
+  @override
+  Future<void> setFirstPassword(String token, String password) async {
+    final r = setPasswordResult;
+    if (r is Exception) throw r;
+    passwordsSet.add((token, password));
+  }
+
+  /// Pending clinic access (ADR 117) and the answers given.
+  List<PendingAccessInvite> pending = [];
+  final List<String> accepted = [];
+  final List<String> declined = [];
+  bool? lastForPatient;
+
+  @override
+  Future<List<PendingAccessInvite>> pendingAccess({
+    required bool forPatient,
+  }) async {
+    lastForPatient = forPatient;
+    return List.of(pending);
+  }
+
+  @override
+  Future<void> acceptAccess(PendingAccessInvite invite) async {
+    accepted.add(invite.id);
+    pending.removeWhere((i) => i.id == invite.id);
+  }
+
+  @override
+  Future<void> declineAccess(PendingAccessInvite invite) async {
+    declined.add(invite.id);
+    pending.removeWhere((i) => i.id == invite.id);
+  }
+
   /// Responses are consumed in order; the last one repeats.
   List<Object> sessions = [];
   Object? initializeResult;

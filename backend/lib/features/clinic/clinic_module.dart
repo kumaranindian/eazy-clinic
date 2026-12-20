@@ -10,9 +10,11 @@ import 'package:shelf_router/shelf_router.dart';
 import '../../core/data/document_store.dart';
 import '../../core/errors/api_exception.dart';
 import '../../core/logging/app_logger.dart';
+import '../../core/middleware/rate_limit_middleware.dart' show clientKeyOf;
 import '../../core/responses/responses.dart';
 import '../../core/security/rate_limiter.dart';
 import '../../core/validation/request_validator.dart';
+import '../auth/application/account_provisioner.dart';
 import '../auth/application/auth_context_keys.dart';
 import '../auth/domain/auth_context.dart';
 import '../auth/presentation/auth_routes.dart';
@@ -35,6 +37,8 @@ import '../platform/audit/audit_service.dart';
 import '../platform/common/paging.dart';
 import '../platform/countries/country_resolver.dart';
 import '../platform/entitlements/entitlement_service.dart';
+import '../platform/plan_requests/plan_change_service.dart';
+import '../platform/subscriptions/subscription_service.dart';
 import '../portal/portal_module.dart';
 import '../reports/export_service.dart';
 import '../reports/report_module.dart';
@@ -48,6 +52,7 @@ import 'common/tenant_context.dart';
 import 'doctors/doctor_service.dart';
 import 'invitations/invitation_service.dart';
 import 'members/member_service.dart';
+import 'plan/plan_routes.dart';
 import 'roles/role_permission_service.dart';
 import 'settings/clinic_service.dart';
 import 'staff/staff_service.dart';
@@ -76,6 +81,8 @@ class ClinicModule {
     RateLimiter? acceptLimiter,
     RateLimiter? identityLimiter,
     RateLimiter? familyLimiter,
+    RateLimiter? activationLimiter,
+    this.allowPatientSelfSignup = false,
   }) : deps = ClinicDeps(
          store: store,
          audit: AuditService(store, clock: clock),
@@ -93,6 +100,9 @@ class ClinicModule {
        familyLimits =
            familyLimiter ??
            RateLimiter(maxRequests: 60, window: const Duration(hours: 1)),
+       activations =
+           activationLimiter ??
+           RateLimiter(maxRequests: 20, window: const Duration(minutes: 15)),
        accepts =
            acceptLimiter ??
            RateLimiter(maxRequests: 10, window: const Duration(hours: 1)),
@@ -115,10 +125,13 @@ class ClinicModule {
     branches = BranchService(deps);
     doctors = DoctorService(deps, branches);
     staff = StaffService(deps, branches);
-    invitations = InvitationService(deps, staff, doctors);
+    provisioner = AccountProvisioner(auth.authAdmin, logger: logger);
+    invitations = InvitationService(deps, staff, doctors, provisioner);
+    auth.activationHooks.add(invitations.autoActivate);
     rolePermissions = RolePermissionService(deps);
     members = MemberService(deps, staff, branches, rolePermissions);
-    patients = PatientModule(deps, storage);
+    patients = PatientModule(deps, storage, provisioner: provisioner);
+    auth.activationHooks.add(patients.appAccess.autoActivate);
     scheduling = SchedulingModule(deps, patients.support);
     clinical = ClinicalModule(deps, patients.support, scheduling);
     billing = BillingModule(
@@ -162,46 +175,52 @@ class ClinicModule {
     });
     scheduling.onEvent = (t, type, d) async {
       final pid = d['patientId'];
-      if (pid == null) return;
       final id = '${d['appointmentId'] ?? d['entryId']}';
-      const text = {
-        'appointment_confirmed': (
-          'Appointment confirmed',
-          'Your appointment was confirmed. Open the app for details.',
-        ),
-        'appointment_cancelled': (
-          'Appointment cancelled',
-          'Your appointment was cancelled. Open the app for details.',
-        ),
-        'appointment_rescheduled': (
-          'Appointment changed',
-          'Your appointment time changed. Open the app for details.',
-        ),
-        'token_generated': (
-          'You are checked in',
-          'Your queue token is ready. Open the app for details.',
-        ),
-        'doctor_calling': (
-          'Your turn',
-          'The doctor is ready to see you. Please come to the room.',
-        ),
-      };
-      final (title, body) = text[type]!;
-      final eventId = await hub.emit(
-        tenantId: t.tenantId,
-        type: type,
-        dedupeKey:
-            'staff:$type:$id:${d['startUtc'] ?? ''}:${d['recallCount'] ?? ''}',
-        branchId: d['branchId'] as String?,
-        patientId: '$pid',
-        resourceType: d['appointmentId'] != null ? 'appointment' : 'queue',
-        resourceId: id,
-        fallbackTitle: title,
-        fallbackBody: body,
-      );
-      await hub.processNow(t.tenantId, eventId);
+      final resourceType = d['appointmentId'] != null ? 'appointment' : 'queue';
+      final when = '${d['startUtc'] ?? ''}:${d['recallCount'] ?? ''}';
+      final patientText = _patientEventText[type];
+      if (pid != null && patientText != null) {
+        final eventId = await hub.emit(
+          tenantId: t.tenantId,
+          type: type,
+          dedupeKey: 'staff:$type:$id:$when',
+          branchId: d['branchId'] as String?,
+          patientId: '$pid',
+          resourceType: resourceType,
+          resourceId: id,
+          fallbackTitle: patientText.$1,
+          fallbackBody: patientText.$2,
+        );
+        await hub.processNow(t.tenantId, eventId);
+      }
+      // the appointment's doctor hears about changes to their day, unless
+      // they made the change themselves
+      final doctorText = doctorAppointmentText[type];
+      final doctorId = d['doctorId'];
+      if (doctorId is String && doctorText != null) {
+        final eventId = await hub.emit(
+          tenantId: t.tenantId,
+          type: type,
+          dedupeKey: 'doctor:$type:$id:$when',
+          branchId: d['branchId'] as String?,
+          staffDoctorId: doctorId,
+          actorUid: t.uid,
+          resourceType: resourceType,
+          resourceId: id,
+          fallbackTitle: doctorText.$1,
+          fallbackBody: doctorText.$2,
+        );
+        await hub.processNow(t.tenantId, eventId);
+      }
     };
     notifications = NotificationService(deps, hub, fcm, messageProviders);
+    planChanges = PlanChangeService(
+      store,
+      deps.audit,
+      SubscriptionService(store, deps.audit, clock: clock),
+      deps.entitlements,
+      clock: clock,
+    );
     reports = ReportService(deps, scheduling.support);
     exports = ExportService(deps, reports, storage);
     clinical.support.notifier = portal.notifier;
@@ -246,6 +265,13 @@ class ClinicModule {
   final RateLimiter writes;
   final RateLimiter invites;
   final RateLimiter accepts;
+
+  /// Per-IP limit for the public activation-link endpoints.
+  final RateLimiter activations;
+
+  /// Whether signed-in users may create their own patient account. Off by
+  /// default: patients get access from a clinic (ADR 117).
+  final bool allowPatientSelfSignup;
   final RateLimiter identityLimits;
   final RateLimiter familyLimits;
   late final PatientModule patients;
@@ -255,6 +281,10 @@ class ClinicModule {
   late final LabModule lab;
   late final NotificationHub hub;
   late final NotificationService notifications;
+
+  /// The clinic side of plan change requests (ADR 119). Decisions are made
+  /// by the platform module, which calls [notifyPlanChangeDecided].
+  late final PlanChangeService planChanges;
   late final ReportService reports;
   late final ExportService exports;
   late final ImportService imports;
@@ -266,6 +296,7 @@ class ClinicModule {
   late final DoctorService doctors;
   late final StaffService staff;
   late final InvitationService invitations;
+  late final AccountProvisioner provisioner;
   late final MemberService members;
   late final RolePermissionService rolePermissions;
 
@@ -274,7 +305,12 @@ class ClinicModule {
   // --------------------------------------------------------------- plumbing
 
   /// Wraps [h] `(Request, TenantContext[, String pathParam…])`.
-  Handler secured(Function h, {bool write = false, RateLimiter? limiter}) {
+  Handler secured(
+    Function h, {
+    bool write = false,
+    RateLimiter? limiter,
+    bool subscriptionExempt = false,
+  }) {
     Future<Response> dispatch(Request req) async {
       final authCtx = authContextOf(req);
       final limit = (limiter ?? (write ? writes : null))?.hit(authCtx.user.uid);
@@ -290,6 +326,7 @@ class ClinicModule {
         entitlements: deps.entitlements,
         write: write,
         rolePermissions: rolePermissions.effective,
+        subscriptionExempt: subscriptionExempt,
       );
       final r = Function.apply(h, [req, t, ...req.params.values]);
       return await r as Response;
@@ -345,6 +382,112 @@ class ClinicModule {
 
   Actor actor(TenantContext t) => deps.actorOf(t);
 
+  /// Tells the person who asked for a plan change what the platform team
+  /// decided (in-app, and push where the clinic has it). No prices in the
+  /// text; the Plan page shows the details.
+  Future<void> notifyPlanChangeDecided(Map<String, Object?> request) async {
+    final tenantId = request['tenantId'] as String?;
+    final uid = request['requestedBy'] as String?;
+    final id = request['requestId'] as String?;
+    if (tenantId == null || uid == null || id == null) return;
+    final approved = request['status'] == PlanChangeStatus.approved;
+    final eventId = await hub.emit(
+      tenantId: tenantId,
+      type: 'plan_change_decided',
+      dedupeKey: 'plan_change:$id:${request['status']}',
+      staffUid: uid,
+      resourceType: 'plan_change_request',
+      resourceId: id,
+      fallbackTitle: approved
+          ? 'Plan change approved'
+          : 'Plan change not approved',
+      fallbackBody: approved
+          ? 'Your clinic has moved to the plan you asked for.'
+          : 'The platform team did not approve your plan change. Open Plan '
+                'for their note.',
+    );
+    await hub.processNow(tenantId, eventId);
+  }
+
+  // ----------------------------------------------------- activation link
+
+  /// Public endpoints behind the activation link a clinic shares by hand
+  /// (ADR 117): `GET` says what the link allows, `POST` lets the holder of a
+  /// link for a **new** login choose its first password. Nobody is signed in
+  /// here, so requests are limited per IP and every failure looks the same.
+  void _registerActivationRoutes(Router r) {
+    const invalid = ApiException.badRequest(
+      'This link is invalid or has expired. Ask your clinic for a new one.',
+    );
+
+    void limit(Request req) {
+      final key = clientKeyOf(req, trustForwardedFor: auth.trustForwardedFor);
+      if (activations.hit(key) != null) {
+        throw const ApiException(
+          ApiErrorCode.rateLimited,
+          'Too many attempts. Please try again later.',
+        );
+      }
+    }
+
+    Future<Map<String, Object?>> info(String token) async {
+      final found = token.startsWith('ecpat_')
+          ? await patients.appAccess.activationInfo(token)
+          : await invitations.activationInfo(token);
+      if (found == null) throw invalid;
+      return found;
+    }
+
+    Map<String, Object?> public(Map<String, Object?> i) =>
+        Map.of(i)..remove('uid');
+
+    r.get('$_v1/account-activation', (Request req) async {
+      limit(req);
+      final token = req.url.queryParameters['token'] ?? '';
+      return ok(req, public(await info(token)));
+    });
+    r.post('$_v1/account-activation', (Request req) async {
+      limit(req);
+      final payload = await body(req);
+      final token = payload['token'];
+      final password = payload['password'];
+      if (payload.keys.any((k) => k != 'token' && k != 'password') ||
+          token is! String ||
+          password is! String) {
+        throw invalid;
+      }
+      if (password.length < 8 || password.length > 128) {
+        throw ApiException.validation([
+          const FieldIssue(
+            field: 'password',
+            code: 'invalid_length',
+            message: 'Use 8 to 128 characters.',
+          ),
+        ]);
+      }
+      final i = await info(token);
+      if (i['next'] != 'set_password') {
+        throw const ApiException.conflict(
+          'A password is already set for this login. Sign in instead.',
+        );
+      }
+      final uid = '${i['uid']}';
+      await provisioner.setFirstPassword(uid, password);
+      await deps.audit.record(
+        AuditEntry(
+          actor: Actor(uid, 'invitee'),
+          action: 'account.first_password_set',
+          targetType: 'account',
+          targetId: uid,
+          reason: 'activation_link',
+          requestId: rid(req),
+        ),
+      );
+      // the e-mail still has to be verified at the first sign-in
+      return ok(req, {...public(i), 'next': 'sign_in'});
+    });
+  }
+
   // --------------------------------------------------------------- register
 
   void register(Router r) {
@@ -356,6 +499,7 @@ class ClinicModule {
     registerReportRoutes(this, reports, exports, r);
     registerComplianceRoutes(this, compliance, r);
     registerImportRoutes(this, imports, r);
+    registerPlanRoutes(this, planChanges, r);
     registerPortalRoutes(this, portal, r);
     registerPatientRoutes(
       this,
@@ -363,7 +507,10 @@ class ClinicModule {
       r,
       identityLimiter: identityLimits,
       familyLimiter: familyLimits,
+      resendLimiter: invites,
+      allowSelfSignup: allowPatientSelfSignup,
     );
+    _registerActivationRoutes(r);
     // Clinic profile, settings, logo
     r.get(
       '$_v1/clinics/current',
@@ -664,9 +811,12 @@ class ClinicModule {
       secured((Request req, TenantContext t) async {
         final payload = await body(req);
         final invite = payload['invite'] == true;
+        final sendEmail = payload['sendEmail'] != false;
         final created = await staff.create(
           t,
-          {...payload}..remove('invite'),
+          {...payload}
+            ..remove('invite')
+            ..remove('sendEmail'),
           requestId: rid(req),
         );
         if (!invite) return ok(req, created, status: 201);
@@ -674,6 +824,7 @@ class ClinicModule {
           t,
           created['staffId']! as String,
           requestId: rid(req),
+          sendEmail: sendEmail,
         );
         return ok(req, {
           ...created,
@@ -747,18 +898,21 @@ class ClinicModule {
         (Request req, TenantContext t) async {
           final payload = await body(req);
           final unknown = payload.keys.where(
-            (k) => k != 'staffId' && k != 'doctorId',
+            (k) => k != 'staffId' && k != 'doctorId' && k != 'sendEmail',
           );
           final staffId = payload['staffId'];
           final doctorId = payload['doctorId'];
+          final sendEmail = payload['sendEmail'] ?? true;
           if (unknown.isNotEmpty ||
+              sendEmail is! bool ||
               (staffId == null) == (doctorId == null) ||
               (staffId ?? doctorId) is! String) {
             throw ApiException.validation([
               const FieldIssue(
                 field: 'staffId',
                 code: 'invalid_value',
-                message: 'Send exactly one of staffId or doctorId.',
+                message:
+                    'Send exactly one of staffId or doctorId, and sendEmail as true or false.',
               ),
             ]);
           }
@@ -767,11 +921,13 @@ class ClinicModule {
                   t,
                   id(staffId as String),
                   requestId: rid(req),
+                  sendEmail: sendEmail,
                 )
               : await invitations.createForDoctor(
                   t,
                   id(doctorId! as String),
                   requestId: rid(req),
+                  sendEmail: sendEmail,
                 );
           return ok(req, inv, status: 201);
         },
@@ -793,6 +949,43 @@ class ClinicModule {
           req,
           await invitations.accept(ctx, token, requestId: rid(req)),
         );
+      }, limiter: accepts),
+    );
+    // Invitations a clinic bound to the caller's own login (ADR 117).
+    r.get(
+      '$_v1/me/invitations',
+      userSecured(
+        (Request req, AuthContext ctx) async =>
+            ok(req, await invitations.pendingFor(ctx)),
+        limiter: writes,
+      ),
+    );
+    r.post(
+      '$_v1/me/invitations/<tenantId>/<invId>/accept',
+      userSecured((Request req, AuthContext ctx) async {
+        final p = req.params;
+        return ok(
+          req,
+          await invitations.acceptOwn(
+            ctx,
+            id(p['tenantId']!),
+            id(p['invId']!),
+            requestId: rid(req),
+          ),
+        );
+      }, limiter: accepts),
+    );
+    r.post(
+      '$_v1/me/invitations/<tenantId>/<invId>/decline',
+      userSecured((Request req, AuthContext ctx) async {
+        final p = req.params;
+        await invitations.declineOwn(
+          ctx,
+          id(p['tenantId']!),
+          id(p['invId']!),
+          requestId: rid(req),
+        );
+        return ok(req, {'status': 'declined'});
       }, limiter: accepts),
     );
     r.post(
@@ -914,3 +1107,32 @@ class ClinicModule {
 
 /// Convenience for tests / wiring.
 String b64(List<int> bytes) => base64Encode(bytes);
+
+/// What a patient is told about an appointment or queue event made by the
+/// clinic. Shown on lock screens: never a diagnosis, a name or an amount.
+const Map<String, (String, String)> _patientEventText = {
+  'appointment_booked': (
+    'Appointment booked',
+    'Your clinic booked an appointment for you. Open the app for details.',
+  ),
+  'appointment_confirmed': (
+    'Appointment confirmed',
+    'Your appointment was confirmed. Open the app for details.',
+  ),
+  'appointment_cancelled': (
+    'Appointment cancelled',
+    'Your appointment was cancelled. Open the app for details.',
+  ),
+  'appointment_rescheduled': (
+    'Appointment changed',
+    'Your appointment time changed. Open the app for details.',
+  ),
+  'token_generated': (
+    'You are checked in',
+    'Your queue token is ready. Open the app for details.',
+  ),
+  'doctor_calling': (
+    'Your turn',
+    'The doctor is ready to see you. Please come to the room.',
+  ),
+};

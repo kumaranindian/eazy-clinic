@@ -15046,6 +15046,738 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New date'**
   String get apptNewDateLabel;
+
+  /// No description provided for @pendingAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic access waiting for you'**
+  String get pendingAccessTitle;
+
+  /// No description provided for @pendingAccessStaffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A clinic added this email to its team. Accept to start working there, or decline if you do not recognise it.'**
+  String get pendingAccessStaffHint;
+
+  /// No description provided for @pendingAccessPatientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A clinic registered you as a patient with this email. Accept to see your visits, prescriptions and reports from that clinic.'**
+  String get pendingAccessPatientHint;
+
+  /// No description provided for @pendingAccessAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get pendingAccessAccept;
+
+  /// No description provided for @pendingAccessDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get pendingAccessDecline;
+
+  /// No description provided for @pendingAccessDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this clinic?'**
+  String get pendingAccessDeclineTitle;
+
+  /// No description provided for @pendingAccessDeclineMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{clinic} will not get access to your account. The clinic can invite you again later.'**
+  String pendingAccessDeclineMessage(String clinic);
+
+  /// No description provided for @pendingAccessAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now connected to {clinic}.'**
+  String pendingAccessAccepted(String clinic);
+
+  /// No description provided for @pendingAccessDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation declined.'**
+  String get pendingAccessDeclined;
+
+  /// No description provided for @pendingAccessActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Please try again.'**
+  String get pendingAccessActionFailed;
+
+  /// No description provided for @pendingAccessLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not check for clinic invitations.'**
+  String get pendingAccessLoadFailed;
+
+  /// No description provided for @pendingAccessUnnamedClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'A clinic'**
+  String get pendingAccessUnnamedClinic;
+
+  /// No description provided for @pendingAccessAsPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'As a patient'**
+  String get pendingAccessAsPatient;
+
+  /// No description provided for @pendingAccessAsRole.
+  ///
+  /// In en, this message translates to:
+  /// **'As {role}'**
+  String pendingAccessAsRole(String role);
+
+  /// No description provided for @firstTimeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'First time here?'**
+  String get firstTimeHere;
+
+  /// No description provided for @setYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your password'**
+  String get setYourPassword;
+
+  /// No description provided for @patientNoAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic gives you access'**
+  String get patientNoAccessTitle;
+
+  /// No description provided for @patientNoAccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'EazyClinic accounts for patients are created by your clinic. Ask the clinic to add your email and give you app access, then use the email they send to set your password.'**
+  String get patientNoAccessMessage;
+
+  /// No description provided for @inviteDeliveryEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We emailed {email} a link to set a password. They then sign in with this email.'**
+  String inviteDeliveryEmailSent(String email);
+
+  /// No description provided for @inviteDeliveryExistingLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} already has an EazyClinic login, so nothing was emailed. After signing in they see this request and must accept it.'**
+  String inviteDeliveryExistingLogin(String email);
+
+  /// No description provided for @inviteDeliveryNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'No email was sent. Copy the link below and share it with {email}.'**
+  String inviteDeliveryNotSent(String email);
+
+  /// No description provided for @inviteDeliveryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The email to {email} could not be sent. Copy the link below and share it, or use Resend later.'**
+  String inviteDeliveryFailed(String email);
+
+  /// No description provided for @inviteLinkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation link (works once, only for this email):'**
+  String get inviteLinkHelp;
+
+  /// No description provided for @giveAppAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Give app access'**
+  String get giveAppAccess;
+
+  /// No description provided for @giveAppAccessHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates a login for this email and emails a link to set the password.'**
+  String get giveAppAccessHelp;
+
+  /// No description provided for @patientGiveAppAccessHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets the patient use the EazyClinic patient app with this email. Adults only.'**
+  String get patientGiveAppAccessHelp;
+
+  /// No description provided for @appAccessNotGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but app access was not given: {reason}'**
+  String appAccessNotGiven(String reason);
+
+  /// No description provided for @appAccessSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App access'**
+  String get appAccessSectionTitle;
+
+  /// No description provided for @appAccessNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This patient does not use the app yet.'**
+  String get appAccessNone;
+
+  /// No description provided for @appAccessPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the patient to set a password or accept.'**
+  String get appAccessPending;
+
+  /// No description provided for @appAccessLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to the patient app.'**
+  String get appAccessLinked;
+
+  /// No description provided for @appAccessExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The activation link expired. Resend to create a new one.'**
+  String get appAccessExpired;
+
+  /// No description provided for @appAccessDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient declined the connection.'**
+  String get appAccessDeclined;
+
+  /// No description provided for @appAccessRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'App access was withdrawn before it was used.'**
+  String get appAccessRevoked;
+
+  /// No description provided for @appAccessResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get appAccessResend;
+
+  /// No description provided for @appAccessRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get appAccessRevoke;
+
+  /// No description provided for @appAccessRevokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw app access?'**
+  String get appAccessRevokeTitle;
+
+  /// No description provided for @appAccessRevokeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The activation link stops working. The patient record is not changed.'**
+  String get appAccessRevokeMessage;
+
+  /// No description provided for @appAccessRevokedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'App access withdrawn.'**
+  String get appAccessRevokedToast;
+
+  /// No description provided for @appAccessNeedsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an email address to give app access.'**
+  String get appAccessNeedsEmail;
+
+  /// No description provided for @activateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your EazyClinic login'**
+  String get activateTitle;
+
+  /// No description provided for @activateFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} · {clinic}'**
+  String activateFor(String email, String clinic);
+
+  /// No description provided for @activateChoosePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password for this login.'**
+  String get activateChoosePassword;
+
+  /// No description provided for @activateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set password'**
+  String get activateSubmit;
+
+  /// No description provided for @activateDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password set'**
+  String get activateDoneTitle;
+
+  /// No description provided for @activateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {email}. The first time, we ask you to confirm your email address.'**
+  String activateDone(String email);
+
+  /// No description provided for @activateSignInExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'This login already has a password. Sign in with {email} to continue.'**
+  String activateSignInExisting(String email);
+
+  /// No description provided for @activateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is invalid or has expired. Ask your clinic for a new one.'**
+  String get activateInvalid;
+
+  /// No description provided for @activateWherePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the EazyClinic Patient app and sign in.'**
+  String get activateWherePatient;
+
+  /// No description provided for @activateWhereDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the EazyClinic Doctor app or Doctor Workspace on the web.'**
+  String get activateWhereDoctor;
+
+  /// No description provided for @activateGoToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to sign in'**
+  String get activateGoToSignIn;
+
+  /// No description provided for @navClinicPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get navClinicPlan;
+
+  /// No description provided for @navPlanRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan requests'**
+  String get navPlanRequests;
+
+  /// No description provided for @planDirectionUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get planDirectionUpgrade;
+
+  /// No description provided for @planDirectionDowngrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Downgrade'**
+  String get planDirectionDowngrade;
+
+  /// No description provided for @planDirectionChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get planDirectionChange;
+
+  /// No description provided for @clinicPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get clinicPlanTitle;
+
+  /// No description provided for @clinicPlanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your plan includes, how much of it you use, and the plans you can move to.'**
+  String get clinicPlanSubtitle;
+
+  /// No description provided for @clinicPlanRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic\'s access is limited right now. You can still ask for another plan here.'**
+  String get clinicPlanRestricted;
+
+  /// No description provided for @clinicPlanPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to move to {plan} was sent on {date}. The EazyClinic team will review it.'**
+  String clinicPlanPending(String plan, String date);
+
+  /// No description provided for @clinicPlanWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get clinicPlanWithdraw;
+
+  /// No description provided for @clinicPlanWithdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your request to move to {plan}?'**
+  String clinicPlanWithdrawConfirm(String plan);
+
+  /// No description provided for @clinicPlanWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Request withdrawn'**
+  String get clinicPlanWithdrawn;
+
+  /// No description provided for @clinicPlanCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get clinicPlanCurrent;
+
+  /// No description provided for @clinicPlanNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your clinic has no plan at the moment. Choose one below and the EazyClinic team will set it up.'**
+  String get clinicPlanNone;
+
+  /// No description provided for @clinicPlanNoPlanName.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan'**
+  String get clinicPlanNoPlanName;
+
+  /// No description provided for @clinicPlanUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get clinicPlanUsage;
+
+  /// No description provided for @clinicPlanOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other plans'**
+  String get clinicPlanOthers;
+
+  /// No description provided for @clinicPlanNoOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'No other plans are available right now.'**
+  String get clinicPlanNoOthers;
+
+  /// No description provided for @clinicPlanRequestUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Request upgrade'**
+  String get clinicPlanRequestUpgrade;
+
+  /// No description provided for @clinicPlanRequestDowngrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Request downgrade'**
+  String get clinicPlanRequestDowngrade;
+
+  /// No description provided for @clinicPlanRequestChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Request this plan'**
+  String get clinicPlanRequestChange;
+
+  /// No description provided for @clinicPlanExceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'You already use more than this plan allows: {limits}.'**
+  String clinicPlanExceeds(String limits);
+
+  /// No description provided for @clinicPlanLoses.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included in this plan: {features}.'**
+  String clinicPlanLoses(String features);
+
+  /// No description provided for @clinicPlanDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{direction, select, upgrade{Request an upgrade} downgrade{Request a downgrade} other{Request a plan change}}'**
+  String clinicPlanDialogTitle(String direction);
+
+  /// No description provided for @clinicPlanDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will ask the EazyClinic team to move your clinic from {from} to {to}. Nothing changes until they approve it.'**
+  String clinicPlanDialogBody(String from, String to);
+
+  /// No description provided for @clinicPlanPaymentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan change does not renew or pay for your subscription. The EazyClinic team will contact you about any payment.'**
+  String get clinicPlanPaymentNote;
+
+  /// No description provided for @clinicPlanNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message to the EazyClinic team (optional)'**
+  String get clinicPlanNoteLabel;
+
+  /// No description provided for @clinicPlanSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get clinicPlanSend;
+
+  /// No description provided for @clinicPlanSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent to the EazyClinic team'**
+  String get clinicPlanSent;
+
+  /// No description provided for @clinicPlanHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get clinicPlanHistory;
+
+  /// No description provided for @clinicPlanHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan change requests yet.'**
+  String get clinicPlanHistoryEmpty;
+
+  /// No description provided for @clinicPlanFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} → {to}'**
+  String clinicPlanFromTo(String from, String to);
+
+  /// No description provided for @clinicPlanDecisionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note from the EazyClinic team: {note}'**
+  String clinicPlanDecisionNote(String note);
+
+  /// No description provided for @clinicPlanViewPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'View plans'**
+  String get clinicPlanViewPlans;
+
+  /// No description provided for @planRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan change requests'**
+  String get planRequestsTitle;
+
+  /// No description provided for @planRequestsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinics asking to move to another plan. Approving changes the plan at once; payment is handled separately.'**
+  String get planRequestsSubtitle;
+
+  /// No description provided for @planRequestsNounMany.
+  ///
+  /// In en, this message translates to:
+  /// **'requests'**
+  String get planRequestsNounMany;
+
+  /// No description provided for @planRequestsNounOne.
+  ///
+  /// In en, this message translates to:
+  /// **'request'**
+  String get planRequestsNounOne;
+
+  /// No description provided for @planRequestsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan change requests'**
+  String get planRequestsEmptyTitle;
+
+  /// No description provided for @planRequestsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests that clinics send from their Plan page appear here.'**
+  String get planRequestsEmptyMessage;
+
+  /// No description provided for @planRequestRowSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan change request from {clinic}, {status}'**
+  String planRequestRowSemantic(String clinic, String status);
+
+  /// No description provided for @planRequestChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get planRequestChange;
+
+  /// No description provided for @planRequestRequestedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by'**
+  String get planRequestRequestedBy;
+
+  /// No description provided for @planRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get planRequestSent;
+
+  /// No description provided for @planRequestDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{clinic}: plan change'**
+  String planRequestDetailTitle(String clinic);
+
+  /// No description provided for @planRequestApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get planRequestApprove;
+
+  /// No description provided for @planRequestReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get planRequestReject;
+
+  /// No description provided for @planRequestApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve plan change'**
+  String get planRequestApproveTitle;
+
+  /// No description provided for @planRequestApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{clinic} moves to {plan} now. Price, limits and features come from the plan; the subscription\'s status and dates stay as they are.'**
+  String planRequestApproveBody(String clinic, String plan);
+
+  /// No description provided for @planRequestNoteForClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the clinic (optional)'**
+  String get planRequestNoteForClinic;
+
+  /// No description provided for @planRequestApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan changed'**
+  String get planRequestApproved;
+
+  /// No description provided for @planRequestRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject plan change'**
+  String get planRequestRejectTitle;
+
+  /// No description provided for @planRequestRejectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The clinic sees this reason on its Plan page.'**
+  String get planRequestRejectMessage;
+
+  /// No description provided for @planRequestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected'**
+  String get planRequestRejected;
+
+  /// No description provided for @planRequestPlanMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The clinic\'s plan has changed since this request was sent.'**
+  String get planRequestPlanMoved;
+
+  /// No description provided for @planRequestExceedsWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'The clinic uses more than the requested plan allows ({limits}). Approving removes nothing, but new records of that kind are refused until usage is within the limit.'**
+  String planRequestExceedsWarn(String limits);
+
+  /// No description provided for @planRequestLosesWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'These features stop working for the clinic: {features}.'**
+  String planRequestLosesWarn(String features);
+
+  /// No description provided for @planRequestDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get planRequestDetails;
+
+  /// No description provided for @planRequestCurrentNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan now'**
+  String get planRequestCurrentNow;
+
+  /// No description provided for @planRequestRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested plan'**
+  String get planRequestRequested;
+
+  /// No description provided for @planRequestSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get planRequestSubscription;
+
+  /// No description provided for @planRequestClinicNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from the clinic'**
+  String get planRequestClinicNote;
+
+  /// No description provided for @planRequestUsageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage now against the requested plan'**
+  String get planRequestUsageNow;
+
+  /// No description provided for @planRequestUsageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit}'**
+  String planRequestUsageOf(String used, String limit);
+
+  /// No description provided for @planRequestDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision'**
+  String get planRequestDecision;
+
+  /// No description provided for @platformStatPlanRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan requests waiting'**
+  String get platformStatPlanRequests;
+
+  /// No description provided for @platformPlanRequestsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a decision: {count}'**
+  String platformPlanRequestsWaiting(String count);
+
+  /// No description provided for @backAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get backAgainToExit;
+
+  /// No description provided for @platformNavSectionClinics.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinics'**
+  String get platformNavSectionClinics;
+
+  /// No description provided for @platformNavSectionPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans & billing'**
+  String get platformNavSectionPlans;
+
+  /// No description provided for @platformNavSectionPlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get platformNavSectionPlatform;
 }
 
 class _AppLocalizationsDelegate

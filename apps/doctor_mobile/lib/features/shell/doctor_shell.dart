@@ -1,11 +1,16 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_push/app_push.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../workspace/presentation/providers.dart';
+import '../workspace/push/push_service.dart';
 
 /// Navigation frame of the Doctor Workspace. Only decides what to show; every
 /// call is authorized by the backend.
-class DoctorShell extends StatelessWidget {
+class DoctorShell extends ConsumerWidget {
   const DoctorShell({required this.location, required this.child, super.key});
 
   final String location;
@@ -63,8 +68,21 @@ class DoctorShell extends StatelessWidget {
     return 0;
   }
 
+  /// Where back goes up to when there is no earlier page (ADR 120): the
+  /// bottom-bar sections; anything else goes to the dashboard.
+  static final backSections = [
+    for (final i in _items)
+      if (i.$1 != '/') i.$1,
+  ];
+
   @override
-  Widget build(BuildContext context) => EcNavScaffold(
+  Widget build(BuildContext context, WidgetRef ref) => AppBackHandler(
+    home: '/',
+    sections: backSections,
+    child: _scaffold(context, ref),
+  );
+
+  Widget _scaffold(BuildContext context, WidgetRef ref) => EcNavScaffold(
     appBar: AppBar(
       backgroundColor: EcColors.surface,
       title: const EcBrandLogo.icon(height: 32),
@@ -77,7 +95,18 @@ class DoctorShell extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
-          child: child,
+          // a push message, or coming back to the app: re-read what is on
+          // screen, so a booking made at the front desk shows at once
+          child: LiveUpdates(
+            onRefresh: () => refreshAll(ref),
+            onOpen: (m) => GoRouter.of(
+              context,
+            ).go(doctorNotificationRoute(m.resourceType)),
+            child: RefreshIndicator(
+              onRefresh: () async => refreshAll(ref),
+              child: child,
+            ),
+          ),
         ),
       ),
     ),

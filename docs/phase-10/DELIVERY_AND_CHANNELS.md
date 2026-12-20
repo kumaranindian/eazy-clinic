@@ -14,7 +14,7 @@
 | Channel | State |
 |---|---|
 | In-app | Done (patient inbox, staff inbox). |
-| Push (FCM) | `HttpFcmSender` posts to FCM HTTP v1 with the service account; enabled with `NOTIFICATIONS_FCM_ENABLED=true`. Disabled by default, so push deliveries read `configuration_required`. **Not run against live FCM.** No app registers tokens yet (no `firebase_messaging`, TD-83); the API and storage for tokens are done. |
+| Push (FCM) | `HttpFcmSender` posts to FCM HTTP v1 with the service account; enabled with `NOTIFICATIONS_FCM_ENABLED=true`. Disabled by default, so push deliveries read `configuration_required`. **Not yet run against live FCM.** The patient and doctor apps register tokens through `packages/app_push` (ADR 118); messages name the `eazyclinic_updates` Android channel and carry `resourceType` / `resourceId` so a tap opens the right screen. See `PUSH_AND_LIVE_UPDATES.md`. |
 | Email, SMS, WhatsApp | `MessageProvider` interface and dispatch path are done and tested with mocks. **No provider is implemented or configured**; deliveries read `configuration_required`. A clinic enables a channel in settings, but credentials would be environment-level (TD-84). |
 
 ## Configuration (never commit values)

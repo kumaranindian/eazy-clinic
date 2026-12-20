@@ -212,6 +212,69 @@ void main() {
       expect(find.text('PROTECTED HOME'), findsNothing);
     });
 
+    testWidgets('a clinic invitation can be accepted from access-denied '
+        '(ADR 117)', (t) async {
+      final api = FakeAuthApi()
+        ..sessions = [
+          activeSession(),
+          activeSession(
+            memberships: [
+              const MembershipSummaryDto(tenantId: 't1', role: 'doctor'),
+            ],
+          ),
+        ]
+        ..pending = [
+          const PendingAccessInvite(
+            tenantId: 't1',
+            id: 'inv_1',
+            forPatient: false,
+            clinicName: 'Lake Clinic',
+            role: 'doctor',
+          ),
+        ];
+      final h = Harness(
+        audience: AppAudience.doctor,
+        repo: FakeAuthRepository(initial: testUser),
+        api: api,
+      );
+      await pump(t, h);
+      expect(find.text('Access not available'), findsOneWidget);
+      expect(find.text('Lake Clinic'), findsOneWidget);
+      expect(api.lastForPatient, isFalse);
+      await t.tap(find.text('Accept'));
+      await t.pumpAndSettle();
+      expect(api.accepted, ['inv_1']);
+      expect(find.text('PROTECTED HOME'), findsOneWidget);
+    });
+
+    testWidgets('declining asks first and changes nothing else', (t) async {
+      final api = FakeAuthApi()
+        ..sessions = [activeSession()]
+        ..pending = [
+          const PendingAccessInvite(
+            tenantId: 't1',
+            id: 'inv_1',
+            forPatient: false,
+            clinicName: 'Lake Clinic',
+            role: 'doctor',
+          ),
+        ];
+      final h = Harness(
+        audience: AppAudience.doctor,
+        repo: FakeAuthRepository(initial: testUser),
+        api: api,
+      );
+      await pump(t, h);
+      await t.tap(find.widgetWithText(OutlinedButton, 'Decline'));
+      await t.pumpAndSettle();
+      expect(find.text('Decline this clinic?'), findsOneWidget);
+      await t.tap(find.text('Decline').last);
+      await t.pumpAndSettle();
+      expect(api.declined, ['inv_1']);
+      expect(find.text('Lake Clinic'), findsNothing);
+      expect(find.text('Access not available'), findsOneWidget);
+    });
+
     testWidgets('network failure shows retry, not the app', (t) async {
       final h = Harness(
         repo: FakeAuthRepository(initial: testUser),
@@ -328,6 +391,11 @@ void main() {
     testWidgets('registration link hidden when disabled', (t) async {
       await pump(t, Harness(registration: false));
       expect(find.text('Create account'), findsNothing);
+      // clinic-provisioned logins (ADR 117) set their first password here
+      expect(find.text('First time here?'), findsOneWidget);
+      await t.tap(find.text('Set your password'));
+      await t.pumpAndSettle();
+      expect(find.text('Reset your password'), findsWidgets);
     });
   });
 
@@ -777,6 +845,68 @@ void main() {
       await t.tap(find.widgetWithText(FilledButton, 'Send reset link'));
       await t.pumpAndSettle();
       expect(find.textContaining('Too many attempts'), findsOneWidget);
+    });
+  });
+
+  group('activation link (ADR 117)', () {
+    Future<Harness> open(WidgetTester t, FakeAuthApi api) async {
+      final h = Harness(api: api, registration: false);
+      await pump(t, h);
+      h.router.go('/activate?token=ecinv_abc');
+      await t.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('a new login chooses its first password', (t) async {
+      final api = FakeAuthApi()
+        ..activation = const ActivationInfo(
+          canSetPassword: true,
+          kind: 'doctor',
+          email: 'ravi@clinic.test',
+          clinicName: 'Lake Clinic',
+          role: 'doctor',
+        );
+      await open(t, api);
+      expect(find.text('Set up your EazyClinic login'), findsWidgets);
+      expect(find.text('ravi@clinic.test · Lake Clinic'), findsOneWidget);
+      await t.enterText(field('Password'), 'Secret-pass1');
+      await t.enterText(field('Confirm password'), 'Other-pass1');
+      await t.tap(find.widgetWithText(FilledButton, 'Set password'));
+      await t.pumpAndSettle();
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+      expect(api.passwordsSet, isEmpty);
+      await t.enterText(field('Confirm password'), 'Secret-pass1');
+      await t.tap(find.widgetWithText(FilledButton, 'Set password'));
+      await t.pumpAndSettle();
+      expect(api.passwordsSet, [('ecinv_abc', 'Secret-pass1')]);
+      expect(find.text('Password set'), findsWidgets);
+      expect(find.textContaining('Doctor app'), findsOneWidget);
+      await t.tap(find.text('Go to sign in'));
+      await t.pumpAndSettle();
+      expect(find.text('Forgot password?'), findsOneWidget);
+    });
+
+    testWidgets('an existing login is only told to sign in', (t) async {
+      final api = FakeAuthApi()
+        ..activation = const ActivationInfo(
+          canSetPassword: false,
+          kind: 'patient',
+          email: 'asha@mail.test',
+        );
+      await open(t, api);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.textContaining('already has a password'), findsOneWidget);
+      expect(find.textContaining('Patient app'), findsOneWidget);
+    });
+
+    testWidgets('a bad or expired link says so and offers nothing else', (
+      t,
+    ) async {
+      final api = FakeAuthApi()
+        ..activation = const ActivationException(ActivationError.invalidLink);
+      await open(t, api);
+      expect(find.textContaining('invalid or has expired'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
     });
   });
 }

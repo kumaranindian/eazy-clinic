@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
+import 'package:app_push/app_push.dart';
 import 'package:design_system/design_system.dart';
 import 'package:doctor_mobile/app.dart';
 import 'package:doctor_mobile/core/config/client_config_provider.dart';
 import 'package:doctor_mobile/core/routing/app_router.dart';
 import 'package:doctor_mobile/features/workspace/data/clinical_repository.dart';
+import 'package:doctor_mobile/features/workspace/push/push_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utilities/utilities.dart';
 
 import 'support/fake_auth.dart';
@@ -200,11 +206,46 @@ FakeClinicalRepository _repo({
   return const <String, Object?>{};
 });
 
+/// A phone that allows notifications and has an FCM token.
+class _Phone implements PushPlatform {
+  final foreground = StreamController<PushMessage>.broadcast();
+  final opened = StreamController<PushMessage>.broadcast();
+  @override
+  bool get supported => true;
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<String?> token() async => 'fcm-token-dddddddddddddddddddd';
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+  @override
+  Stream<PushMessage> get onForeground => foreground.stream;
+  @override
+  Stream<PushMessage> get onOpened => opened.stream;
+  @override
+  Future<PushMessage?> takeLaunchMessage() async => null;
+  @override
+  Future<void> deleteToken() async {}
+}
+
+/// [_repo], plus the backend's answer to a device registration.
+FakeClinicalRepository _pushRepo() {
+  final base = _repo();
+  return FakeClinicalRepository(
+    (m, p, b) => m == 'POST' && p == '/notifications/devices'
+        ? {'id': 'dev_1', 'registered': true}
+        : base.handler(m, p, b),
+  );
+}
+
 Future<void> _open(
   WidgetTester tester,
   FakeClinicalRepository repo,
-  String path,
-) async {
+  String path, {
+  PushPlatform push = const DisabledPushPlatform(),
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(1000, 3000);
   addTearDown(tester.view.reset);
@@ -238,6 +279,8 @@ Future<void> _open(
           ),
         ),
         clinicalRepositoryProvider.overrideWithValue(repo),
+        // the app's own push wiring, with a fake phone
+        ...doctorPushOverrides(push),
       ],
       child: const EazyClinicApp(),
     ),
@@ -251,6 +294,81 @@ Future<void> _open(
 }
 
 void main() {
+  group('push messages (ADR 118)', () {
+    setUp(
+      () => SharedPreferences.setMockInitialValues({
+        'eazyclinic.push.installId': 'doctor-phone-01',
+      }),
+    );
+
+    testWidgets('the phone registers, and is removed again on sign-out', (
+      tester,
+    ) async {
+      final repo = _pushRepo();
+      await _open(tester, repo, '/account', push: _Phone());
+      final reg = repo.calls.singleWhere(
+        (c) => c.$1 == 'POST' && c.$2 == '/notifications/devices',
+      );
+      expect(reg.$3, {
+        'deviceId': 'doctor-phone-01',
+        'token': 'fcm-token-dddddddddddddddddddd',
+        'platform': 'android',
+      });
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((c) => c.$1 == 'DELETE').map((c) => c.$2), [
+        '/notifications/devices/dev_1',
+      ]);
+    });
+
+    testWidgets('a push while the app is open refreshes the screen', (
+      tester,
+    ) async {
+      final repo = _pushRepo();
+      final phone = _Phone();
+      await _open(tester, repo, '/', push: phone);
+      int reads() => repo.calls
+          .where((c) => c.$1 == 'GET' && c.$2 == '/doctor/dashboard')
+          .length;
+      final before = reads();
+      phone.foreground.add(
+        const PushMessage(
+          title: 'New appointment',
+          data: {'type': 'appointment_booked'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(reads(), greaterThan(before));
+    });
+
+    testWidgets('tapping an appointment notification opens today', (
+      tester,
+    ) async {
+      final phone = _Phone();
+      await _open(tester, _pushRepo(), '/', push: phone);
+      phone.opened.add(
+        const PushMessage(
+          title: 'New appointment',
+          data: {'resourceType': 'appointment', 'resourceId': 'apt_1'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      final router = ProviderScope.containerOf(
+        tester.element(find.byType(EazyClinicApp)),
+      ).read(appRouterProvider);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/today');
+    });
+
+    testWidgets('without push support nothing is registered', (tester) async {
+      final repo = _pushRepo();
+      await _open(tester, repo, '/');
+      expect(
+        repo.calls.where((c) => c.$2 == '/notifications/devices'),
+        isEmpty,
+      );
+    });
+  });
+
   testWidgets('dashboard shows today\'s counts', (tester) async {
     await _open(tester, _repo(), '/');
     expect(find.byKey(const Key('count-scheduled')), findsOneWidget);
@@ -481,5 +599,60 @@ void main() {
       ),
       hasLength(1),
     );
+  });
+
+  group('back button and gesture', () {
+    /// The page on screen: a page opened on top keeps the address of the
+    /// one below it, so read the top match.
+    String where(WidgetTester t) {
+      final c = ProviderScope.containerOf(
+        t.element(find.byType(EazyClinicApp)),
+      ).read(appRouterProvider).routerDelegate.currentConfiguration;
+      final top = c.last;
+      return top is ImperativeRouteMatch ? top.matches.uri.path : c.uri.path;
+    }
+
+    Future<void> back(WidgetTester t) async {
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('a patient opened from the list returns to the list', (
+      t,
+    ) async {
+      await _open(t, _repo(), '/patients');
+      await t.tap(find.byKey(const Key('patient-p1')));
+      await t.pumpAndSettle();
+      expect(where(t), '/patients/p1');
+      await back(t);
+      expect(where(t), '/patients');
+      expect(find.text('Asha Rao'), findsOneWidget);
+    });
+
+    testWidgets('unsaved consultation notes are never lost to back', (t) async {
+      await _open(t, _repo(), '/consultations/con_1');
+      await t.enterText(
+        find.widgetWithText(EcTextField, 'Assessment notes'),
+        'Looks viral',
+      );
+      await t.pump();
+      await back(t);
+      expect(find.text('Discard unsaved changes?'), findsOneWidget);
+      await t.tap(find.text('Keep editing'));
+      await t.pumpAndSettle();
+      expect(where(t), '/consultations/con_1');
+      expect(find.text('Looks viral'), findsOneWidget);
+    });
+
+    testWidgets('a tab goes to the dashboard, which asks before leaving', (
+      t,
+    ) async {
+      await _open(t, _repo(), '/queue');
+      await back(t);
+      expect(where(t), '/');
+      await back(t);
+      expect(where(t), '/', reason: 'the app is still open');
+      expect(find.text('Press back again to exit'), findsOneWidget);
+    });
   });
 }

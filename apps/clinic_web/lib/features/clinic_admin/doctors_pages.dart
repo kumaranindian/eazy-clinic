@@ -456,6 +456,7 @@ class _DoctorFormState extends ConsumerState<DoctorFormPage> {
     'bio',
   ]);
   final Set<String> _branches = {};
+  bool _appAccess = true;
   String? _gender;
   bool _loaded = false;
   bool _saving = false;
@@ -543,7 +544,29 @@ class _DoctorFormState extends ConsumerState<DoctorFormPage> {
           ? await repo.sendMap('PATCH', '/doctors/${widget.doctorId}', body)
           : await repo.sendMap('POST', '/doctors', body);
       ref.invalidate(doctorDetailProvider('${saved['doctorId']}'));
-      if (mounted) context.go('/clinic/doctors/${saved['doctorId']}');
+      if (!mounted) return;
+      context.go('/clinic/doctors/${saved['doctorId']}');
+      // ADR 117: give app access straight away (needs a branch)
+      if (!_editing && _appAccess && _branches.isNotEmpty) {
+        try {
+          final inv = await repo.sendMap('POST', '/invitations', {
+            'doctorId': saved['doctorId'],
+          });
+          ref.invalidate(doctorDetailProvider('${saved['doctorId']}'));
+          if (mounted) await showInviteLinkDialog(context, inv);
+        } on ApiFailure catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  context.l10n.appAccessNotGiven(failureText(e, context.l10n)),
+                ),
+                backgroundColor: EcColors.error,
+              ),
+            );
+          }
+        }
+      }
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
@@ -762,6 +785,22 @@ class _DoctorFormState extends ConsumerState<DoctorFormPage> {
                               ),
                           ],
                         ),
+                ),
+              if (!_editing && can(ref, ClinicPermission.staffInvite))
+                CheckboxListTile(
+                  key: const Key('doctor-app-access-check'),
+                  contentPadding: EdgeInsets.zero,
+                  value: _appAccess && _branches.isNotEmpty,
+                  onChanged: _branches.isEmpty
+                      ? null
+                      : (v) => setState(() => _appAccess = v ?? false),
+                  title: Text(t.giveAppAccess),
+                  subtitle: Text(
+                    _branches.isEmpty
+                        ? t.teamNoActiveBranches
+                        : t.giveAppAccessHelp,
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
               Row(
                 children: [

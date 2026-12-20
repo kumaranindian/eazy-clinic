@@ -54,10 +54,32 @@ class FakeAuthRepository implements AuthRepository {
   Future<String?> idToken({bool forceRefresh = false}) async => 't';
 }
 
-class FakeAuthApi implements AuthApi {
+class FakeAuthApi implements AuthApi, PendingAccessApi {
   FakeAuthApi(this.session);
 
   final AuthSessionDto session;
+
+  /// Clinic connections waiting for the patient's answer (ADR 117).
+  List<PendingAccessInvite> pending = [];
+  final List<String> accepted = [];
+  final List<String> declined = [];
+
+  @override
+  Future<List<PendingAccessInvite>> pendingAccess({
+    required bool forPatient,
+  }) async => List.of(pending);
+
+  @override
+  Future<void> acceptAccess(PendingAccessInvite invite) async {
+    accepted.add(invite.id);
+    pending.removeWhere((i) => i.id == invite.id);
+  }
+
+  @override
+  Future<void> declineAccess(PendingAccessInvite invite) async {
+    declined.add(invite.id);
+    pending.removeWhere((i) => i.id == invite.id);
+  }
 
   @override
   Future<AuthSessionDto> getSession() async => session;

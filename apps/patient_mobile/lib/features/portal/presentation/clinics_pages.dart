@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/portal_repository.dart';
 import 'providers.dart';
@@ -89,7 +89,8 @@ class _ClinicsState extends ConsumerState<ClinicsPage> {
                         title: Text('${c['clinicName'] ?? 'Clinic'}'),
                         subtitle: Text('Patient number ${c['mrn'] ?? '—'}'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.go('/clinics/${c['clinicId']}'),
+                        onTap: () =>
+                            context.openPage('/clinics/${c['clinicId']}'),
                       ),
                   ],
                 ),
@@ -123,7 +124,8 @@ class _ClinicsState extends ConsumerState<ClinicsPage> {
                           title: Text('${c['name']}'),
                           subtitle: Text(_address(c['address'])),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.go('/clinics/${c['clinicId']}'),
+                          onTap: () =>
+                              context.openPage('/clinics/${c['clinicId']}'),
                         ),
                       ),
                   ],
@@ -189,7 +191,7 @@ class _ClinicDetailState extends ConsumerState<ClinicDetailPage> {
                     EcPrimaryButton(
                       label: 'Book appointment',
                       icon: Icons.event_available_outlined,
-                      onPressed: () => context.go(
+                      onPressed: () => context.openPage(
                         '/appointments/new?clinicId=${widget.clinicId}',
                       ),
                     ),

@@ -6,15 +6,18 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../core/data/document_store.dart';
+import '../../core/errors/api_exception.dart';
 import '../../core/responses/responses.dart';
 import '../../core/security/rate_limiter.dart';
 import '../../core/validation/request_validator.dart';
+import '../auth/application/account_provisioner.dart';
 import '../auth/domain/auth_context.dart';
 import '../clinic/clinic_module.dart';
 import '../clinic/common/clinic_deps.dart';
 import '../clinic/common/object_storage.dart';
 import '../clinic/common/tenant_context.dart';
 import '../platform/common/paging.dart';
+import 'app_access_service.dart';
 import 'clinical_records.dart';
 import 'consent_service.dart';
 import 'document_service.dart';
@@ -25,8 +28,11 @@ import 'patient_support.dart';
 
 /// Services of the patient foundation (Phase 4).
 class PatientModule {
-  PatientModule(ClinicDeps deps, ObjectStorage storage)
-    : support = PatientSupport(deps) {
+  PatientModule(
+    ClinicDeps deps,
+    ObjectStorage storage, {
+    AccountProvisioner? provisioner,
+  }) : support = PatientSupport(deps) {
     consents = ConsentService(support);
     patients = PatientService(support, consents);
     specs = RecordSpecs(() => deps.now);
@@ -34,6 +40,12 @@ class PatientModule {
     documents = PatientDocumentService(support, storage);
     accounts = PatientAccountService(support);
     identity = PatientIdentityService(support, accounts, consents);
+    appAccess = PatientAppAccessService(
+      support,
+      accounts,
+      identity,
+      provisioner ?? AccountProvisioner(null),
+    );
   }
 
   final PatientSupport support;
@@ -44,6 +56,7 @@ class PatientModule {
   late final PatientDocumentService documents;
   late final PatientAccountService accounts;
   late final PatientIdentityService identity;
+  late final PatientAppAccessService appAccess;
 
   /// Patient audit trail (tenant scoped, newest first).
   Future<Paged> auditLogs(
@@ -76,6 +89,8 @@ void registerPatientRoutes(
   Router r, {
   required RateLimiter identityLimiter,
   required RateLimiter familyLimiter,
+  required RateLimiter resendLimiter,
+  bool allowSelfSignup = false,
 }) {
   // ------------------------------------------------------------ directory
   r.get(
@@ -165,6 +180,58 @@ void registerPatientRoutes(
     m.secured(
       (Request req, TenantContext t, String pid) async =>
           ok(req, await p.patients.possibleDuplicates(t, m.id(pid))),
+    ),
+  );
+
+  // ------------------------------------------ app access (ADR 117, staff)
+  r.get(
+    '$_v1/patients/<pid>/app-access',
+    m.secured(
+      (Request req, TenantContext t, String pid) async =>
+          ok(req, await p.appAccess.view(t, m.id(pid))),
+    ),
+  );
+  r.post(
+    '$_v1/patients/<pid>/app-access',
+    m.secured((Request req, TenantContext t, String pid) async {
+      final body = await m.optionalBody(req);
+      final send = body['sendEmail'] ?? true;
+      if (body.keys.any((k) => k != 'sendEmail') || send is! bool) {
+        throw const ApiException.badRequest(
+          'Only sendEmail (true or false) may be sent.',
+        );
+      }
+      return ok(
+        req,
+        await p.appAccess.grant(
+          t,
+          m.id(pid),
+          sendEmail: send,
+          requestId: m.rid(req),
+        ),
+        status: 201,
+      );
+    }, write: true),
+  );
+  r.post(
+    '$_v1/patients/<pid>/app-access/resend',
+    m.secured(
+      (Request req, TenantContext t, String pid) async => ok(
+        req,
+        await p.appAccess.resend(t, m.id(pid), requestId: m.rid(req)),
+      ),
+      write: true,
+      limiter: resendLimiter,
+    ),
+  );
+  r.post(
+    '$_v1/patients/<pid>/app-access/revoke',
+    m.secured(
+      (Request req, TenantContext t, String pid) async => ok(
+        req,
+        await p.appAccess.revoke(t, m.id(pid), requestId: m.rid(req)),
+      ),
+      write: true,
     ),
   );
 
@@ -411,14 +478,61 @@ void registerPatientRoutes(
     }),
   );
 
+  // ---------------------------- app access (ADR 117, the patient's side)
+  r.get(
+    '$_v1/me/patient-invitations',
+    m.userSecured(
+      (Request req, AuthContext ctx) async =>
+          ok(req, await p.appAccess.pendingFor(ctx)),
+      limiter: familyLimiter,
+    ),
+  );
+  r.post(
+    '$_v1/me/patient-invitations/<tenantId>/<pid>/accept',
+    m.userSecured((Request req, AuthContext ctx) async {
+      final params = req.params;
+      return ok(
+        req,
+        await p.appAccess.acceptOwn(
+          ctx,
+          m.id(params['tenantId']!),
+          m.id(params['pid']!),
+          requestId: m.rid(req),
+        ),
+      );
+    }, limiter: identityLimiter),
+  );
+  r.post(
+    '$_v1/me/patient-invitations/<tenantId>/<pid>/decline',
+    m.userSecured((Request req, AuthContext ctx) async {
+      final params = req.params;
+      await p.appAccess.declineOwn(
+        ctx,
+        m.id(params['tenantId']!),
+        m.id(params['pid']!),
+        requestId: m.rid(req),
+      );
+      return ok(req, {'status': 'declined'});
+    }, limiter: identityLimiter),
+  );
+
   // ------------------------------------- global patient identity (patient)
   r.post(
     '$_v1/patient-accounts',
-    m.userSecured(
-      (Request req, AuthContext ctx) async =>
-          ok(req, await p.accounts.create(ctx, await m.body(req)), status: 201),
-      limiter: familyLimiter,
-    ),
+    m.userSecured((Request req, AuthContext ctx) async {
+      // ADR 117: patient accounts are created by a clinic (app access);
+      // self sign-up is off unless a deployment explicitly allows it.
+      if (!allowSelfSignup) {
+        throw const ApiException.forbidden(
+          'Patient accounts are created by your clinic. Ask the clinic for app access.',
+        );
+      }
+      return ok(
+        req,
+        await p.accounts.create(ctx, await m.body(req)),
+        status: 201,
+      );
+    }, limiter: familyLimiter),
   );
   r.get(
     '$_v1/patient-accounts/me',

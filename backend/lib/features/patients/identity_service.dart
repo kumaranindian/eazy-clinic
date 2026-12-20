@@ -320,7 +320,6 @@ class PatientIdentityService {
         );
       }
       final prior = await tx.get('patient_clinic_links/$linkKey');
-      final identityLinkId = 'il_${newId(length: 12)}';
       final guardianRel = isDependent
           ? await tx.query(
               DocQuery(
@@ -337,52 +336,23 @@ class PatientIdentityService {
               ),
             )
           : const <StoredDoc>[];
-      final linkDoc = {
-        'linkId': linkKey,
-        'accountId': targetId,
-        'tenantId': tenantId,
-        'patientId': patientId,
-        'mrn': p['mrn'],
-        'clinicName': tenantDoc?['clinicName'],
-        'status': 'linked',
-        'linkedAt': _now,
-      };
       tx.write([
         UpdateOp(codePath, {
           'status': 'used',
           'usedAt': _now,
           'usedByAccountId': targetId,
         }),
-        UpdateOp('tenants/$tenantId/patients/$patientId', {
-          'patientAccountId': targetId,
-          'updatedAt': _now,
-        }),
-        CreateOp('tenants/$tenantId/patient_identity_links/$identityLinkId', {
-          'linkId': identityLinkId,
-          'tenantId': tenantId,
-          'patientId': patientId,
-          'accountId': targetId,
-          'status': 'linked',
-          'method': 'clinic_issued_code',
-          'verificationMethod': c['verificationMethod'],
-          'linkedBy': ctx.user.uid,
-          'linkedAt': _now,
-        }),
-        if (prior == null)
-          CreateOp('patient_clinic_links/$linkKey', linkDoc)
-        else
-          UpdateOp('patient_clinic_links/$linkKey', linkDoc),
-        // the account holder's own consent to the link is recorded
-        _consents.decisionOp(
-          tenantId,
-          ctx.user.uid,
-          consentId: 'cn_${newId(length: 12)}',
+        ...linkOps(
+          tenantId: tenantId,
           patientId: patientId,
-          type: ConsentCatalog.accountLinking,
-          purpose: ConsentCatalog.byType(
-            ConsentCatalog.accountLinking,
-          )!.purpose,
-          status: 'granted',
+          patient: p,
+          clinicName: tenantDoc?['clinicName'] as String?,
+          accountId: targetId,
+          actorUid: ctx.user.uid,
+          linkExists: prior != null,
+          method: 'clinic_issued_code',
+          verificationMethod: c['verificationMethod'],
+          evidenceRef: 'link_code:${c['codeId']}',
           grantor: isDependent
               ? Grantor(
                   'guardian',
@@ -390,9 +360,8 @@ class PatientIdentityService {
                   relationship: 'guardian',
                 )
               : const Grantor('patient'),
-          method: 'digital_form',
-          evidenceRef: 'link_code:${c['codeId']}',
-          patientAccountId: targetId,
+          dependent: isDependent,
+          requestId: requestId,
         ),
         // a clinic-verified guardian relationship, valid for this clinic only
         for (final rel in guardianRel)
@@ -408,33 +377,112 @@ class PatientIdentityService {
               },
               'updatedAt': _now,
             }),
-        CreateOp('tenants/$tenantId/patient_audit_logs/${newId()}', {
-          'tenantId': tenantId,
-          'branchId': p['branchId'],
-          'patientId': patientId,
-          'action': 'patient.account_linked',
-          'resourceType': 'identity_link',
-          'resourceId': identityLinkId,
-          'actorUid': ctx.user.uid,
-          'actorRole': 'patient',
-          'reason': null,
-          'requestId': requestId,
-          'before': {'linked': false},
-          'after': {'linked': true, 'dependent': isDependent},
-          'timestamp': _now,
-        }),
       ]);
       // no clinical data and no demographics are returned
-      return {
-        'linkId': linkKey,
+      return linkResult(tenantId, patientId, p, tenantDoc, targetId);
+    });
+  }
+
+  /// What a completed link returns: no clinical data, no demographics.
+  Map<String, Object?> linkResult(
+    String tenantId,
+    String patientId,
+    DocData patient,
+    DocData? tenantDoc,
+    String accountId,
+  ) => {
+    'linkId': '${tenantId}_$patientId',
+    'tenantId': tenantId,
+    'patientId': patientId,
+    'mrn': patient['mrn'],
+    'clinicName': tenantDoc?['clinicName'],
+    'accountId': accountId,
+    'status': 'linked',
+  };
+
+  /// The writes that link clinic record [patientId] of [tenantId] to patient
+  /// account [accountId], shared by the desk code ([claim]) and
+  /// clinic-provisioned app access (ADR 117): the record's account reference,
+  /// the tenant's identity link, the global clinic link, the account holder's
+  /// consent and the patient audit entry. The caller has already checked that
+  /// neither side is linked.
+  List<WriteOp> linkOps({
+    required String tenantId,
+    required String patientId,
+    required DocData patient,
+    required String? clinicName,
+    required String accountId,
+    required String actorUid,
+    required bool linkExists,
+    required String method,
+    required Object? verificationMethod,
+    required String evidenceRef,
+    required Grantor grantor,
+    required bool dependent,
+    String? requestId,
+  }) {
+    final linkKey = '${tenantId}_$patientId';
+    final identityLinkId = 'il_${newId(length: 12)}';
+    final linkDoc = {
+      'linkId': linkKey,
+      'accountId': accountId,
+      'tenantId': tenantId,
+      'patientId': patientId,
+      'mrn': patient['mrn'],
+      'clinicName': clinicName,
+      'status': 'linked',
+      'linkedAt': _now,
+    };
+    return [
+      UpdateOp('tenants/$tenantId/patients/$patientId', {
+        'patientAccountId': accountId,
+        'updatedAt': _now,
+      }),
+      CreateOp('tenants/$tenantId/patient_identity_links/$identityLinkId', {
+        'linkId': identityLinkId,
         'tenantId': tenantId,
         'patientId': patientId,
-        'mrn': p['mrn'],
-        'clinicName': tenantDoc?['clinicName'],
-        'accountId': targetId,
+        'accountId': accountId,
         'status': 'linked',
-      };
-    });
+        'method': method,
+        'verificationMethod': verificationMethod,
+        'linkedBy': actorUid,
+        'linkedAt': _now,
+      }),
+      if (linkExists)
+        UpdateOp('patient_clinic_links/$linkKey', linkDoc)
+      else
+        CreateOp('patient_clinic_links/$linkKey', linkDoc),
+      // the account holder's own consent to the link is recorded
+      _consents.decisionOp(
+        tenantId,
+        actorUid,
+        consentId: 'cn_${newId(length: 12)}',
+        patientId: patientId,
+        type: ConsentCatalog.accountLinking,
+        purpose: ConsentCatalog.byType(ConsentCatalog.accountLinking)!.purpose,
+        status: 'granted',
+        grantor: grantor,
+        method: 'digital_form',
+        evidenceRef: evidenceRef,
+        patientAccountId: accountId,
+      ),
+      CreateOp('tenants/$tenantId/patient_audit_logs/${newId()}', {
+        'tenantId': tenantId,
+        'branchId': patient['branchId'],
+        'patientId': patientId,
+        'action': 'patient.account_linked',
+        'resourceType': 'identity_link',
+        'resourceId': identityLinkId,
+        'actorUid': actorUid,
+        'actorRole': 'patient',
+        'reason': null,
+        'requestId': requestId,
+        'before': {'linked': false},
+        'after': {'linked': true, 'dependent': dependent, 'method': method},
+        'timestamp': _now,
+      }),
+    ];
   }
 
   Future<Map<String, Object?>> unlinkByPatient(

@@ -47,7 +47,7 @@ Widget _app(
         const AuthUiConfig(
           appName: 'Test',
           audienceLabel: 'Sign in to test',
-          registrationEnabled: true,
+          registrationEnabled: false,
         ),
       ),
     ],
@@ -131,11 +131,14 @@ void main() {
     expect(find.text('Open design system'), findsNothing);
   });
 
-  testWidgets('welcome offers registration and sign-in', (tester) async {
+  testWidgets('welcome offers sign-in and first-password setup, no sign-up', (
+    tester,
+  ) async {
     _bigScreen(tester);
     await tester.pumpWidget(_app('dev', 'http://localhost:8080'));
     await tester.pumpAndSettle();
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
+    expect(find.text('Set your password'), findsOneWidget);
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Forgot password?'), findsOneWidget);
