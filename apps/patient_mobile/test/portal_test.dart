@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:api_contracts/api_contracts.dart';
 import 'package:app_core/app_core.dart';
+import 'package:app_push/app_push.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:patient_mobile/app.dart';
 import 'package:patient_mobile/core/config/client_config_provider.dart';
 import 'package:patient_mobile/core/routing/app_router.dart';
 import 'package:patient_mobile/features/portal/data/portal_repository.dart';
 import 'package:patient_mobile/features/portal/push/push_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utilities/utilities.dart';
 
 import 'support/fake_auth.dart';
@@ -66,17 +71,37 @@ class _Setup {
   late final FakePortalRepository repo = FakePortalRepository(handler);
 }
 
-class _TokenSource implements PushTokenSource {
+/// A phone that allows notifications and has an FCM token.
+class _Phone implements PushPlatform {
+  final foreground = StreamController<PushMessage>.broadcast();
+  final opened = StreamController<PushMessage>.broadcast();
+
   @override
-  Future<({String deviceId, String token})?> current() async =>
-      (deviceId: 'device-0001', token: 'fcm-token-aaaaaaaaaaaaaaaaaaaa');
+  bool get supported => true;
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<String?> token() async => 'fcm-token-aaaaaaaaaaaaaaaaaaaa';
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+  @override
+  Stream<PushMessage> get onForeground => foreground.stream;
+  @override
+  Stream<PushMessage> get onOpened => opened.stream;
+  @override
+  Future<PushMessage?> takeLaunchMessage() async => null;
+  @override
+  Future<void> deleteToken() async {}
 }
 
 Future<_Setup> _open(
   WidgetTester t,
   Object? Function(String m, String p, Json? b) handler,
   String path, {
-  PushTokenSource? push,
+  PushPlatform push = const DisabledPushPlatform(),
+  FakeAuthApi? auth,
 }) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = const Size(1000, 3200);
@@ -94,7 +119,7 @@ Future<_Setup> _open(
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(signedIn: true),
         ),
-        authApiProvider.overrideWithValue(FakeAuthApi(sessionWith())),
+        authApiProvider.overrideWithValue(auth ?? FakeAuthApi(sessionWith())),
         appAudienceProvider.overrideWithValue(AppAudience.patient),
         authUiConfigProvider.overrideWithValue(
           const AuthUiConfig(
@@ -104,7 +129,8 @@ Future<_Setup> _open(
           ),
         ),
         portalRepositoryProvider.overrideWithValue(s.repo),
-        if (push != null) pushTokenSourceProvider.overrideWithValue(push),
+        // the app's own push wiring, with a fake phone
+        ...patientPushOverrides(push),
       ],
       child: const EazyClinicApp(),
     ),
@@ -157,44 +183,58 @@ Object? _base(String m, String p, [Json? body]) {
 }
 
 void main() {
-  group('account setup', () {
-    testWidgets(
-      'a person without a patient account is asked for details and creates one',
-      (t) async {
-        var created = false;
-        final s = await _open(t, (m, p, b) {
-          if (m == 'GET' && p.startsWith('/patient/profile')) {
-            if (!created) {
-              throw const ApiFailure(
-                code: ApiErrorCode.forbidden,
-                message: 'Create your patient account first.',
-              );
-            }
-            return _profile();
-          }
-          if (m == 'POST' && p == '/patient-accounts') {
-            created = true;
-            return {'accountId': 'pa_1'};
-          }
-          return _base(m, p);
-        }, '/');
-        expect(find.text('Set up your profile'), findsOneWidget);
-        expect(
-          find.textContaining('does not give any clinic access'),
-          findsOneWidget,
-        );
-        await t.tap(find.text('Create my profile'));
-        await t.pumpAndSettle();
-        expect(find.text('Enter your full name.'), findsOneWidget);
-        expect(s.repo.sent('POST'), isEmpty);
-        await _type(t, 'Full name', 'Asha Patil');
-        await t.tap(find.text('Create my profile'));
-        await t.pumpAndSettle();
-        final call = s.repo.sent('POST').single;
-        expect(call.$3, {'displayName': 'Asha Patil'});
-        expect(find.text('Set up your profile'), findsNothing);
-      },
-    );
+  group('account access (ADR 117)', () {
+    Object? noAccountYet(String m, String p, Json? b, bool Function() linked) {
+      if (m == 'GET' && p.startsWith('/patient/profile')) {
+        if (!linked()) {
+          throw const ApiFailure(
+            code: ApiErrorCode.forbidden,
+            message: 'Create your patient account first.',
+          );
+        }
+        return _profile();
+      }
+      return _base(m, p);
+    }
+
+    testWidgets('without clinic access there is no sign-up form, only how '
+        'to get access', (t) async {
+      final s = await _open(
+        t,
+        (m, p, b) => noAccountYet(m, p, b, () => false),
+        '/',
+      );
+      expect(find.text('Your clinic gives you access'), findsOneWidget);
+      expect(find.text('Create my profile'), findsNothing);
+      expect(find.text('Sign out'), findsOneWidget);
+      expect(s.repo.sent('POST'), isEmpty);
+    });
+
+    testWidgets('a waiting clinic connection is accepted and the app opens', (
+      t,
+    ) async {
+      final auth = FakeAuthApi(sessionWith())
+        ..pending = [
+          const PendingAccessInvite(
+            tenantId: 'ten_1',
+            id: 'pat_1',
+            forPatient: true,
+            clinicName: 'Lake Clinic',
+          ),
+        ];
+      await _open(
+        t,
+        (m, p, b) => noAccountYet(m, p, b, () => auth.accepted.isNotEmpty),
+        '/',
+        auth: auth,
+      );
+      expect(find.text('Lake Clinic'), findsOneWidget);
+      expect(find.text('As a patient'), findsOneWidget);
+      await t.tap(find.text('Accept'));
+      await t.pumpAndSettle();
+      expect(auth.accepted, ['pat_1']);
+      expect(find.text('Your clinic gives you access'), findsNothing);
+    });
   });
 
   group('home', () {
@@ -1025,7 +1065,10 @@ void main() {
     testWidgets(
       'the device registers when a token exists and is removed on sign-out',
       (t) async {
-        final s = await _open(t, _base, '/profile', push: _TokenSource());
+        SharedPreferences.setMockInitialValues({
+          'eazyclinic.push.installId': 'device-0001',
+        });
+        final s = await _open(t, _base, '/profile', push: _Phone());
         final reg = s.repo
             .sent('POST')
             .where((c) => c.$2 == '/patient/devices')
@@ -1042,7 +1085,51 @@ void main() {
       },
     );
 
-    testWidgets('without a push token the app registers nothing', (t) async {
+    testWidgets('a push while the app is open refreshes the screen', (t) async {
+      final phone = _Phone();
+      final s = await _open(t, _base, '/appointments', push: phone);
+      int reads() => s.repo.calls
+          .where(
+            (c) => c.$1 == 'GET' && c.$2.startsWith('/patient/appointments'),
+          )
+          .length;
+      final before = reads();
+      // the clinic booked an appointment at the front desk
+      phone.foreground.add(
+        const PushMessage(
+          title: 'Appointment booked',
+          data: {'type': 'appointment_booked'},
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(reads(), greaterThan(before));
+    });
+
+    testWidgets('tapping a notification opens its appointment', (t) async {
+      final phone = _Phone();
+      await _open(t, _base, '/', push: phone);
+      phone.opened.add(
+        const PushMessage(
+          title: 'Appointment booked',
+          data: {
+            'type': 'appointment_booked',
+            'resourceType': 'appointment',
+            'resourceId': 'apt_1',
+            'clinicId': 'ten_1',
+          },
+        ),
+      );
+      await t.pumpAndSettle();
+      final router = ProviderScope.containerOf(
+        t.element(find.byType(EazyClinicApp)),
+      ).read(appRouterProvider);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/appointments/ten_1/apt_1',
+      );
+    });
+
+    testWidgets('without push support the app registers nothing', (t) async {
       final s = await _open(t, _base, '/profile');
       expect(
         s.repo.sent('POST').where((c) => c.$2 == '/patient/devices'),
@@ -1150,5 +1237,52 @@ void main() {
         );
       },
     );
+  });
+
+  group('back button and gesture', () {
+    /// The page on screen: a page opened on top keeps the address of the
+    /// one below it, so read the top match.
+    String where(WidgetTester t) {
+      final c = ProviderScope.containerOf(
+        t.element(find.byType(EazyClinicApp)),
+      ).read(appRouterProvider).routerDelegate.currentConfiguration;
+      final top = c.last;
+      return top is ImperativeRouteMatch ? top.matches.uri.path : c.uri.path;
+    }
+
+    Future<void> back(WidgetTester t) async {
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('returns to the screen the patient came from', (t) async {
+      await _open(t, _base, '/');
+      await t.tap(find.byKey(const Key('open-notifications')));
+      await t.pumpAndSettle();
+      expect(where(t), '/notifications');
+      await back(t);
+      expect(where(t), '/');
+      expect(find.text('Press back again to exit'), findsNothing);
+    });
+
+    testWidgets('a screen opened directly goes up, then home, then asks '
+        'before leaving the app', (t) async {
+      await _open(t, _base, '/notifications/settings');
+      await back(t);
+      expect(where(t), '/notifications');
+      await back(t);
+      expect(where(t), '/');
+      await back(t);
+      expect(where(t), '/', reason: 'the app is still open');
+      expect(find.text('Press back again to exit'), findsOneWidget);
+    });
+
+    testWidgets('a bottom-bar tab goes back to Home, not out of the app', (
+      t,
+    ) async {
+      await _open(t, _base, '/records');
+      await back(t);
+      expect(where(t), '/');
+    });
   });
 }

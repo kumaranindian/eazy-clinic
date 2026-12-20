@@ -35,12 +35,23 @@ Platform routes need an **active** account **and** the listed permission from th
 | `POST /platform/subscriptions` | `subscriptions.manage` | `{tenantId, planId, trial?, startDate?, reason?}` |
 | `PATCH …/{id}` | `subscriptions.manage` (+`entitlements.override` for `overrides`) | `{planId?, overrides?, reason}` |
 | `POST …/{id}/extend-trial`, `renew`, `mark-past-due`, `suspend`, `cancel` | `subscriptions.manage` | see ENTITLEMENT_POLICY |
+| `GET /platform/plan-change-requests`, `GET …/{id}` | `subscriptions.read` | ADR 119. `?status=pending|approved|rejected|cancelled&tenantId=`, newest first. Detail adds the clinic's plan (`currentNow`), usage (`usageNow`) and the requested plan's limits now |
+| `POST …/{id}/approve` | `subscriptions.manage` | `{note?}`. Changes the plan (or assigns one when there is none), closes the request, tells the requester in-app. 409 unless pending |
+| `POST …/{id}/reject` | `subscriptions.manage` | `{reason}` (3–500, shown to the clinic). 409 unless pending |
 | `GET /platform/audit-logs` | `audit.read` | `?from=&to=&tenantId=&actorUid=&action=\|targetType=`, newest first (Super Admin only). Filters combine, except `action` with `targetType` (400: an action names its category) |
 
 **Date ranges** (all three lists): `from` inclusive, `to` exclusive, ISO-8601. A bare date is midnight UTC; the web app sends local-day boundaries as UTC instants (`to` = midnight after the last day). Malformed values or `from ≥ to` → 400. Every filter combination has a composite index in `firebase/firestore.indexes.json`; `platform_list_filters_test.dart` fails if one is missing.
 
 ## Tenant (active membership)
 `GET /tenants/current/entitlements` (see ENTITLEMENT_POLICY).
+
+Plan page (ADR 119, `plan.manage`; works while the subscription has lapsed, not while the tenant is suspended or closed; see `PLAN_CHANGE_REQUESTS.md`):
+
+| Endpoint | Notes |
+|---|---|
+| `GET /clinics/current/plan` | Current plan and status, features, limits, usage, the active plans with `direction`, `exceedsLimits`, `losesFeatures`, `isCurrent`, the waiting request and the last 10 requests |
+| `POST /clinics/current/plan-change-requests` | `{planId, note?}` → 201. 409 while another request waits or for the current plan; 404 for an unknown or inactive plan |
+| `POST /clinics/current/plan-change-requests/{id}/cancel` | Withdraw the clinic's own waiting request (404 for another clinic's) |
 
 ## Error codes used
 400 `bad_request`, 401 auth codes (Phase 1), 403 `forbidden`/account codes, 404 `not_found`, 409 `conflict` (invalid transition, duplicate, plan in use), 422 `validation_failed` (field issues), 429 `rate_limited`, 503 `unavailable`.

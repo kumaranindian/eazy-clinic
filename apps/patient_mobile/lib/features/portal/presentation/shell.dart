@@ -1,10 +1,10 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_push/app_push.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/portal_repository.dart';
 import '../push/push_service.dart';
 import 'providers.dart';
 import 'ui_kit.dart';
@@ -65,28 +65,40 @@ class PatientShell extends ConsumerWidget {
     return 0;
   }
 
+  /// Where back goes up to when there is no earlier page (ADR 120).
+  static const backSections = [
+    '/appointments',
+    '/records',
+    '/clinics',
+    '/profile',
+    '/family',
+    '/notifications',
+    '/account',
+  ];
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => EcNavScaffold(
-    destinations: [for (final i in _items) _localized(context, i)],
-    selectedIndex: _selected,
-    onSelected: (i) => context.go(_items[i].$1),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: _AccountGate(child: child),
+  Widget build(BuildContext context, WidgetRef ref) => AppBackHandler(
+    home: '/',
+    sections: backSections,
+    child: EcNavScaffold(
+      destinations: [for (final i in _items) _localized(context, i)],
+      selectedIndex: _selected,
+      onSelected: (i) => context.go(_items[i].$1),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: _AccountGate(child: child),
+          ),
         ),
       ),
     ),
   );
 }
 
-final _pushRegistration = FutureProvider.autoDispose<bool>(
-  (ref) => ref.read(pushRegistrarProvider).register(),
-);
-
-/// Shows the screens once the person has a patient account; otherwise asks for
-/// the few details needed to create one. Signing up never links a clinic.
+/// Shows the screens once the person has a patient account. Patient accounts
+/// are created by a clinic (ADR 117): without one, the person sees how to get
+/// access and any clinic connection waiting for their answer.
 class _AccountGate extends ConsumerWidget {
   const _AccountGate({required this.child});
 
@@ -101,8 +113,8 @@ class _AccountGate extends ConsumerWidget {
           loading: () => const EcLoadingIndicator(),
           error: (e, _) {
             if (e is ApiFailure && e.code?.httpStatus == 403) {
-              return AccountSetupPage(
-                onDone: () => ref.invalidate(mapProvider),
+              return PatientNoAccessPage(
+                onChanged: () async => ref.invalidate(mapProvider),
               );
             }
             return EcErrorState(
@@ -111,111 +123,58 @@ class _AccountGate extends ConsumerWidget {
               onRetry: () => ref.invalidate(mapProvider(q)),
             );
           },
-          data: (_) {
-            // registers this device for push when a token source exists
-            ref.watch(_pushRegistration);
-            return child;
-          },
+          data: (_) => LiveUpdates(
+            // a push message, or coming back to the app: re-read what is on
+            // screen, so changes made by the clinic show at once
+            onRefresh: () => refreshAll(ref),
+            onOpen: (m) => GoRouter.of(context).go(
+              notificationRoute(
+                resourceType: m.resourceType,
+                resourceId: m.resourceId,
+                clinicId: m.clinicId,
+              ),
+            ),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                refreshAll(ref);
+                await ref.read(mapProvider(q).future);
+              },
+              child: child,
+            ),
+          ),
         );
   }
 }
 
-class AccountSetupPage extends ConsumerStatefulWidget {
-  const AccountSetupPage({required this.onDone, super.key});
+/// Signed in, but no clinic has given this login patient access yet.
+class PatientNoAccessPage extends ConsumerWidget {
+  const PatientNoAccessPage({required this.onChanged, super.key});
 
-  final VoidCallback onDone;
-
-  @override
-  ConsumerState<AccountSetupPage> createState() => _AccountSetupState();
-}
-
-class _AccountSetupState extends ConsumerState<AccountSetupPage> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
-  final _dob = TextEditingController();
-  bool _busy = false;
-  String? _error;
+  /// Runs after a clinic connection is accepted or declined.
+  final Future<void> Function() onChanged;
 
   @override
-  void dispose() {
-    _name.dispose();
-    _phone.dispose();
-    _dob.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(portalRepositoryProvider)
-          .send('POST', '/patient-accounts', {
-            'displayName': _name.text.trim(),
-            if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
-            if (_dob.text.trim().isNotEmpty) 'dateOfBirth': _dob.text.trim(),
-          });
-      widget.onDone();
-    } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = failureText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(EcSpacing.lg),
-    children: [
-      const PageHeader(
-        title: 'Set up your profile',
-        subtitle:
-            'This creates your personal EazyClinic account. It does not give any clinic access to your records.',
-      ),
-      Form(
-        key: _form,
-        child: Column(
-          children: [
-            EcTextField(
-              label: 'Full name',
-              controller: _name,
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? 'Enter your full name.' : null,
-            ),
-            const SizedBox(height: EcSpacing.md),
-            EcTextField(
-              label: 'Mobile number (optional)',
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-            ),
-            const SizedBox(height: EcSpacing.md),
-            EcTextField(
-              label: 'Date of birth (YYYY-MM-DD, optional)',
-              controller: _dob,
-              validator: (v) {
-                final t = (v ?? '').trim();
-                return t.isEmpty || RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(t)
-                    ? null
-                    : 'Use the format YYYY-MM-DD.';
-              },
-            ),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
+    return ListView(
+      padding: const EdgeInsets.all(EcSpacing.lg),
+      children: [
+        PageHeader(
+          title: t.patientNoAccessTitle,
+          subtitle: t.patientNoAccessMessage,
         ),
-      ),
-      if (_error != null)
-        EcInlineMessage(tone: EcStatusTone.error, message: _error!),
-      const SizedBox(height: EcSpacing.lg),
-      sized(
-        EcPrimaryButton(
-          label: 'Create my profile',
-          onPressed: _busy ? null : _submit,
+        PendingAccessPanel(forPatient: true, onChanged: onChanged),
+        const SizedBox(height: EcSpacing.xl),
+        sized(
+          EcSecondaryButton(
+            label: t.signOut,
+            icon: Icons.logout,
+            onPressed: () =>
+                ref.read(authControllerProvider.notifier).signOut(),
+          ),
+          240,
         ),
-        240,
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

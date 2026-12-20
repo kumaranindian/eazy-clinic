@@ -371,10 +371,12 @@ void main() {
           ),
           status: 201,
         );
+        // an existing login is never e-mailed or changed (ADR 117)
         expect(
           ((created['invitation']! as Map)['delivery']! as Map)['status'],
-          'not_configured',
+          'existing_login',
         );
+        expect(h.authAdmin.setupEmails, isEmpty);
       },
     );
 

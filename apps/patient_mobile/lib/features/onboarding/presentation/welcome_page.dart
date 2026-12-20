@@ -3,7 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// First screen for signed-out patients: brand, purpose, and the two ways in.
+/// First screen for signed-out patients: brand, purpose, and the way in.
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
@@ -39,14 +39,22 @@ class WelcomePage extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: EcSpacing.xxl),
+                  // ADR 117: the clinic creates the account and e-mails a
+                  // link to choose the first password; there is no sign-up.
                   EcPrimaryButton(
-                    label: 'Create account',
-                    onPressed: () => context.go(AuthPaths.register),
+                    label: context.l10n.signIn,
+                    onPressed: () => context.go(AuthPaths.login),
                   ),
                   const SizedBox(height: EcSpacing.md),
                   EcSecondaryButton(
-                    label: 'Sign in',
-                    onPressed: () => context.go(AuthPaths.login),
+                    label: context.l10n.setYourPassword,
+                    onPressed: () => context.go(AuthPaths.forgotPassword),
+                  ),
+                  const SizedBox(height: EcSpacing.md),
+                  Text(
+                    context.l10n.patientNoAccessMessage,
+                    style: EcTypography.helper,
+                    textAlign: TextAlign.center,
                   ),
                 ],
               ),

@@ -9,3 +9,6 @@
 7. A user already belonging to another clinic can accept; memberships are independent per tenant.
 
 Security tests: wrong e-mail, unverified e-mail, expired, revoked, reused, rotated token, token-as-id guess, cross-tenant — all in `staff_invitation_test.dart`.
+
+## Update: clinic-provisioned login (ADR 117, 12 Dec 2026)
+Creating an invitation now also creates (or finds) the invitee's Firebase login and binds the invitation to it. A clinic-created login gets Firebase's set-password e-mail and the access starts at its first verified sign-in; a login that already existed must accept or decline in the app (`GET /me/invitations`, `POST /me/invitations/{tenantId}/{invId}/accept|decline`). The link flow (`POST /invitations/accept`) still works but only for the bound login. `sendEmail: false` skips the e-mail; `resend` e-mails again only while no password is set. Decline frees the seat like revoke. Details: `docs/authentication/CLINIC_PROVISIONED_LOGIN_PLAN.md`.

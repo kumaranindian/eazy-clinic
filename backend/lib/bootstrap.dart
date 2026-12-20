@@ -38,26 +38,26 @@ buildProductionModules(AppConfig config, AppLogger logger) async {
     authedClient: authed,
   );
   final bucket = config.storageBucket;
-  return (
+  final platform = PlatformModule(
     auth: auth,
-    platform: PlatformModule(
-      auth: auth,
-      store: store,
-      storage: bucket == null
-          ? const UnconfiguredObjectStorage()
-          : GcsObjectStorage(bucket: bucket, client: authed),
-    ),
-    clinic: ClinicModule(
-      auth: auth,
-      store: store,
-      logger: logger,
-      deploymentRegion: config.deploymentRegion,
-      storage: bucket == null
-          ? const UnconfiguredObjectStorage()
-          : GcsObjectStorage(bucket: bucket, client: authed),
-      fcm: config.fcmEnabled
-          ? HttpFcmSender(projectId: projectId, client: authed)
-          : const UnconfiguredFcmSender(),
-    ),
+    store: store,
+    storage: bucket == null
+        ? const UnconfiguredObjectStorage()
+        : GcsObjectStorage(bucket: bucket, client: authed),
   );
+  final clinic = ClinicModule(
+    auth: auth,
+    store: store,
+    logger: logger,
+    deploymentRegion: config.deploymentRegion,
+    storage: bucket == null
+        ? const UnconfiguredObjectStorage()
+        : GcsObjectStorage(bucket: bucket, client: authed),
+    fcm: config.fcmEnabled
+        ? HttpFcmSender(projectId: projectId, client: authed)
+        : const UnconfiguredFcmSender(),
+  );
+  // the clinic hears what the platform decided on its plan change request
+  platform.planChanges.onDecided = clinic.notifyPlanChangeDecided;
+  return (auth: auth, platform: platform, clinic: clinic);
 }

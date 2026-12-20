@@ -81,6 +81,20 @@ class DashboardPage extends ConsumerWidget {
                 (t.statusExpired, subs['expired']),
               ],
             ),
+            if (d['planChangeRequests'] is Map)
+              Section(
+                title: t.platformStatPlanRequests,
+                trailing: TextButton(
+                  onPressed: () => context.go('/platform/plan-requests'),
+                  child: Text(t.platformViewAll),
+                ),
+                child: Text(
+                  t.platformPlanRequestsWaiting(
+                    _count((d['planChangeRequests'] as Map)['pending']),
+                  ),
+                  key: const Key('dash-plan-requests'),
+                ),
+              ),
             Section(
               title: t.platformPlanDistribution,
               child: dist.isEmpty

@@ -7,7 +7,10 @@
 4. Backend returns the session (`accountStatus`, `accessGranted`, `platformRole?`, `memberships`).
 5. `AuthController` decides: `Authenticated` | `AccessDenied(reason)` | error. Router redirects accordingly.
 
-## 2. Registration (Clinic Web, Patient)
+## 2. Registration (Clinic Web)
+
+Patients no longer register themselves: their clinic creates the account (section 8, ADR 117). Clinic owners still register on Clinic Web to apply for a clinic.
+
 Fields: full name, email, password, confirm password, terms/privacy checkbox. Firebase creates the identity → display name set →
 token refreshed → verification e-mail sent → `POST /auth/profile/initialize` → status `pending` → "Verify your email" screen.
 After the user clicks the link: "I've verified my email" reloads the user, force-refreshes the token and re-asks the backend, which
@@ -41,3 +44,12 @@ Protected location while signed out → `/login?from=<path>`. After sign-in the 
 4. Call `POST /auth/revoke-sessions`, confirm old token → 401 `session_revoked`.
 5. Disable the user in the console → 403 `account_disabled`.
 6. Confirm `platform_audit_logs` entries contain no tokens or e-mails.
+
+## 8. Clinic-provisioned login (ADR 117)
+
+1. The clinic adds a doctor, staff member or patient with an e-mail and keeps "Give app access" ticked (or uses *Give app access* later).
+2. The backend finds the Firebase login for that e-mail or creates one without a password.
+   - **New login:** Firebase e-mails a link to set the password. The person sets it, signs in to their app and confirms the e-mail if asked. At that sign-in the access starts by itself (the role at the clinic, or the patient record linked to a new patient account).
+   - **Existing login:** nothing is e-mailed. After signing in, the person sees "Clinic access waiting for you" and accepts or declines.
+3. Manual fallback: the clinic copies the activation link (`/activate?token=…`, 7 days, once) from the dialog and sends it another way. The page lets a new login choose its first password; an existing login is only told to sign in.
+4. Expired e-mail link: "First time here? Set your password" (or *Forgot password*) on the sign-in screen sends a new one.

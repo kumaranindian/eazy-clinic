@@ -97,7 +97,12 @@ void main() {
             .where((n) => n['category'] == 'appointment_cancelled'),
         isEmpty,
       );
-      expect(h.docsOf('notification_deliveries'), isEmpty);
+      expect(
+        h
+            .docsOf('notification_deliveries')
+            .where((d) => d['recipientType'] == 'patient_account'),
+        isEmpty,
+      );
     });
 
     test('a failing notification never undoes the business action', () async {

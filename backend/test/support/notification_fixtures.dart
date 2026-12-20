@@ -5,7 +5,10 @@ class MockFcm implements FcmSender {
   MockFcm({this.configuredFlag = true});
 
   final bool configuredFlag;
-  final List<({String token, String title, String body})> sent = [];
+  final List<
+    ({String token, String title, String body, Map<String, String> data})
+  >
+  sent = [];
 
   /// Outcome per call, repeated from the last entry; default accepted.
   List<ProviderResult> script = [];
@@ -21,7 +24,7 @@ class MockFcm implements FcmSender {
     required String body,
     required Map<String, String> data,
   }) async {
-    sent.add((token: token, title: title, body: body));
+    sent.add((token: token, title: title, body: body, data: data));
     if (script.isEmpty) {
       return ProviderResult('accepted', messageId: 'm${sent.length}');
     }

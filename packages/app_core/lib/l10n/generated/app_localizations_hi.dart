@@ -8651,4 +8651,447 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get apptNewDateLabel => 'नई तारीख';
+
+  @override
+  String get pendingAccessTitle => 'आपके लिए क्लिनिक एक्सेस प्रतीक्षा में है';
+
+  @override
+  String get pendingAccessStaffHint =>
+      'एक क्लिनिक ने यह ईमेल अपनी टीम में जोड़ा है। वहाँ काम शुरू करने के लिए स्वीकार करें, या पहचान न होने पर अस्वीकार करें।';
+
+  @override
+  String get pendingAccessPatientHint =>
+      'एक क्लिनिक ने इस ईमेल से आपको मरीज़ के रूप में पंजीकृत किया है। उस क्लिनिक से अपनी विज़िट, पर्चे और रिपोर्ट देखने के लिए स्वीकार करें।';
+
+  @override
+  String get pendingAccessAccept => 'स्वीकार करें';
+
+  @override
+  String get pendingAccessDecline => 'अस्वीकार करें';
+
+  @override
+  String get pendingAccessDeclineTitle => 'इस क्लिनिक को अस्वीकार करें?';
+
+  @override
+  String pendingAccessDeclineMessage(String clinic) {
+    return '$clinic को आपके खाते का एक्सेस नहीं मिलेगा। क्लिनिक आपको बाद में फिर से आमंत्रित कर सकता है।';
+  }
+
+  @override
+  String pendingAccessAccepted(String clinic) {
+    return 'अब आप $clinic से जुड़ गए हैं।';
+  }
+
+  @override
+  String get pendingAccessDeclined => 'आमंत्रण अस्वीकार किया गया।';
+
+  @override
+  String get pendingAccessActionFailed =>
+      'यह नहीं हो सका। कृपया फिर से प्रयास करें।';
+
+  @override
+  String get pendingAccessLoadFailed => 'हम क्लिनिक आमंत्रण नहीं देख सके।';
+
+  @override
+  String get pendingAccessUnnamedClinic => 'एक क्लिनिक';
+
+  @override
+  String get pendingAccessAsPatient => 'मरीज़ के रूप में';
+
+  @override
+  String pendingAccessAsRole(String role) {
+    return '$role के रूप में';
+  }
+
+  @override
+  String get firstTimeHere => 'पहली बार यहाँ?';
+
+  @override
+  String get setYourPassword => 'अपना पासवर्ड सेट करें';
+
+  @override
+  String get patientNoAccessTitle => 'आपका क्लिनिक आपको एक्सेस देता है';
+
+  @override
+  String get patientNoAccessMessage =>
+      'मरीज़ों के EazyClinic खाते आपका क्लिनिक बनाता है। क्लिनिक से अपना ईमेल जोड़कर ऐप एक्सेस देने को कहें, फिर उनके भेजे ईमेल से अपना पासवर्ड सेट करें।';
+
+  @override
+  String inviteDeliveryEmailSent(String email) {
+    return 'हमने $email को पासवर्ड सेट करने का लिंक ईमेल किया है। फिर वे इसी ईमेल से साइन इन करेंगे।';
+  }
+
+  @override
+  String inviteDeliveryExistingLogin(String email) {
+    return '$email का पहले से EazyClinic लॉगिन है, इसलिए कोई ईमेल नहीं भेजा गया। साइन इन करने पर उन्हें यह अनुरोध दिखेगा और उसे स्वीकार करना होगा।';
+  }
+
+  @override
+  String inviteDeliveryNotSent(String email) {
+    return 'कोई ईमेल नहीं भेजा गया। नीचे दिया लिंक कॉपी करके $email को भेजें।';
+  }
+
+  @override
+  String inviteDeliveryFailed(String email) {
+    return '$email को ईमेल नहीं भेजा जा सका। नीचे दिया लिंक कॉपी करके भेजें, या बाद में फिर से भेजें।';
+  }
+
+  @override
+  String get inviteLinkHelp => 'सक्रियण लिंक (एक बार, केवल इस ईमेल के लिए):';
+
+  @override
+  String get giveAppAccess => 'ऐप एक्सेस दें';
+
+  @override
+  String get giveAppAccessHelp =>
+      'इस ईमेल के लिए लॉगिन बनाता है और पासवर्ड सेट करने का लिंक ईमेल करता है।';
+
+  @override
+  String get patientGiveAppAccessHelp =>
+      'मरीज़ को इस ईमेल से EazyClinic मरीज़ ऐप इस्तेमाल करने देता है। केवल वयस्कों के लिए।';
+
+  @override
+  String appAccessNotGiven(String reason) {
+    return 'सहेजा गया, पर ऐप एक्सेस नहीं दिया गया: $reason';
+  }
+
+  @override
+  String get appAccessSectionTitle => 'ऐप एक्सेस';
+
+  @override
+  String get appAccessNone => 'यह मरीज़ अभी ऐप इस्तेमाल नहीं करता।';
+
+  @override
+  String get appAccessPending =>
+      'मरीज़ के पासवर्ड सेट करने या स्वीकार करने की प्रतीक्षा है।';
+
+  @override
+  String get appAccessLinked => 'मरीज़ ऐप से जुड़ा है।';
+
+  @override
+  String get appAccessExpired =>
+      'सक्रियण लिंक की अवधि समाप्त हो गई। नया लिंक बनाने के लिए फिर से भेजें।';
+
+  @override
+  String get appAccessDeclined => 'मरीज़ ने जुड़ने से मना कर दिया।';
+
+  @override
+  String get appAccessRevoked => 'उपयोग से पहले ऐप एक्सेस वापस लिया गया।';
+
+  @override
+  String get appAccessResend => 'फिर से भेजें';
+
+  @override
+  String get appAccessRevoke => 'वापस लें';
+
+  @override
+  String get appAccessRevokeTitle => 'ऐप एक्सेस वापस लें?';
+
+  @override
+  String get appAccessRevokeMessage =>
+      'सक्रियण लिंक काम करना बंद कर देगा। मरीज़ का रिकॉर्ड नहीं बदलेगा।';
+
+  @override
+  String get appAccessRevokedToast => 'ऐप एक्सेस वापस लिया गया।';
+
+  @override
+  String get appAccessNeedsEmail => 'ऐप एक्सेस देने के लिए ईमेल पता जोड़ें।';
+
+  @override
+  String get activateTitle => 'अपना EazyClinic लॉगिन सेट करें';
+
+  @override
+  String activateFor(String email, String clinic) {
+    return '$email · $clinic';
+  }
+
+  @override
+  String get activateChoosePassword => 'इस लॉगिन के लिए पासवर्ड चुनें।';
+
+  @override
+  String get activateSubmit => 'पासवर्ड सेट करें';
+
+  @override
+  String get activateDoneTitle => 'पासवर्ड सेट हो गया';
+
+  @override
+  String activateDone(String email) {
+    return '$email से साइन इन करें। पहली बार हम आपसे अपना ईमेल पता पुष्टि करने को कहेंगे।';
+  }
+
+  @override
+  String activateSignInExisting(String email) {
+    return 'इस लॉगिन का पासवर्ड पहले से है। आगे बढ़ने के लिए $email से साइन इन करें।';
+  }
+
+  @override
+  String get activateInvalid =>
+      'यह लिंक अमान्य है या इसकी अवधि समाप्त हो गई है। अपने क्लिनिक से नया लिंक माँगें।';
+
+  @override
+  String get activateWherePatient =>
+      'EazyClinic मरीज़ ऐप खोलें और साइन इन करें।';
+
+  @override
+  String get activateWhereDoctor =>
+      'EazyClinic डॉक्टर ऐप या वेब पर डॉक्टर वर्कस्पेस से साइन इन करें।';
+
+  @override
+  String get activateGoToSignIn => 'साइन इन पर जाएँ';
+
+  @override
+  String get navClinicPlan => 'प्लान';
+
+  @override
+  String get navPlanRequests => 'प्लान अनुरोध';
+
+  @override
+  String get planDirectionUpgrade => 'अपग्रेड';
+
+  @override
+  String get planDirectionDowngrade => 'डाउनग्रेड';
+
+  @override
+  String get planDirectionChange => 'बदलाव';
+
+  @override
+  String get clinicPlanTitle => 'प्लान';
+
+  @override
+  String get clinicPlanSubtitle =>
+      'आपके प्लान में क्या शामिल है, आप कितना उपयोग कर रहे हैं, और किन प्लान पर जा सकते हैं।';
+
+  @override
+  String get clinicPlanRestricted =>
+      'अभी आपके क्लिनिक की पहुँच सीमित है। आप यहाँ फिर भी दूसरा प्लान माँग सकते हैं।';
+
+  @override
+  String clinicPlanPending(String plan, String date) {
+    return '$plan पर जाने का आपका अनुरोध $date को भेजा गया। EazyClinic टीम इसकी समीक्षा करेगी।';
+  }
+
+  @override
+  String get clinicPlanWithdraw => 'अनुरोध वापस लें';
+
+  @override
+  String clinicPlanWithdrawConfirm(String plan) {
+    return '$plan पर जाने का अनुरोध वापस लें?';
+  }
+
+  @override
+  String get clinicPlanWithdrawn => 'अनुरोध वापस लिया गया';
+
+  @override
+  String get clinicPlanCurrent => 'मौजूदा प्लान';
+
+  @override
+  String get clinicPlanNone =>
+      'अभी आपके क्लिनिक का कोई प्लान नहीं है। नीचे एक चुनें, EazyClinic टीम उसे सेट कर देगी।';
+
+  @override
+  String get clinicPlanNoPlanName => 'कोई प्लान नहीं';
+
+  @override
+  String get clinicPlanUsage => 'उपयोग';
+
+  @override
+  String get clinicPlanOthers => 'अन्य प्लान';
+
+  @override
+  String get clinicPlanNoOthers => 'अभी कोई अन्य प्लान उपलब्ध नहीं है।';
+
+  @override
+  String get clinicPlanRequestUpgrade => 'अपग्रेड का अनुरोध करें';
+
+  @override
+  String get clinicPlanRequestDowngrade => 'डाउनग्रेड का अनुरोध करें';
+
+  @override
+  String get clinicPlanRequestChange => 'यह प्लान माँगें';
+
+  @override
+  String clinicPlanExceeds(String limits) {
+    return 'आप पहले से इस प्लान की सीमा से अधिक उपयोग कर रहे हैं: $limits।';
+  }
+
+  @override
+  String clinicPlanLoses(String features) {
+    return 'इस प्लान में शामिल नहीं: $features।';
+  }
+
+  @override
+  String clinicPlanDialogTitle(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'upgrade': 'अपग्रेड का अनुरोध',
+      'downgrade': 'डाउनग्रेड का अनुरोध',
+      'other': 'प्लान बदलने का अनुरोध',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String clinicPlanDialogBody(String from, String to) {
+    return 'हम EazyClinic टीम से आपके क्लिनिक को $from से $to पर ले जाने के लिए कहेंगे। उनकी मंज़ूरी तक कुछ नहीं बदलेगा।';
+  }
+
+  @override
+  String get clinicPlanPaymentNote =>
+      'प्लान बदलने से सदस्यता का नवीनीकरण या भुगतान नहीं होता। किसी भी भुगतान के लिए EazyClinic टीम आपसे संपर्क करेगी।';
+
+  @override
+  String get clinicPlanNoteLabel => 'EazyClinic टीम के लिए संदेश (वैकल्पिक)';
+
+  @override
+  String get clinicPlanSend => 'अनुरोध भेजें';
+
+  @override
+  String get clinicPlanSent => 'अनुरोध EazyClinic टीम को भेजा गया';
+
+  @override
+  String get clinicPlanHistory => 'अनुरोध';
+
+  @override
+  String get clinicPlanHistoryEmpty => 'अभी तक प्लान बदलने का कोई अनुरोध नहीं।';
+
+  @override
+  String clinicPlanFromTo(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String clinicPlanDecisionNote(String note) {
+    return 'EazyClinic टीम का नोट: $note';
+  }
+
+  @override
+  String get clinicPlanViewPlans => 'प्लान देखें';
+
+  @override
+  String get planRequestsTitle => 'प्लान बदलने के अनुरोध';
+
+  @override
+  String get planRequestsSubtitle =>
+      'दूसरे प्लान पर जाने का अनुरोध करने वाले क्लिनिक। मंज़ूरी देते ही प्लान बदल जाता है; भुगतान अलग से होता है।';
+
+  @override
+  String get planRequestsNounMany => 'अनुरोध';
+
+  @override
+  String get planRequestsNounOne => 'अनुरोध';
+
+  @override
+  String get planRequestsEmptyTitle => 'प्लान बदलने का कोई अनुरोध नहीं';
+
+  @override
+  String get planRequestsEmptyMessage =>
+      'क्लिनिक अपने प्लान पेज से जो अनुरोध भेजते हैं, वे यहाँ दिखते हैं।';
+
+  @override
+  String planRequestRowSemantic(String clinic, String status) {
+    return '$clinic से प्लान बदलने का अनुरोध, $status';
+  }
+
+  @override
+  String get planRequestChange => 'बदलाव';
+
+  @override
+  String get planRequestRequestedBy => 'अनुरोधकर्ता';
+
+  @override
+  String get planRequestSent => 'भेजा गया';
+
+  @override
+  String planRequestDetailTitle(String clinic) {
+    return '$clinic: प्लान बदलाव';
+  }
+
+  @override
+  String get planRequestApprove => 'मंज़ूर करें';
+
+  @override
+  String get planRequestReject => 'अस्वीकार करें';
+
+  @override
+  String get planRequestApproveTitle => 'प्लान बदलाव मंज़ूर करें';
+
+  @override
+  String planRequestApproveBody(String clinic, String plan) {
+    return '$clinic अभी $plan पर चला जाएगा। कीमत, सीमाएँ और सुविधाएँ प्लान से आती हैं; सदस्यता की स्थिति और तारीखें वही रहती हैं।';
+  }
+
+  @override
+  String get planRequestNoteForClinic => 'क्लिनिक के लिए नोट (वैकल्पिक)';
+
+  @override
+  String get planRequestApproved => 'प्लान बदल गया';
+
+  @override
+  String get planRequestRejectTitle => 'प्लान बदलाव अस्वीकार करें';
+
+  @override
+  String get planRequestRejectMessage =>
+      'क्लिनिक यह कारण अपने प्लान पेज पर देखेगा।';
+
+  @override
+  String get planRequestRejected => 'अनुरोध अस्वीकार किया गया';
+
+  @override
+  String get planRequestPlanMoved =>
+      'यह अनुरोध भेजे जाने के बाद क्लिनिक का प्लान बदल चुका है।';
+
+  @override
+  String planRequestExceedsWarn(String limits) {
+    return 'क्लिनिक माँगे गए प्लान की सीमा से अधिक उपयोग कर रहा है ($limits)। मंज़ूरी से कुछ हटेगा नहीं, पर सीमा में आने तक उस तरह के नए रिकॉर्ड नहीं बनेंगे।';
+  }
+
+  @override
+  String planRequestLosesWarn(String features) {
+    return 'क्लिनिक के लिए ये सुविधाएँ बंद हो जाएँगी: $features।';
+  }
+
+  @override
+  String get planRequestDetails => 'अनुरोध';
+
+  @override
+  String get planRequestCurrentNow => 'अभी का प्लान';
+
+  @override
+  String get planRequestRequested => 'माँगा गया प्लान';
+
+  @override
+  String get planRequestSubscription => 'सदस्यता';
+
+  @override
+  String get planRequestClinicNote => 'क्लिनिक का संदेश';
+
+  @override
+  String get planRequestUsageNow => 'माँगे गए प्लान के मुकाबले अभी का उपयोग';
+
+  @override
+  String planRequestUsageOf(String used, String limit) {
+    return '$limit में से $used';
+  }
+
+  @override
+  String get planRequestDecision => 'निर्णय';
+
+  @override
+  String get platformStatPlanRequests => 'लंबित प्लान अनुरोध';
+
+  @override
+  String platformPlanRequestsWaiting(String count) {
+    return 'निर्णय की प्रतीक्षा में: $count';
+  }
+
+  @override
+  String get backAgainToExit => 'बाहर निकलने के लिए फिर से वापस दबाएँ';
+
+  @override
+  String get platformNavSectionClinics => 'क्लिनिक';
+
+  @override
+  String get platformNavSectionPlans => 'प्लान और बिलिंग';
+
+  @override
+  String get platformNavSectionPlatform => 'प्लेटफ़ॉर्म';
 }

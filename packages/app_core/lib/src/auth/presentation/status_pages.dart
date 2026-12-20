@@ -10,10 +10,12 @@ import '../../regional/l10n_context.dart';
 import '../application/auth_controller.dart';
 import '../application/auth_providers.dart';
 import '../application/auth_redirect.dart';
+import '../domain/app_audience.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_state.dart';
 import '../domain/verification_cooldown.dart';
 import 'auth_layout.dart';
+import 'pending_access_panel.dart';
 
 /// Shown while the stored session is being checked. Protected routes are
 /// unreachable until this resolves.
@@ -100,6 +102,17 @@ class AccessDeniedPage extends ConsumerWidget {
             style: EcTypography.bodySecondary,
             textAlign: TextAlign.center,
           ),
+          if (reason == AccessDeniedReason.notAuthorized) ...[
+            // a clinic may have added this login and be waiting for an
+            // answer (ADR 117); accepting refreshes the session
+            const SizedBox(height: EcSpacing.xl),
+            PendingAccessPanel(
+              forPatient: ref.watch(appAudienceProvider) == AppAudience.patient,
+              onChanged: () async {
+                await ref.read(authControllerProvider.notifier).refreshAccess();
+              },
+            ),
+          ],
           const SizedBox(height: EcSpacing.xl),
           EcSecondaryButton(
             label: context.l10n.signOut,

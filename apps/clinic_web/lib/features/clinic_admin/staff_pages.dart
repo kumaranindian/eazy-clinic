@@ -574,8 +574,10 @@ class _StaffFormState extends ConsumerState<StaffFormPage> {
                   contentPadding: EdgeInsets.zero,
                   value: _inviteNow,
                   onChanged: (v) => setState(() => _inviteNow = v ?? false),
-                  title: Text(t.staffInviteNow),
-                  subtitle: Text(t.staffInviteNowHelp),
+                  title: Text(t.giveAppAccess),
+                  subtitle: Text(
+                    '${t.giveAppAccessHelp} ${t.staffInviteNowHelp}',
+                  ),
                 ),
               const SizedBox(height: EcSpacing.md),
               Row(

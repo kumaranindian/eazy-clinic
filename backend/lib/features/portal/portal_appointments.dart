@@ -215,6 +215,11 @@ class PortalAppointmentService {
         resourceType: 'appointment',
         resourceId: '${a['appointmentId']}',
       );
+      await _notifier.notifyDoctorOfAppointment(
+        clinicId,
+        a,
+        'appointment_booked',
+      );
     }
     return _present(a, link);
   }
@@ -322,6 +327,10 @@ class PortalAppointmentService {
       resourceType: 'appointment',
       resourceId: appointmentId,
     );
+    await _notifier.notifyDoctorOfAppointment(clinicId, {
+      ...cur,
+      ...a,
+    }, 'appointment_cancelled');
     return _present(a, link);
   }
 
@@ -392,6 +401,10 @@ class PortalAppointmentService {
       resourceType: 'appointment',
       resourceId: newId.isEmpty ? appointmentId : newId,
     );
+    await _notifier.notifyDoctorOfAppointment(clinicId, {
+      ...cur,
+      ...created.cast<String, Object?>(),
+    }, 'appointment_rescheduled');
     return {...PortalSupport.clean(res), 'clinicId': clinicId};
   }
 
@@ -456,6 +469,10 @@ class PortalAppointmentService {
         resourceId: appointmentId,
       );
     }
+    await _notifier.notifyDoctorOfAppointment(clinicId, {
+      ...cur,
+      ...a,
+    }, 'token_generated');
     return _present(a, link);
   }
 

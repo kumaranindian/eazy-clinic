@@ -1,10 +1,12 @@
 import 'package:app_core/app_core.dart';
+import 'package:app_push/app_push.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:utilities/utilities.dart';
 
 import 'app.dart';
 import 'core/config/client_config_provider.dart';
+import 'features/workspace/push/push_service.dart';
 
 /// Build-time configuration, supplied with
 /// `--dart-define-from-file=../../environments/<env>/app.json`.
@@ -61,6 +63,14 @@ Future<void> main() async {
                 .handleSessionInvalid(),
           ),
         ),
+        // push messages in the notification bar on Android (ADR 118); the
+        // web build has no push and refreshes when the tab comes back
+        ...doctorPushOverrides(
+          FirebasePushPlatform(
+            channelName: 'Clinic updates',
+            channelDescription: 'Appointments, queue and results that need you',
+          ),
+        ),
         appAudienceProvider.overrideWithValue(AppAudience.doctor),
         authUiConfigProvider.overrideWithValue(
           const AuthUiConfig(
@@ -69,7 +79,7 @@ Future<void> main() async {
             registrationEnabled: false,
             registrationNote: null,
             deniedHint:
-                'Your account does not have a doctor role at any clinic yet. Ask your clinic administrator to invite you.',
+                'This login does not have a doctor role at any clinic yet. Your clinic adds you with your email and sends a link to set your password. If a clinic invitation is waiting, it is shown below.',
           ),
         ),
       ],

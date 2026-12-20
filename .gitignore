@@ -29,10 +29,13 @@ key.properties
 !.env.example
 environments/*/backend.env
 environments/*/app.json
+# per-app Android build configs (Android Firebase app id), e.g. app.doctor-android.json
+environments/*/app.*-android.json
 firebase/.firebaserc
 .firebaserc
 .firebase/
 **/google-services.json
+**/google-services-*.json
 **/GoogleService-Info.plist
 *service-account*.json
 *serviceAccount*.json

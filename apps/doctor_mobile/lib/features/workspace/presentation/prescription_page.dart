@@ -1,7 +1,7 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/clinical_repository.dart';
 import 'providers.dart';
@@ -139,7 +139,7 @@ class _PrescriptionState extends ConsumerState<PrescriptionPage> {
         {'reason': reason},
       );
       refreshAll(ref);
-      if (mounted) context.go('/prescriptions/${r['prescriptionId']}');
+      if (mounted) context.replacePage('/prescriptions/${r['prescriptionId']}');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -174,8 +174,9 @@ class _PrescriptionState extends ConsumerState<PrescriptionPage> {
                   EcSecondaryButton(
                     label: 'Back to consultation',
                     icon: Icons.arrow_back,
-                    onPressed: () =>
-                        context.go('/consultations/${rx['consultationId']}'),
+                    onPressed: () => context.openPage(
+                      '/consultations/${rx['consultationId']}',
+                    ),
                   ),
                   300,
                 ),
@@ -295,8 +296,9 @@ class _PrescriptionState extends ConsumerState<PrescriptionPage> {
                         title: Text('Version ${v['version']}'),
                         subtitle: Text(shortDateTime(v['finalizedAt'])),
                         trailing: statusChip(v['status']),
-                        onTap: () =>
-                            context.go('/prescriptions/${v['prescriptionId']}'),
+                        onTap: () => context.openPage(
+                          '/prescriptions/${v['prescriptionId']}',
+                        ),
                       ),
                   ],
                 ),

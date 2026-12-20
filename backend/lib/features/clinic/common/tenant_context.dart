@@ -91,6 +91,11 @@ MembershipSummaryDto selectMembership(AuthContext auth, Request request) {
 /// Builds the [TenantContext] for a request and applies the subscription /
 /// tenant-status policy: blocked tenants answer 403, read-only tenants refuse
 /// writes.
+///
+/// [subscriptionExempt] is for the clinic's own plan page only (ADR 119): a
+/// clinic whose subscription lapsed, was cancelled or is past due must still
+/// be able to see its plan and ask for another one. The tenant's own status
+/// (suspended, closed, provisioning) still blocks.
 Future<TenantContext> resolveTenantContext({
   required AuthContext auth,
   required Request request,
@@ -98,17 +103,19 @@ Future<TenantContext> resolveTenantContext({
   required bool write,
   Future<Set<String>?> Function(String tenantId, ClinicRole role)?
   rolePermissions,
+  bool subscriptionExempt = false,
 }) async {
   final m = selectMembership(auth, request);
   final role = ClinicRole.tryParse(m.role);
   if (role == null) throw const ApiException.forbidden();
   final ent = await entitlements.forTenant(m.tenantId);
-  if (ent.accessLevel == AccessLevel.blocked) {
+  final exempt = subscriptionExempt && ent.tenantStatus == TenantStatus.active;
+  if (!exempt && ent.accessLevel == AccessLevel.blocked) {
     throw ApiException.forbidden(
       'Your clinic account is restricted (${ent.reason}).',
     );
   }
-  if (write && !ent.writesAllowed) {
+  if (!exempt && write && !ent.writesAllowed) {
     throw ApiException.forbidden(
       'Changes are not allowed right now (${ent.reason}).',
     );

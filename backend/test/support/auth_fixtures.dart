@@ -54,10 +54,77 @@ class FakeAuthAdmin implements FirebaseAuthAdmin {
   final List<String> revoked = [];
   bool failLookup = false;
 
+  /// Logins by lower-case e-mail (provisioning tests).
+  final Map<String, AuthUserRecord> byEmail = {};
+  final List<String> setupEmails = [];
+  final Map<String, String> passwords = {};
+  bool failSetupEmail = false;
+  int _next = 0;
+
+  /// Registers an existing login (e.g. a self-registered user) for [email].
+  void addLogin(
+    String uid,
+    String email, {
+    bool emailVerified = true,
+    bool hasPassword = true,
+  }) {
+    final rec = AuthUserRecord(
+      disabled: false,
+      uid: uid,
+      email: email.toLowerCase(),
+      emailVerified: emailVerified,
+      hasPassword: hasPassword,
+    );
+    byEmail[email.toLowerCase()] = rec;
+    records[uid] = rec;
+  }
+
   @override
   Future<AuthUserRecord?> lookup(String uid) async {
     if (failLookup) throw const AuthAdminException('down');
     return records[uid];
+  }
+
+  /// Harness users sign in as `<uid>@example.test` (see
+  /// `PlatformHarness.token`), so such an address counts as that user's
+  /// existing login even before the test creates their profile. Use another
+  /// domain (e.g. `@new.test`) for a login a clinic creates.
+  static const String harnessDomain = '@example.test';
+
+  @override
+  Future<AuthUserRecord?> lookupByEmail(String email) async {
+    final key = email.toLowerCase();
+    if (!byEmail.containsKey(key) && key.endsWith(harnessDomain)) {
+      addLogin(key.substring(0, key.length - harnessDomain.length), key);
+    }
+    return byEmail[key];
+  }
+
+  @override
+  Future<String> createUser({
+    required String email,
+    String? displayName,
+  }) async {
+    if (byEmail.containsKey(email.toLowerCase())) {
+      throw const AuthAdminEmailExists();
+    }
+    final uid = 'fb_new_${++_next}';
+    addLogin(uid, email, emailVerified: false, hasPassword: false);
+    return uid;
+  }
+
+  @override
+  Future<void> sendPasswordSetupEmail(String email) async {
+    if (failSetupEmail) throw const AuthAdminException('mail down');
+    setupEmails.add(email.toLowerCase());
+  }
+
+  @override
+  Future<void> setPassword(String uid, String password) async {
+    if (password.length < 6) throw const AuthAdminWeakPassword();
+    passwords[uid] = password;
+    final r = records[uid]!;
+    addLogin(uid, r.email!, emailVerified: r.emailVerified, hasPassword: true);
   }
 
   @override

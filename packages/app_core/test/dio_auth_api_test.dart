@@ -165,4 +165,110 @@ void main() {
       expect(FirebaseAuthRepository.mapCode('???'), AuthFailureCode.unknown);
     });
   });
+
+  group('pending clinic access (ADR 117)', () {
+    test('lists staff invitations and answers them by id', () async {
+      final adapter = ScriptedAdapter(
+        (o) => o.method == 'GET'
+            ? json(200, {
+                'data': [
+                  {
+                    'invitationId': 'inv_1',
+                    'tenantId': 'ten_1',
+                    'clinicName': 'Lake Clinic',
+                    'role': 'doctor',
+                  },
+                  {'clinicName': 'missing ids'},
+                ],
+              })
+            : json(200, {'data': <String, Object?>{}}),
+      );
+      final api = build(adapter, FakeAuthRepository(initial: testUser));
+      final items = await api.pendingAccess(forPatient: false);
+      expect(items, hasLength(1));
+      expect(items.single.clinicName, 'Lake Clinic');
+      expect(adapter.requests.first.path, '/me/invitations');
+      await api.acceptAccess(items.single);
+      expect(adapter.requests.last.path, '/me/invitations/ten_1/inv_1/accept');
+      expect(adapter.requests.last.data, isNull);
+    });
+
+    test('patient invitations use the patient endpoints', () async {
+      final adapter = ScriptedAdapter(
+        (o) => o.method == 'GET'
+            ? json(200, {
+                'data': [
+                  {'patientId': 'pat_1', 'tenantId': 'ten_1'},
+                ],
+              })
+            : json(200, {'data': <String, Object?>{}}),
+      );
+      final api = build(adapter, FakeAuthRepository(initial: testUser));
+      final items = await api.pendingAccess(forPatient: true);
+      expect(adapter.requests.first.path, '/me/patient-invitations');
+      await api.declineAccess(items.single);
+      expect(
+        adapter.requests.last.path,
+        '/me/patient-invitations/ten_1/pat_1/decline',
+      );
+    });
+
+    test('errors surface as AuthApiException', () async {
+      final adapter = ScriptedAdapter(
+        (_) => json(403, {
+          'error': {'code': 'forbidden', 'message': 'no'},
+        }),
+      );
+      final api = build(adapter, FakeAuthRepository(initial: testUser));
+      await expectLater(
+        api.pendingAccess(forPatient: false),
+        throwsA(isA<AuthApiException>()),
+      );
+    });
+  });
+
+  group('activation link (ADR 117)', () {
+    test('is public: no bearer token, even when signed in', () async {
+      final adapter = ScriptedAdapter(
+        (_) => json(200, {
+          'data': {
+            'next': 'set_password',
+            'email': 'a@b.test',
+            'kind': 'staff',
+          },
+        }),
+      );
+      final api = build(adapter, FakeAuthRepository(initial: testUser));
+      final info = await api.activationInfo('ecinv_t');
+      expect(info.canSetPassword, isTrue);
+      final req = adapter.requests.single;
+      expect(req.headers.containsKey('authorization'), isFalse);
+      expect(req.path, '/account-activation');
+      expect(req.queryParameters, {'token': 'ecinv_t'});
+    });
+
+    test('maps the server answers to activation errors', () async {
+      for (final (status, error) in [
+        (400, ActivationError.invalidLink),
+        (409, ActivationError.passwordAlreadySet),
+        (422, ActivationError.weakPassword),
+        (429, ActivationError.tooManyAttempts),
+      ]) {
+        final api = build(
+          ScriptedAdapter(
+            (_) => json(status, {
+              'error': {'code': 'x'},
+            }),
+          ),
+          FakeAuthRepository(),
+        );
+        await expectLater(
+          api.setFirstPassword('t', 'p'),
+          throwsA(
+            isA<ActivationException>().having((e) => e.error, 'error', error),
+          ),
+        );
+      }
+    });
+  });
 }

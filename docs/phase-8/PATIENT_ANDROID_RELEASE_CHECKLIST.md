@@ -11,7 +11,7 @@ Status as of Phase 8: **not release-ready, nothing was published or deployed.** 
 | Backup | `allowBackup=false` (done) |
 | Signing | **Release still uses the debug key.** Add a keystore through CI secrets or a local untracked `key.properties` before any upload; never commit it. |
 | Build flavors / environments | `--dart-define-from-file=environments/<env>/app.json` for dev, staging, production; only `*.example.*` templates are committed. Production Firebase files are not in Git. |
-| FCM | Needs `firebase_messaging`, `google-services.json` per environment, notification permission flow, background handler, token refresh (TD-67). |
+| FCM | Implemented (ADR 118): `firebase_messaging` via `packages/app_push`, permission after sign-in, token refresh, notification-bar display, taps. Per environment: the Android app registered in that Firebase project and `NOTIFICATIONS_FCM_ENABLED=true` on the backend. Check on a phone before release. |
 | Deep links | Not set up (appointment and notification routes exist in the router). |
 | Crash reporting | Not integrated (a privacy decision: no patient data in reports). |
 | Icon and splash | Default launcher assets from earlier phases; replace with the approved brand assets for the store listing. |

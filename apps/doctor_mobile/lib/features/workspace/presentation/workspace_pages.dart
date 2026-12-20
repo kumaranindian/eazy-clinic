@@ -100,7 +100,7 @@ class DashboardPage extends ConsumerWidget {
                             ),
                             trailing: statusChip(a['status']),
                             onTap: () =>
-                                context.go('/patients/${a['patientId']}'),
+                                context.openPage('/patients/${a['patientId']}'),
                           ),
                       ],
                     ),
@@ -121,7 +121,7 @@ class DashboardPage extends ConsumerWidget {
                               '${shortDateTime(r['consultationAt'])} · ${r['reason'] ?? ''}',
                             ),
                             trailing: statusChip(r['status']),
-                            onTap: () => context.go(
+                            onTap: () => context.openPage(
                               '/consultations/${r['consultationId']}',
                             ),
                           ),
@@ -175,7 +175,9 @@ Future<void> openConsultation(
       if (templateId != null && templateId.isNotEmpty) 'templateId': templateId,
     });
     refreshAll(ref);
-    if (context.mounted) context.go('/consultations/${c['consultationId']}');
+    if (context.mounted) {
+      context.openPage('/consultations/${c['consultationId']}');
+    }
   } on ApiFailure catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -242,7 +244,7 @@ class TodayPage extends ConsumerWidget {
                       const SizedBox(width: EcSpacing.sm),
                       TextButton(
                         onPressed: () =>
-                            context.go('/patients/${a['patientId']}'),
+                            context.openPage('/patients/${a['patientId']}'),
                         child: const Text('Patient'),
                       ),
                       if (const {
@@ -517,7 +519,7 @@ class _FollowupsState extends ConsumerState<FollowupsPage> {
                               Wrap(
                                 children: [
                                   TextButton(
-                                    onPressed: () => context.go(
+                                    onPressed: () => context.openPage(
                                       '/patients/${f['patientId']}',
                                     ),
                                     child: const Text('Patient'),

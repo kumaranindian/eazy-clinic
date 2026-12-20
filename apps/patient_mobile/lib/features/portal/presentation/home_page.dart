@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,7 @@ class PatientHomePage extends ConsumerWidget {
                 return IconButton(
                   key: const Key('open-notifications'),
                   tooltip: 'Notifications',
-                  onPressed: () => context.go('/notifications'),
+                  onPressed: () => context.openPage('/notifications'),
                   icon: Badge(
                     isLabelVisible: unread > 0,
                     label: Text('$unread'),
@@ -75,7 +76,7 @@ class PatientHomePage extends ConsumerWidget {
               EcSecondaryButton(
                 label: 'Book',
                 icon: Icons.add,
-                onPressed: () => context.go('/appointments/new'),
+                onPressed: () => context.openPage('/appointments/new'),
               ),
               120,
             ),
@@ -95,7 +96,7 @@ class PatientHomePage extends ConsumerWidget {
                   ),
                   subtitle: Text('${a['clinicName'] ?? ''}'),
                   trailing: statusChip(a['status']),
-                  onTap: () => context.go(
+                  onTap: () => context.openPage(
                     '/appointments/${a['clinicId']}/${a['appointmentId']}${person == null ? '' : '?accountId=$person'}',
                   ),
                 );
@@ -146,7 +147,7 @@ class PatientHomePage extends ConsumerWidget {
               ),
               ActionChip(
                 label: const Text('Family'),
-                onPressed: () => context.go('/family'),
+                onPressed: () => context.openPage('/family'),
               ),
               ActionChip(
                 label: const Text('Privacy & consent'),

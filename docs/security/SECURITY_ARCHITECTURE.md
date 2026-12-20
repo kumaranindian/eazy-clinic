@@ -117,3 +117,11 @@ Server-only calculation in integer paise; immutable finalized money records with
 
 ## Phase 8 additions
 Patient identity from the verified token only; other people through verified, scoped, revocable relationships; clinic reach only through existing links; allow-listed projections; explicit doctor release of summaries; generic notification text; device tokens per user; no client Firestore/Storage access (rules unchanged, new paths covered by rules tests); Android permissions limited to INTERNET. See `docs/phase-8/PATIENT_PRIVACY_AND_SECURITY.md`.
+
+## Clinic-provisioned login (ADR 117)
+- The backend creates Firebase logins **without a password** and never sets or changes the password of a login that already has one; the owner of an existing login must accept a clinic's invitation or patient connection in the app.
+- Every invitation and patient grant is bound to one Firebase uid. Activation requires that uid, a verified e-mail that matches, and an unexpired pending record; the bound uid and the token hash are never returned.
+- The public activation endpoints (`GET|POST /account-activation`) are limited per IP (20 / 15 min), answer every bad, revoked, used or expired link with the same 400, and can only set the **first** password of a clinic-created login (409 otherwise). The e-mail is still verified at first sign-in. Audit: `account.first_password_set`.
+- Pre-checks (seat, branch, minor, duplicate e-mail at the clinic, existing member) run **before** a login is created, so a refused request leaves no orphan login.
+- Patient self sign-up is off by default (`allowPatientSelfSignup`), so a phone number or e-mail alone never creates access (CLAUDE.md §7).
+- Tests: `provisioned_login_test.dart` (bound-login checks, cross-clinic, permission, minors, duplicate, link misuse) and the route security sweep (`/account-activation` is the only new public route).

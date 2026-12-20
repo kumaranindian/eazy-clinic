@@ -1,7 +1,7 @@
+import 'package:app_core/app_core.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/portal_repository.dart';
 import 'common_widgets.dart';
@@ -339,7 +339,7 @@ class _Bills extends ConsumerWidget {
                           trailing: statusChip(
                             i['displayStatus'] ?? i['status'],
                           ),
-                          onTap: () => context.go(
+                          onTap: () => context.openPage(
                             '/records/invoices/${i['clinicId']}/${i['invoiceId']}${params.containsKey('accountId') ? '?accountId=${params['accountId']}' : ''}',
                           ),
                         ),

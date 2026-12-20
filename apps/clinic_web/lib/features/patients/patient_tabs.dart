@@ -13,6 +13,7 @@ import '../shared/async_body.dart' show failureText;
 import '../shared/paged_list.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
+import 'app_access_section.dart';
 import 'dialogs.dart';
 import 'patient_providers.dart';
 import 'patients_pages.dart' show consentMethodLabel, identityCheckLabel;
@@ -1124,6 +1125,8 @@ class IdentityTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(EcSpacing.lg),
       children: [
+        // ADR 117: the usual way in, with the e-mail on the record
+        AppAccessSection(patient: patient, onChanged: onChanged),
         Section(
           title: t.patientAccountLink,
           child: Column(

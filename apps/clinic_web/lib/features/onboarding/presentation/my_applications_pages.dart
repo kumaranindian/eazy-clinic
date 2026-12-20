@@ -11,15 +11,28 @@ import '../../shared/reason_dialog.dart';
 import '../../shared/ui_helpers.dart';
 import '../../shared/ui_kit.dart';
 
-class MyApplicationsPage extends StatelessWidget {
+class MyApplicationsPage extends ConsumerWidget {
   const MyApplicationsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.l10n;
     return ListScreen(
       title: t.myApplicationsTitle,
       path: '/clinic-applications/my',
+      // A clinic that added this (existing) login to its team waits for an
+      // answer here (ADR 117). Accepting refreshes the session and opens
+      // the clinic workspace.
+      header: Padding(
+        padding: const EdgeInsets.only(bottom: EcSpacing.lg),
+        child: PendingAccessPanel(
+          forPatient: false,
+          onChanged: () async {
+            await ref.read(authControllerProvider.notifier).refreshAccess();
+            if (context.mounted) context.go('/');
+          },
+        ),
+      ),
       emptyTitle: t.myApplicationsEmptyTitle,
       emptyMessage: t.myApplicationsEmptyMessage,
       actions: [

@@ -373,7 +373,7 @@ Production readiness is unchanged: **not ready** (`docs/phase-11/`).
 | `/clinic/overview` redirects to `/clinic`; Appointments accepts `?attention=1`; Invoices accepts `?status=draft` | Implemented, tested | `app_router.dart`; `overview_page_test.dart` |
 | `GET /front-desk/today`, `GET /front-desk/week`; `usage` and `billingInterval` on entitlements | Implemented, tested | `front_desk_service.dart`; `front_desk_test.dart` (5) |
 | Reported bug "`/doctors?status=active&branchId=` returns one doctor" | Not reproduced: dev data and the backend query return all 3 assigned doctors; regression test added | `front_desk_test.dart` ("doctors of a branch") |
-| Upgrade link on the plan card | Not built: Clinic web has no plan / upgrade screen yet | — |
+| Upgrade link on the plan card | Built 12 Dec 2026: "Change plan" opens the Plan page (ADR 119) | `plan_page_test.dart` |
 
 ## Dev QA fixes, 8 Dec 2026 (branch `feature/apply-country-empty-state`, uncommitted)
 
@@ -411,3 +411,55 @@ Production readiness is unchanged: **not ready** (`docs/phase-11/`).
 | Visual check of Notifications, Patients, Appointments (Day/Week/Month/List, next week), Book appointment in all four languages; Arabic mirrors with correct arrows | Done (rendered screenshots, not committed) | — |
 | Server-provided text (notification titles, consent catalogue, API errors, import row errors, audit codes, report definitions) stays English | Known limitation | TD-103 |
 | Translations are machine-assisted and need native-speaker review | Known limitation | `docs/phase-13/TRANSLATION_COMPLETENESS.md` |
+
+## Clinic-provisioned login, 12 Dec 2026 (branch `feature/clinic-provisioned-login`, uncommitted)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Backend creates or finds the Firebase login, binds invitations / patient grants to it, sends the set-password e-mail and reports the real delivery status | Implemented, tested | `provisioned_login_test.dart`, `auth_infrastructure_test.dart` |
+| Auto-activation at the first verified sign-in (new logins); accept / decline for existing logins | Implemented, tested | `provisioned_login_test.dart`, app_core `auth_pages_test.dart`, patient `portal_test.dart` |
+| Public activation link (`/activate`), first password only, per-IP limit | Implemented, tested | `provisioned_login_test.dart`, app_core `auth_pages_test.dart`, `dio_auth_api_test.dart` |
+| Patient self sign-up removed (app and API) | Implemented, tested | `portal_test.dart`, `app_shell_test.dart`, `provisioned_login_test.dart` |
+| Clinic web: Give app access on staff / doctor / patient forms; App access section on the patient Identity tab | Implemented; patient tab tested | `patients_test.dart` |
+| Live e-mail delivery on dev, Firebase template wording | Not verified | Manual step (plan §10) |
+
+## Push messages and live updates, 12 Dec 2026 (branch `feature/clinic-provisioned-login`, uncommitted)
+
+ADR 118; flow and event matrix in `docs/phase-10/PUSH_AND_LIVE_UPDATES.md`.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Front-desk bookings and walk-ins notify the patient; the appointment's doctor hears about bookings, moves, cancellations and check-ins (front desk and patient app), never about their own changes | Implemented, tested | backend `app_notification_flow_test.dart` |
+| Push payload: `eazyclinic_updates` Android channel, high priority, resource ids for taps | Implemented, tested | `app_notification_flow_test.dart` |
+| `packages/app_push`: FCM token, permission, notification bar while open, taps, live refresh on push and on resume | Implemented, tested | `push_controller_test.dart`, `live_updates_test.dart` |
+| Patient and doctor apps: register after sign-in, unregister on every sign-out, pull-to-refresh | Implemented, tested | patient `portal_test.dart`, doctor `workspace_test.dart`, app_core `auth_controller_test.dart` |
+| Patient app API client wiring (portal calls failed with "Could not load your account") | Fixed | patient `main.dart`; covered by the APK on dev |
+| `NOTIFICATIONS_FCM_ENABLED=true` on dev and a live check on a phone | Not done | Needs a dev deploy (approval) |
+| Reliable reminders on Cloud Run | Open | TD-143 |
+
+## Plan page and plan change requests, 12 Dec 2026 (branch `feature/clinic-provisioned-login`, uncommitted)
+
+ADR 119; flow and rules in `docs/phase-2/PLAN_CHANGE_REQUESTS.md`.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Clinic web Plan page (Administration → Plan, `plan.manage`): current plan, usage, other active plans with Upgrade / Downgrade, warnings for limits already exceeded and features lost, request with an optional message, withdraw, history with the platform's note | Implemented, tested | `plan_page_test.dart` |
+| `GET /clinics/current/plan`, `POST /clinics/current/plan-change-requests`, `…/{id}/cancel`; one waiting request per clinic; works while the subscription has lapsed, not while the tenant is suspended | Implemented, tested | backend `plan_change_request_test.dart` |
+| New clinic permission `plan.manage` (owner, clinic admin by default) | Implemented, tested | `plan_change_request_test.dart` ("owner and clinic admin may ask") |
+| Platform Plan requests list and detail; approve (runs the audited plan change) with an optional note, reject with a reason; pending count on the platform dashboard | Implemented, tested | backend and web tests above |
+| In-app notice to the requester when the platform decides | Implemented, tested | `plan_change_request_test.dart` |
+| Firestore indexes for `plan_change_requests` | Added, checked | `platform_list_filters_test.dart` |
+| E-mail to the platform team about new requests; online subscription payment | Not built | Limits in the plan document |
+
+## Mobile back navigation and platform admin layout, 12 Dec 2026 (branch `feature/clinic-provisioned-login`, uncommitted)
+
+ADR 120.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Shared `AppBackHandler` and `openPage` / `replacePage` / `leavePage` helpers in `app_core`: back closes dialogs first, returns to the previous page, goes up to the section, then Home; double press to exit on Home | Implemented, tested | `app_core/test/app_back_handler_test.dart` (10) |
+| Patient app: shell wrapped; detail pages (appointments, clinics, records, notifications, family, privacy) open on top | Implemented, tested | `patient_mobile/test/portal_test.dart` "back button and gesture" (3) |
+| Doctor app: shell wrapped; patients, consultations, prescriptions and notification settings open on top; a new prescription version replaces the page | Implemented, tested | `doctor_mobile/test/workspace_test.dart` "back button and gesture" (3) |
+| Fix: consultation unsaved-changes guard never switched on (flag set without a rebuild), so back discarded typed notes | Fixed, tested | "unsaved consultation notes are never lost to back" fails without the fix |
+| Platform admin uses the clinic layout: grouped side panel, breadcrumb (Details / New / Edit), account menu, footer; shared `shell_kit.dart` | Implemented, tested | `control_plane_test.dart` "same layout as the clinic", "the account menu shows the role" |
+| Checked on a real phone (gesture navigation and 3-button) | Not yet | Needs the rebuilt debug APKs |

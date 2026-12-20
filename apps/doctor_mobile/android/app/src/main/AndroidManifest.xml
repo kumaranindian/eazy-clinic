@@ -1,6 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Network access to the EazyClinic API. Without it here (not only in
+         the debug manifest) a release build has no network access. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Push messages in the notification bar (ADR 118). Android 13+ asks the
+         user once, after sign-in. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="EazyClinic Doctor"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -30,6 +38,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Push messages that arrive while the app is closed: shown by FCM on
+             the app's channel (created at start-up; the backend names it in
+             every message), with the app's status-bar icon and brand colour. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="eazyclinic_updates" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_eazyclinic" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/ec_notification" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -11,6 +11,10 @@ abstract final class AuthPaths {
   static const String accessDenied = '/access-denied';
   static const String authError = '/auth-error';
 
+  /// Public activation-link page (ADR 117). Open in every auth state: it
+  /// never signs anyone in.
+  static const String activate = '/activate';
+
   /// Query parameter carrying the originally requested location.
   static const String fromParam = 'from';
 
@@ -53,6 +57,7 @@ String? authRedirect({
   String? signedOutLanding,
 }) {
   final path = location.path;
+  if (path == AuthPaths.activate) return null;
   final onAuthScreen = AuthPaths.all.contains(path);
 
   String withFrom(String target) {

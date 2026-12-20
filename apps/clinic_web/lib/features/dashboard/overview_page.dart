@@ -271,6 +271,7 @@ class _OverviewState extends ConsumerState<ClinicOverviewPage> {
           entitlements: ent,
           profile: profile,
           canEdit: can(ClinicPermission.clinicUpdate),
+          canChangePlan: can(ClinicPermission.planManage),
           onRetry: () => ref
             ..invalidate(entitlementsProvider)
             ..invalidate(clinicProfileProvider),
@@ -1408,11 +1409,15 @@ class _PlanCard extends ConsumerWidget {
     required this.profile,
     required this.canEdit,
     required this.onRetry,
+    this.canChangePlan = false,
   });
 
   final AsyncValue<Json> entitlements;
   final AsyncValue<Json> profile;
   final bool canEdit;
+
+  /// `plan.manage`: show the link to the Plan page (ADR 119).
+  final bool canChangePlan;
   final VoidCallback onRetry;
 
   @override
@@ -1449,7 +1454,13 @@ class _PlanCard extends ConsumerWidget {
                       child: statusChip(e['accessLevel']),
                     ),
                   ),
-                for (final u in usageRows(e, t: t)) _UsageBar(u),
+                for (final u in usageRows(e, t: t)) UsageBar(u),
+                if (canChangePlan)
+                  _Link(
+                    t.subscriptionChangePlan,
+                    () => context.go('/clinic/plan'),
+                    keyName: 'plan-change-link',
+                  ),
               ],
             ),
           ),
@@ -1546,8 +1557,9 @@ class _PlanCard extends ConsumerWidget {
   }
 }
 
-class _UsageBar extends StatelessWidget {
-  const _UsageBar(this.u);
+/// One plan limit: label, "used of limit" and a bar (also on the Plan page).
+class UsageBar extends StatelessWidget {
+  const UsageBar(this.u, {super.key});
 
   final UsageRow u;
 

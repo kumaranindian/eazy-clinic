@@ -19,6 +19,7 @@ import '../shared/paged_list.dart';
 import '../shared/table_list_screen.dart';
 import '../shared/ui_helpers.dart';
 import '../shared/ui_kit.dart';
+import 'app_access_section.dart';
 import 'patient_providers.dart';
 
 const List<String> _genders = ['male', 'female', 'other', 'undisclosed'];
@@ -366,6 +367,10 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
   String? _guardianCheck;
   String _consentMethod = _consentMethods.first;
   bool _consent = false;
+
+  /// ADR 117: give app access right after registering (adults with an
+  /// e-mail only; the backend re-checks).
+  bool _appAccess = true;
   bool _loaded = false;
   bool _saving = false;
   String? _error;
@@ -538,7 +543,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
         if (_sameForm(unconfirmed)) {
           final saved = await _send(repo, unconfirmed);
           ref.invalidate(pagedListProvider);
-          if (mounted) context.go('/clinic/patients/${saved['patientId']}');
+          await _afterRegistered(repo, saved);
           return;
         }
         // edited since: a new registration attempt
@@ -558,7 +563,7 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
         try {
           final saved = await _register(repo, review);
           ref.invalidate(pagedListProvider);
-          if (mounted) context.go('/clinic/patients/${saved['patientId']}');
+          await _afterRegistered(repo, saved);
           return;
         } on ApiFailure catch (e) {
           final dupes = e.issues.any(
@@ -581,6 +586,19 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
         });
       }
     }
+  }
+
+  bool get _canOfferAppAccess =>
+      _f.opt('email') != null &&
+      _f.opt('gName') == null &&
+      can(ref, ClinicPermission.patientsLinkAccount);
+
+  Future<void> _afterRegistered(ControlPlaneRepository repo, Json saved) async {
+    if (!mounted) return;
+    final id = '${saved['patientId']}';
+    final give = _appAccess && _canOfferAppAccess;
+    context.go('/clinic/patients/$id');
+    if (give) await giveAppAccess(context, repo, id);
   }
 
   /// Runs the duplicate check. Returns the review to send, null when there
@@ -1025,6 +1043,17 @@ class _PatientFormState extends ConsumerState<PatientFormPage> {
                         subtitle: Text(t.patientConsentLeaveUnticked),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
+                      if (_canOfferAppAccess)
+                        CheckboxListTile(
+                          key: const Key('app-access-check'),
+                          contentPadding: EdgeInsets.zero,
+                          value: _appAccess,
+                          onChanged: (v) =>
+                              setState(() => _appAccess = v ?? false),
+                          title: Text(t.giveAppAccess),
+                          subtitle: Text(t.patientGiveAppAccessHelp),
+                          controlAffinity: ListTileControlAffinity.leading,
+                        ),
                     ],
                   ),
                 ),

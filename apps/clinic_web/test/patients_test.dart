@@ -71,6 +71,7 @@ FakeRepo _repo(
   Map<String, Object?>? patient,
   Map<String, List<Map<String, Object?>>> lists = const {},
   Map<String, Object?> Function(String method, String path, Object? body)? send,
+  Map<String, Object?> appAccess = const {'status': 'none'},
 }) {
   final r = FakeRepo();
   r.on('entitlements', (a, n) => entitlementsJson());
@@ -110,6 +111,7 @@ FakeRepo _repo(
     if (path.endsWith('/emergency-contacts')) {
       return {'contacts': <Object?>[]};
     }
+    if (path.endsWith('/app-access')) return appAccess;
     if (path.startsWith('/patients/')) return patient ?? _patient();
     return ownerAccess(path);
   });
@@ -943,6 +945,106 @@ void main() {
       expect(find.text('Linked to a patient account'), findsOneWidget);
       expect(find.text('Issue link code'), findsNothing);
       expect(find.text('Unlink account'), findsOneWidget);
+    });
+
+    group('app access (ADR 117)', () {
+      Map<String, Object?> grant(String status) => {
+        'patientId': 'pt_1',
+        'email': 'asha@example.test',
+        'status': status,
+        'effectiveStatus': status,
+        'expiresAt': '2026-06-08T10:00:00Z',
+      };
+
+      testWidgets('giving app access reports the e-mail and the backup link', (
+        t,
+      ) async {
+        final sent = <(String, String, Object?)>[];
+        final repo = _repo(
+          _frontDesk,
+          send: (m, p, b) {
+            sent.add((m, p, b));
+            return {
+              ...grant('pending'),
+              'activationPath': '/activate?token=ecpat_secret',
+              'delivery': {'status': 'email_sent'},
+            };
+          },
+        );
+        await open(t, _app(repo), '/clinic/patients/pt_1');
+        await t.tap(find.text('Identity'));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('app-access-none')), findsOneWidget);
+        await t.tap(find.text('Give app access'));
+        await t.pumpAndSettle();
+        expect(sent.single.$2, '/patients/pt_1/app-access');
+        expect(
+          find.byKey(const Key('invite-delivery-email_sent')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('ecpat_secret'), findsOneWidget);
+      });
+
+      testWidgets('an existing login is told to accept; nothing was e-mailed', (
+        t,
+      ) async {
+        final repo = _repo(
+          _frontDesk,
+          send: (m, p, b) => {
+            ...grant('pending'),
+            'activationPath': '/activate?token=ecpat_x',
+            'delivery': {'status': 'existing_login'},
+          },
+        );
+        await open(t, _app(repo), '/clinic/patients/pt_1');
+        await t.tap(find.text('Identity'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Give app access'));
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const Key('invite-delivery-existing_login')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('must accept'), findsOneWidget);
+      });
+
+      testWidgets('a pending grant can be resent or withdrawn after asking', (
+        t,
+      ) async {
+        final sent = <(String, String, Object?)>[];
+        final repo = _repo(
+          _frontDesk,
+          appAccess: grant('pending'),
+          send: (m, p, b) {
+            sent.add((m, p, b));
+            return grant('revoked');
+          },
+        );
+        await open(t, _app(repo), '/clinic/patients/pt_1');
+        await t.tap(find.text('Identity'));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('app-access-pending')), findsOneWidget);
+        expect(find.text('Give app access'), findsNothing);
+        expect(find.text('Resend'), findsOneWidget);
+        await t.tap(find.text('Withdraw'));
+        await t.pumpAndSettle();
+        expect(sent, isEmpty, reason: 'asks first');
+        await t.tap(find.text('Withdraw').last);
+        await t.pumpAndSettle();
+        expect(sent.single.$2, '/patients/pt_1/app-access/revoke');
+      });
+
+      testWidgets('without an e-mail there is nothing to give', (t) async {
+        final repo = _repo(_frontDesk, patient: {..._patient(), 'email': null});
+        await open(t, _app(repo), '/clinic/patients/pt_1');
+        await t.tap(find.text('Identity'));
+        await t.pumpAndSettle();
+        expect(find.text('Give app access'), findsNothing);
+        expect(
+          find.text('Add an email address to give app access.'),
+          findsOneWidget,
+        );
+      });
     });
   });
 }

@@ -30,6 +30,7 @@ class ClinicalRepository {
       'POST' => await _api.post(path, body: body, headers: headers),
       'PATCH' => await _api.patch(path, body: body),
       'PUT' => await _api.put(path, body: body),
+      'DELETE' => await _api.delete(path),
       _ => throw ArgumentError('Unsupported method $method'),
     };
     return r.data is Map ? r.map : const {};

@@ -29,6 +29,7 @@ import 'countries/country_directory.dart';
 import 'countries/country_service.dart';
 import 'dashboard/dashboard_service.dart';
 import 'entitlements/entitlement_service.dart';
+import 'plan_requests/plan_change_service.dart';
 import 'plans/plan_service.dart';
 import 'subscriptions/subscription_service.dart';
 import 'tenants/tenant_service.dart';
@@ -63,6 +64,13 @@ class PlatformModule {
     applications = ApplicationService(store, audit, clock: clock);
     tenants = TenantService(store, audit, subscriptions, clock: clock);
     entitlements = EntitlementService(store, clock: clock);
+    planChanges = PlanChangeService(
+      store,
+      audit,
+      subscriptions,
+      entitlements,
+      clock: clock,
+    );
     dashboard = DashboardService(store, audit, clock: clock);
     countryDirectory = CountryDirectory(store, clock: clock);
     complianceProfiles = ComplianceProfileService(store, audit, clock: clock);
@@ -94,6 +102,9 @@ class PlatformModule {
   late final ApplicationService applications;
   late final TenantService tenants;
   late final EntitlementService entitlements;
+
+  /// Clinic requests to move to another plan (ADR 119); decided here.
+  late final PlanChangeService planChanges;
   late final DashboardService dashboard;
   late final CountryDirectory countryDirectory;
   late final CountryService countries;
@@ -214,7 +225,10 @@ class PlatformModule {
     r.get(
       '$_p/dashboard',
       _secured(
-        (Request req) async => ok(req, await dashboard.build()),
+        (Request req) async => ok(req, {
+          ...await dashboard.build(),
+          'planChangeRequests': {'pending': await planChanges.pendingCount()},
+        }),
         permission: Permission.readDashboard,
       ),
     );
@@ -978,6 +992,82 @@ class PlatformModule {
           req,
           jsonSafe(
             await subscriptions.cancel(
+              _id(id),
+              _actor(req),
+              reason: _reason(await _body(req)),
+              requestId: _rid(req),
+            ),
+          ),
+        ),
+        permission: Permission.manageSubscriptions,
+        write: true,
+      ),
+    );
+
+    // Platform: plan change requests from clinics (ADR 119)
+    r.get(
+      '$_p/plan-change-requests',
+      _secured((Request req) async {
+        final status = _query(req, 'status');
+        if (status != null && !PlanChangeStatus.all.contains(status)) {
+          throw const ApiException.badRequest(
+            'status has an unsupported value.',
+          );
+        }
+        final tenantId = _query(req, 'tenantId');
+        final page = await planChanges.list(
+          req,
+          status: status,
+          tenantId: tenantId == null ? null : _id(tenantId),
+        );
+        return _list(
+          req,
+          page,
+          (d) =>
+              jsonSafe(PlanChangeService.present(d.data))!
+                  as Map<String, Object?>,
+        );
+      }, permission: Permission.readSubscriptions),
+    );
+    r.get(
+      '$_p/plan-change-requests/<id>',
+      _secured(
+        (Request req, String id) async =>
+            ok(req, jsonSafe(await planChanges.detail(_id(id)))),
+        permission: Permission.readSubscriptions,
+      ),
+    );
+    r.post(
+      '$_p/plan-change-requests/<id>/approve',
+      _secured(
+        (Request req, String id) async {
+          final body = await _optionalBody(req);
+          final note = body.isEmpty
+              ? null
+              : _reason(body, field: 'note', required: false);
+          return ok(
+            req,
+            jsonSafe(
+              await planChanges.approve(
+                _id(id),
+                _actor(req),
+                note: (note == null || note.isEmpty) ? null : note,
+                requestId: _rid(req),
+              ),
+            ),
+          );
+        },
+        permission: Permission.manageSubscriptions,
+        write: true,
+      ),
+    );
+    r.post(
+      '$_p/plan-change-requests/<id>/reject',
+      _secured(
+        (Request req, String id) async => ok(
+          req,
+          jsonSafe(
+            await planChanges.reject(
               _id(id),
               _actor(req),
               reason: _reason(await _body(req)),

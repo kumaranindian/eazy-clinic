@@ -160,6 +160,127 @@ void main() {
         ),
       );
     });
+
+    test('lookupByEmail reports uid, verification and password', () async {
+      late Map<String, Object?> sent;
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient((r) async {
+          expect(r.url.path, '/v1/projects/p/accounts:lookup');
+          sent = jsonDecode(r.body) as Map<String, Object?>;
+          return http.Response(
+            jsonEncode({
+              'users': [
+                {
+                  'localId': 'u9',
+                  'email': 'a@b.co',
+                  'emailVerified': true,
+                  'passwordHash': 'x',
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      final rec = await admin.lookupByEmail('a@b.co');
+      expect(sent, {
+        'email': ['a@b.co'],
+      });
+      expect(rec!.uid, 'u9');
+      expect(rec.emailVerified, isTrue);
+      expect(rec.hasPassword, isTrue);
+    });
+
+    test('a login without a password is reported as such', () async {
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'users': [
+                {'localId': 'u9', 'email': 'a@b.co'},
+              ],
+            }),
+            200,
+          ),
+        ),
+      );
+      expect((await admin.lookupByEmail('a@b.co'))!.hasPassword, isFalse);
+    });
+
+    test('createUser posts an unverified, password-less account', () async {
+      late http.Request req;
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient((r) async {
+          req = r;
+          return http.Response(jsonEncode({'localId': 'new1'}), 200);
+        }),
+      );
+      expect(await admin.createUser(email: 'a@b.co', displayName: 'A'), 'new1');
+      expect(req.url.path, '/v1/projects/p/accounts');
+      final body = jsonDecode(req.body) as Map<String, Object?>;
+      expect(body, {
+        'email': 'a@b.co',
+        'emailVerified': false,
+        'displayName': 'A',
+      });
+      expect(body.containsKey('password'), isFalse);
+    });
+
+    test('createUser maps EMAIL_EXISTS', () async {
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'error': {'message': 'EMAIL_EXISTS'},
+            }),
+            400,
+          ),
+        ),
+      );
+      await expectLater(
+        admin.createUser(email: 'a@b.co'),
+        throwsA(isA<AuthAdminEmailExists>()),
+      );
+    });
+
+    test('sendPasswordSetupEmail asks Firebase for a reset e-mail', () async {
+      late http.Request req;
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient((r) async {
+          req = r;
+          return http.Response('{}', 200);
+        }),
+      );
+      await admin.sendPasswordSetupEmail('a@b.co');
+      expect(req.url.path, '/v1/projects/p/accounts:sendOobCode');
+      expect(jsonDecode(req.body), {
+        'requestType': 'PASSWORD_RESET',
+        'email': 'a@b.co',
+      });
+    });
+
+    test('setPassword maps WEAK_PASSWORD', () async {
+      final admin = IdentityToolkitAuthAdmin(
+        projectId: 'p',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'error': {'message': 'WEAK_PASSWORD : too short'},
+            }),
+            400,
+          ),
+        ),
+      );
+      await expectLater(
+        admin.setPassword('u1', 'x'),
+        throwsA(isA<AuthAdminWeakPassword>()),
+      );
+    });
   });
 
   group('GoogleSigningKeyProvider', () {

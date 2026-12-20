@@ -70,7 +70,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
               ],
             )
-          : null,
+          // ADR 117: accounts are created by the clinic, which sends an
+          // e-mail to choose the first password; the same reset flow
+          // also works when that e-mail has expired.
+          : Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(context.l10n.firstTimeHere),
+                TextButton(
+                  onPressed: _submitting
+                      ? null
+                      : () => context.go(AuthPaths.forgotPassword),
+                  child: Text(context.l10n.setYourPassword),
+                ),
+              ],
+            ),
       child: Form(
         key: _formKey,
         child: AutofillGroup(

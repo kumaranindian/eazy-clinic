@@ -299,6 +299,59 @@ void main() {
       expect(api.logoutCalls, 1);
     });
 
+    test(
+      'the before-sign-out hook runs first, while the session works',
+      () async {
+        final repo = FakeAuthRepository(initial: testUser);
+        final api = FakeAuthApi()..sessions = [activeSession()];
+        final order = <String>[];
+        final c = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            authApiProvider.overrideWithValue(api),
+            appAudienceProvider.overrideWithValue(AppAudience.patient),
+            verificationCooldownStoreProvider.overrideWithValue(
+              FakeCooldownStore(),
+            ),
+            beforeSignOutProvider.overrideWithValue(() async {
+              order.add('hook (logout calls: ${api.logoutCalls})');
+            }),
+          ],
+        );
+        addTearDown(c.dispose);
+        c.read(authControllerProvider);
+        await settle();
+        await c.read(authControllerProvider.notifier).signOut();
+        expect(order, ['hook (logout calls: 0)']);
+        expect(api.logoutCalls, 1);
+        expect(c.read(authControllerProvider), isA<Unauthenticated>());
+      },
+    );
+
+    test('a failing before-sign-out hook never blocks signing out', () async {
+      final repo = FakeAuthRepository(initial: testUser);
+      final api = FakeAuthApi()..sessions = [activeSession()];
+      final c = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          authApiProvider.overrideWithValue(api),
+          appAudienceProvider.overrideWithValue(AppAudience.patient),
+          verificationCooldownStoreProvider.overrideWithValue(
+            FakeCooldownStore(),
+          ),
+          beforeSignOutProvider.overrideWithValue(
+            () async => throw StateError('offline'),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.read(authControllerProvider);
+      await settle();
+      await c.read(authControllerProvider.notifier).signOut();
+      expect(repo.signOutCalls, 1);
+      expect(c.read(authControllerProvider), isA<Unauthenticated>());
+    });
+
     test('backend logout failure still signs out', () async {
       final (c, repo, api) = await signedIn();
       api.logoutFails = true;

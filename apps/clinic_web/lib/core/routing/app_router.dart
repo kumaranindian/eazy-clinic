@@ -9,6 +9,7 @@ import '../../features/clinic_admin/branches_pages.dart';
 import '../../features/clinic_admin/clinic_shell.dart';
 import '../../features/clinic_admin/doctors_pages.dart';
 import '../../features/clinic_admin/overview_pages.dart';
+import '../../features/clinic_admin/plan_page.dart';
 import '../../features/clinic_admin/settings_page.dart';
 import '../../features/clinic_admin/staff_pages.dart';
 import '../../features/communications/notification_pages.dart';
@@ -32,6 +33,7 @@ import '../../features/platform/applications_pages.dart';
 import '../../features/platform/audit_page.dart';
 import '../../features/platform/countries_pages.dart';
 import '../../features/platform/dashboard_page.dart';
+import '../../features/platform/plan_requests_pages.dart';
 import '../../features/platform/plans_pages.dart';
 import '../../features/platform/platform_shell.dart';
 import '../../features/platform/subscriptions_pages.dart';
@@ -384,6 +386,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/clinic/access',
             builder: (context, state) => const AccessPage(),
           ),
+          GoRoute(
+            path: '/clinic/plan',
+            builder: (context, state) => const PlanPage(),
+          ),
         ],
       ),
       ShellRoute(
@@ -440,6 +446,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => SubscriptionDetailPage(
               subscriptionId: state.pathParameters['id']!,
             ),
+          ),
+          GoRoute(
+            path: '/platform/plan-requests',
+            builder: (context, state) => const PlanRequestsPage(),
+          ),
+          GoRoute(
+            path: '/platform/plan-requests/:id',
+            builder: (context, state) =>
+                PlanRequestDetailPage(requestId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/platform/compliance',

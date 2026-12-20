@@ -8,7 +8,6 @@ import 'package:backend/features/auth/application/account_service.dart';
 import 'package:backend/features/auth/application/security_event_recorder.dart';
 import 'package:backend/features/auth/application/token_verifier.dart';
 import 'package:backend/features/auth/data/document_platform_user_store.dart';
-import 'package:backend/features/auth/data/firebase_auth_admin.dart';
 import 'package:backend/features/auth/data/membership_access_resolver.dart';
 import 'package:backend/features/auth/domain/platform_user.dart';
 import 'package:backend/features/auth/presentation/auth_routes.dart';
@@ -31,6 +30,9 @@ class PlatformHarness {
     TestClock? clock,
     FcmSender fcm = const UnconfiguredFcmSender(),
     Map<String, MessageProvider> providers = const {},
+    // Phase 4 tests create patient accounts directly; ADR 117 turns that off
+    // in production (see provisioned_login_test.dart).
+    bool allowPatientSelfSignup = true,
   }) : clock = clock ?? TestClock() {
     seedCountries(store);
     final users = DocumentPlatformUserStore(store);
@@ -69,7 +71,9 @@ class PlatformHarness {
       paymentProviders: {'sandbox': sandbox},
       paymentCredentials: MapCredentialResolver(credentials),
       clock: this.clock.call,
+      allowPatientSelfSignup: allowPatientSelfSignup,
     );
+    platform.planChanges.onDecided = clinic.notifyPlanChangeDecided;
     handler = buildApp(
       AppConfig.fromEnvironment({'APP_ENV': 'dev'}),
       AppLogger(minLevel: LogLevel.debug, sink: logs.add),
@@ -121,7 +125,7 @@ class PlatformHarness {
       updatedAt: now,
       platformRole: role,
     ).toMap();
-    authAdmin.records[uid] = const AuthUserRecord(disabled: false);
+    authAdmin.addLogin(uid, '$uid@example.test');
   }
 
   String token(

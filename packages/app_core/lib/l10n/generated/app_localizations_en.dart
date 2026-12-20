@@ -8642,4 +8642,449 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apptNewDateLabel => 'New date';
+
+  @override
+  String get pendingAccessTitle => 'Clinic access waiting for you';
+
+  @override
+  String get pendingAccessStaffHint =>
+      'A clinic added this email to its team. Accept to start working there, or decline if you do not recognise it.';
+
+  @override
+  String get pendingAccessPatientHint =>
+      'A clinic registered you as a patient with this email. Accept to see your visits, prescriptions and reports from that clinic.';
+
+  @override
+  String get pendingAccessAccept => 'Accept';
+
+  @override
+  String get pendingAccessDecline => 'Decline';
+
+  @override
+  String get pendingAccessDeclineTitle => 'Decline this clinic?';
+
+  @override
+  String pendingAccessDeclineMessage(String clinic) {
+    return '$clinic will not get access to your account. The clinic can invite you again later.';
+  }
+
+  @override
+  String pendingAccessAccepted(String clinic) {
+    return 'You are now connected to $clinic.';
+  }
+
+  @override
+  String get pendingAccessDeclined => 'Invitation declined.';
+
+  @override
+  String get pendingAccessActionFailed =>
+      'That did not work. Please try again.';
+
+  @override
+  String get pendingAccessLoadFailed =>
+      'We could not check for clinic invitations.';
+
+  @override
+  String get pendingAccessUnnamedClinic => 'A clinic';
+
+  @override
+  String get pendingAccessAsPatient => 'As a patient';
+
+  @override
+  String pendingAccessAsRole(String role) {
+    return 'As $role';
+  }
+
+  @override
+  String get firstTimeHere => 'First time here?';
+
+  @override
+  String get setYourPassword => 'Set your password';
+
+  @override
+  String get patientNoAccessTitle => 'Your clinic gives you access';
+
+  @override
+  String get patientNoAccessMessage =>
+      'EazyClinic accounts for patients are created by your clinic. Ask the clinic to add your email and give you app access, then use the email they send to set your password.';
+
+  @override
+  String inviteDeliveryEmailSent(String email) {
+    return 'We emailed $email a link to set a password. They then sign in with this email.';
+  }
+
+  @override
+  String inviteDeliveryExistingLogin(String email) {
+    return '$email already has an EazyClinic login, so nothing was emailed. After signing in they see this request and must accept it.';
+  }
+
+  @override
+  String inviteDeliveryNotSent(String email) {
+    return 'No email was sent. Copy the link below and share it with $email.';
+  }
+
+  @override
+  String inviteDeliveryFailed(String email) {
+    return 'The email to $email could not be sent. Copy the link below and share it, or use Resend later.';
+  }
+
+  @override
+  String get inviteLinkHelp =>
+      'Activation link (works once, only for this email):';
+
+  @override
+  String get giveAppAccess => 'Give app access';
+
+  @override
+  String get giveAppAccessHelp =>
+      'Creates a login for this email and emails a link to set the password.';
+
+  @override
+  String get patientGiveAppAccessHelp =>
+      'Lets the patient use the EazyClinic patient app with this email. Adults only.';
+
+  @override
+  String appAccessNotGiven(String reason) {
+    return 'Saved, but app access was not given: $reason';
+  }
+
+  @override
+  String get appAccessSectionTitle => 'App access';
+
+  @override
+  String get appAccessNone => 'This patient does not use the app yet.';
+
+  @override
+  String get appAccessPending =>
+      'Waiting for the patient to set a password or accept.';
+
+  @override
+  String get appAccessLinked => 'Connected to the patient app.';
+
+  @override
+  String get appAccessExpired =>
+      'The activation link expired. Resend to create a new one.';
+
+  @override
+  String get appAccessDeclined => 'The patient declined the connection.';
+
+  @override
+  String get appAccessRevoked => 'App access was withdrawn before it was used.';
+
+  @override
+  String get appAccessResend => 'Resend';
+
+  @override
+  String get appAccessRevoke => 'Withdraw';
+
+  @override
+  String get appAccessRevokeTitle => 'Withdraw app access?';
+
+  @override
+  String get appAccessRevokeMessage =>
+      'The activation link stops working. The patient record is not changed.';
+
+  @override
+  String get appAccessRevokedToast => 'App access withdrawn.';
+
+  @override
+  String get appAccessNeedsEmail => 'Add an email address to give app access.';
+
+  @override
+  String get activateTitle => 'Set up your EazyClinic login';
+
+  @override
+  String activateFor(String email, String clinic) {
+    return '$email · $clinic';
+  }
+
+  @override
+  String get activateChoosePassword => 'Choose a password for this login.';
+
+  @override
+  String get activateSubmit => 'Set password';
+
+  @override
+  String get activateDoneTitle => 'Password set';
+
+  @override
+  String activateDone(String email) {
+    return 'Sign in with $email. The first time, we ask you to confirm your email address.';
+  }
+
+  @override
+  String activateSignInExisting(String email) {
+    return 'This login already has a password. Sign in with $email to continue.';
+  }
+
+  @override
+  String get activateInvalid =>
+      'This link is invalid or has expired. Ask your clinic for a new one.';
+
+  @override
+  String get activateWherePatient =>
+      'Open the EazyClinic Patient app and sign in.';
+
+  @override
+  String get activateWhereDoctor =>
+      'Sign in with the EazyClinic Doctor app or Doctor Workspace on the web.';
+
+  @override
+  String get activateGoToSignIn => 'Go to sign in';
+
+  @override
+  String get navClinicPlan => 'Plan';
+
+  @override
+  String get navPlanRequests => 'Plan requests';
+
+  @override
+  String get planDirectionUpgrade => 'Upgrade';
+
+  @override
+  String get planDirectionDowngrade => 'Downgrade';
+
+  @override
+  String get planDirectionChange => 'Change';
+
+  @override
+  String get clinicPlanTitle => 'Plan';
+
+  @override
+  String get clinicPlanSubtitle =>
+      'What your plan includes, how much of it you use, and the plans you can move to.';
+
+  @override
+  String get clinicPlanRestricted =>
+      'Your clinic\'s access is limited right now. You can still ask for another plan here.';
+
+  @override
+  String clinicPlanPending(String plan, String date) {
+    return 'Your request to move to $plan was sent on $date. The EazyClinic team will review it.';
+  }
+
+  @override
+  String get clinicPlanWithdraw => 'Withdraw request';
+
+  @override
+  String clinicPlanWithdrawConfirm(String plan) {
+    return 'Withdraw your request to move to $plan?';
+  }
+
+  @override
+  String get clinicPlanWithdrawn => 'Request withdrawn';
+
+  @override
+  String get clinicPlanCurrent => 'Current plan';
+
+  @override
+  String get clinicPlanNone =>
+      'Your clinic has no plan at the moment. Choose one below and the EazyClinic team will set it up.';
+
+  @override
+  String get clinicPlanNoPlanName => 'No plan';
+
+  @override
+  String get clinicPlanUsage => 'Usage';
+
+  @override
+  String get clinicPlanOthers => 'Other plans';
+
+  @override
+  String get clinicPlanNoOthers => 'No other plans are available right now.';
+
+  @override
+  String get clinicPlanRequestUpgrade => 'Request upgrade';
+
+  @override
+  String get clinicPlanRequestDowngrade => 'Request downgrade';
+
+  @override
+  String get clinicPlanRequestChange => 'Request this plan';
+
+  @override
+  String clinicPlanExceeds(String limits) {
+    return 'You already use more than this plan allows: $limits.';
+  }
+
+  @override
+  String clinicPlanLoses(String features) {
+    return 'Not included in this plan: $features.';
+  }
+
+  @override
+  String clinicPlanDialogTitle(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'upgrade': 'Request an upgrade',
+      'downgrade': 'Request a downgrade',
+      'other': 'Request a plan change',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String clinicPlanDialogBody(String from, String to) {
+    return 'We will ask the EazyClinic team to move your clinic from $from to $to. Nothing changes until they approve it.';
+  }
+
+  @override
+  String get clinicPlanPaymentNote =>
+      'A plan change does not renew or pay for your subscription. The EazyClinic team will contact you about any payment.';
+
+  @override
+  String get clinicPlanNoteLabel => 'Message to the EazyClinic team (optional)';
+
+  @override
+  String get clinicPlanSend => 'Send request';
+
+  @override
+  String get clinicPlanSent => 'Request sent to the EazyClinic team';
+
+  @override
+  String get clinicPlanHistory => 'Requests';
+
+  @override
+  String get clinicPlanHistoryEmpty => 'No plan change requests yet.';
+
+  @override
+  String clinicPlanFromTo(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String clinicPlanDecisionNote(String note) {
+    return 'Note from the EazyClinic team: $note';
+  }
+
+  @override
+  String get clinicPlanViewPlans => 'View plans';
+
+  @override
+  String get planRequestsTitle => 'Plan change requests';
+
+  @override
+  String get planRequestsSubtitle =>
+      'Clinics asking to move to another plan. Approving changes the plan at once; payment is handled separately.';
+
+  @override
+  String get planRequestsNounMany => 'requests';
+
+  @override
+  String get planRequestsNounOne => 'request';
+
+  @override
+  String get planRequestsEmptyTitle => 'No plan change requests';
+
+  @override
+  String get planRequestsEmptyMessage =>
+      'Requests that clinics send from their Plan page appear here.';
+
+  @override
+  String planRequestRowSemantic(String clinic, String status) {
+    return 'Plan change request from $clinic, $status';
+  }
+
+  @override
+  String get planRequestChange => 'Change';
+
+  @override
+  String get planRequestRequestedBy => 'Requested by';
+
+  @override
+  String get planRequestSent => 'Sent';
+
+  @override
+  String planRequestDetailTitle(String clinic) {
+    return '$clinic: plan change';
+  }
+
+  @override
+  String get planRequestApprove => 'Approve';
+
+  @override
+  String get planRequestReject => 'Reject';
+
+  @override
+  String get planRequestApproveTitle => 'Approve plan change';
+
+  @override
+  String planRequestApproveBody(String clinic, String plan) {
+    return '$clinic moves to $plan now. Price, limits and features come from the plan; the subscription\'s status and dates stay as they are.';
+  }
+
+  @override
+  String get planRequestNoteForClinic => 'Note for the clinic (optional)';
+
+  @override
+  String get planRequestApproved => 'Plan changed';
+
+  @override
+  String get planRequestRejectTitle => 'Reject plan change';
+
+  @override
+  String get planRequestRejectMessage =>
+      'The clinic sees this reason on its Plan page.';
+
+  @override
+  String get planRequestRejected => 'Request rejected';
+
+  @override
+  String get planRequestPlanMoved =>
+      'The clinic\'s plan has changed since this request was sent.';
+
+  @override
+  String planRequestExceedsWarn(String limits) {
+    return 'The clinic uses more than the requested plan allows ($limits). Approving removes nothing, but new records of that kind are refused until usage is within the limit.';
+  }
+
+  @override
+  String planRequestLosesWarn(String features) {
+    return 'These features stop working for the clinic: $features.';
+  }
+
+  @override
+  String get planRequestDetails => 'Request';
+
+  @override
+  String get planRequestCurrentNow => 'Plan now';
+
+  @override
+  String get planRequestRequested => 'Requested plan';
+
+  @override
+  String get planRequestSubscription => 'Subscription';
+
+  @override
+  String get planRequestClinicNote => 'Message from the clinic';
+
+  @override
+  String get planRequestUsageNow => 'Usage now against the requested plan';
+
+  @override
+  String planRequestUsageOf(String used, String limit) {
+    return '$used of $limit';
+  }
+
+  @override
+  String get planRequestDecision => 'Decision';
+
+  @override
+  String get platformStatPlanRequests => 'Plan requests waiting';
+
+  @override
+  String platformPlanRequestsWaiting(String count) {
+    return 'Waiting for a decision: $count';
+  }
+
+  @override
+  String get backAgainToExit => 'Press back again to exit';
+
+  @override
+  String get platformNavSectionClinics => 'Clinics';
+
+  @override
+  String get platformNavSectionPlans => 'Plans & billing';
+
+  @override
+  String get platformNavSectionPlatform => 'Platform';
 }

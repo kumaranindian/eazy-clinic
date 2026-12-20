@@ -22,7 +22,12 @@ void main() {
     p = PortalClinic(h);
     await p.init();
     // a confirmed visit on Tuesday 2 June 09:00 IST (03:30 UTC)
+    // the booking's own "appointment booked" messages are not what these
+    // tests are about
+    final hook = h.clinic.scheduling.onEvent;
+    h.clinic.scheduling.onEvent = null;
     final a = await h.bookOk('recep', p.k.c.body());
+    h.clinic.scheduling.onEvent = hook;
     apptId = a['appointmentId']! as String;
     expect(a['status'], 'confirmed');
     await h.okData(

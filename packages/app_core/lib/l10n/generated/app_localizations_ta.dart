@@ -8745,4 +8745,457 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get apptNewDateLabel => 'புதிய தேதி';
+
+  @override
+  String get pendingAccessTitle =>
+      'உங்களுக்காக கிளினிக் அணுகல் காத்திருக்கிறது';
+
+  @override
+  String get pendingAccessStaffHint =>
+      'ஒரு கிளினிக் இந்த மின்னஞ்சலைத் தனது குழுவில் சேர்த்துள்ளது. அங்கு பணியைத் தொடங்க ஏற்கவும், அல்லது தெரியாவிட்டால் நிராகரிக்கவும்.';
+
+  @override
+  String get pendingAccessPatientHint =>
+      'ஒரு கிளினிக் இந்த மின்னஞ்சலுடன் உங்களை நோயாளியாகப் பதிவு செய்துள்ளது. அந்தக் கிளினிக்கின் வருகைகள், மருந்துச்சீட்டுகள், அறிக்கைகளைப் பார்க்க ஏற்கவும்.';
+
+  @override
+  String get pendingAccessAccept => 'ஏற்கவும்';
+
+  @override
+  String get pendingAccessDecline => 'நிராகரிக்கவும்';
+
+  @override
+  String get pendingAccessDeclineTitle => 'இந்தக் கிளினிக்கை நிராகரிக்கவா?';
+
+  @override
+  String pendingAccessDeclineMessage(String clinic) {
+    return '$clinic உங்கள் கணக்கை அணுக முடியாது. கிளினிக் பின்னர் மீண்டும் அழைக்கலாம்.';
+  }
+
+  @override
+  String pendingAccessAccepted(String clinic) {
+    return 'நீங்கள் இப்போது $clinic உடன் இணைந்துள்ளீர்கள்.';
+  }
+
+  @override
+  String get pendingAccessDeclined => 'அழைப்பு நிராகரிக்கப்பட்டது.';
+
+  @override
+  String get pendingAccessActionFailed =>
+      'அது வேலை செய்யவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get pendingAccessLoadFailed =>
+      'கிளினிக் அழைப்புகளைச் சரிபார்க்க முடியவில்லை.';
+
+  @override
+  String get pendingAccessUnnamedClinic => 'ஒரு கிளினிக்';
+
+  @override
+  String get pendingAccessAsPatient => 'நோயாளியாக';
+
+  @override
+  String pendingAccessAsRole(String role) {
+    return '$role ஆக';
+  }
+
+  @override
+  String get firstTimeHere => 'முதல் முறையா?';
+
+  @override
+  String get setYourPassword => 'உங்கள் கடவுச்சொல்லை அமைக்கவும்';
+
+  @override
+  String get patientNoAccessTitle => 'உங்கள் கிளினிக் அணுகலை வழங்குகிறது';
+
+  @override
+  String get patientNoAccessMessage =>
+      'நோயாளிகளுக்கான EazyClinic கணக்குகளை உங்கள் கிளினிக் உருவாக்குகிறது. உங்கள் மின்னஞ்சலைச் சேர்த்து ஆப் அணுகல் தருமாறு கிளினிக்கிடம் கேளுங்கள், பின்னர் அவர்கள் அனுப்பும் மின்னஞ்சல் மூலம் கடவுச்சொல்லை அமைக்கவும்.';
+
+  @override
+  String inviteDeliveryEmailSent(String email) {
+    return 'கடவுச்சொல்லை அமைக்கும் இணைப்பை $email க்கு மின்னஞ்சல் செய்தோம். பின்னர் அவர்கள் இந்த மின்னஞ்சலுடன் உள்நுழைவார்கள்.';
+  }
+
+  @override
+  String inviteDeliveryExistingLogin(String email) {
+    return '$email க்கு ஏற்கனவே EazyClinic உள்நுழைவு உள்ளது, எனவே மின்னஞ்சல் அனுப்பப்படவில்லை. உள்நுழைந்ததும் இந்தக் கோரிக்கையைப் பார்த்து ஏற்க வேண்டும்.';
+  }
+
+  @override
+  String inviteDeliveryNotSent(String email) {
+    return 'மின்னஞ்சல் அனுப்பப்படவில்லை. கீழே உள்ள இணைப்பை நகலெடுத்து $email உடன் பகிரவும்.';
+  }
+
+  @override
+  String inviteDeliveryFailed(String email) {
+    return '$email க்கு மின்னஞ்சல் அனுப்ப முடியவில்லை. கீழே உள்ள இணைப்பை நகலெடுத்துப் பகிரவும், அல்லது பின்னர் மீண்டும் அனுப்பவும்.';
+  }
+
+  @override
+  String get inviteLinkHelp =>
+      'செயல்படுத்தும் இணைப்பு (ஒருமுறை, இந்த மின்னஞ்சலுக்கு மட்டும்):';
+
+  @override
+  String get giveAppAccess => 'ஆப் அணுகல் வழங்கு';
+
+  @override
+  String get giveAppAccessHelp =>
+      'இந்த மின்னஞ்சலுக்கு உள்நுழைவை உருவாக்கி, கடவுச்சொல் அமைக்கும் இணைப்பை மின்னஞ்சல் செய்கிறது.';
+
+  @override
+  String get patientGiveAppAccessHelp =>
+      'இந்த மின்னஞ்சலுடன் நோயாளி EazyClinic நோயாளர் ஆப்பைப் பயன்படுத்த அனுமதிக்கிறது. பெரியவர்களுக்கு மட்டும்.';
+
+  @override
+  String appAccessNotGiven(String reason) {
+    return 'சேமிக்கப்பட்டது, ஆனால் ஆப் அணுகல் வழங்கப்படவில்லை: $reason';
+  }
+
+  @override
+  String get appAccessSectionTitle => 'ஆப் அணுகல்';
+
+  @override
+  String get appAccessNone => 'இந்த நோயாளி இன்னும் ஆப்பைப் பயன்படுத்தவில்லை.';
+
+  @override
+  String get appAccessPending =>
+      'நோயாளி கடவுச்சொல் அமைக்க அல்லது ஏற்கக் காத்திருக்கிறது.';
+
+  @override
+  String get appAccessLinked => 'நோயாளர் ஆப்புடன் இணைக்கப்பட்டுள்ளது.';
+
+  @override
+  String get appAccessExpired =>
+      'செயல்படுத்தும் இணைப்பு காலாவதியானது. புதியதை உருவாக்க மீண்டும் அனுப்பவும்.';
+
+  @override
+  String get appAccessDeclined => 'நோயாளி இணைப்பை நிராகரித்தார்.';
+
+  @override
+  String get appAccessRevoked =>
+      'பயன்படுத்தும் முன் ஆப் அணுகல் திரும்பப் பெறப்பட்டது.';
+
+  @override
+  String get appAccessResend => 'மீண்டும் அனுப்பு';
+
+  @override
+  String get appAccessRevoke => 'திரும்பப் பெறு';
+
+  @override
+  String get appAccessRevokeTitle => 'ஆப் அணுகலைத் திரும்பப் பெறவா?';
+
+  @override
+  String get appAccessRevokeMessage =>
+      'செயல்படுத்தும் இணைப்பு வேலை செய்யாது. நோயாளி பதிவு மாறாது.';
+
+  @override
+  String get appAccessRevokedToast => 'ஆப் அணுகல் திரும்பப் பெறப்பட்டது.';
+
+  @override
+  String get appAccessNeedsEmail =>
+      'ஆப் அணுகல் வழங்க மின்னஞ்சல் முகவரியைச் சேர்க்கவும்.';
+
+  @override
+  String get activateTitle => 'உங்கள் EazyClinic உள்நுழைவை அமைக்கவும்';
+
+  @override
+  String activateFor(String email, String clinic) {
+    return '$email · $clinic';
+  }
+
+  @override
+  String get activateChoosePassword =>
+      'இந்த உள்நுழைவுக்கு ஒரு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get activateSubmit => 'கடவுச்சொல்லை அமை';
+
+  @override
+  String get activateDoneTitle => 'கடவுச்சொல் அமைக்கப்பட்டது';
+
+  @override
+  String activateDone(String email) {
+    return '$email உடன் உள்நுழையவும். முதல் முறை உங்கள் மின்னஞ்சல் முகவரியை உறுதிப்படுத்தக் கேட்போம்.';
+  }
+
+  @override
+  String activateSignInExisting(String email) {
+    return 'இந்த உள்நுழைவுக்கு ஏற்கனவே கடவுச்சொல் உள்ளது. தொடர $email உடன் உள்நுழையவும்.';
+  }
+
+  @override
+  String get activateInvalid =>
+      'இந்த இணைப்பு தவறானது அல்லது காலாவதியானது. உங்கள் கிளினிக்கிடம் புதியதைக் கேளுங்கள்.';
+
+  @override
+  String get activateWherePatient =>
+      'EazyClinic நோயாளர் ஆப்பைத் திறந்து உள்நுழையவும்.';
+
+  @override
+  String get activateWhereDoctor =>
+      'EazyClinic மருத்துவர் ஆப் அல்லது இணையத்தில் Doctor Workspace மூலம் உள்நுழையவும்.';
+
+  @override
+  String get activateGoToSignIn => 'உள்நுழைவுக்குச் செல்';
+
+  @override
+  String get navClinicPlan => 'திட்டம்';
+
+  @override
+  String get navPlanRequests => 'திட்ட கோரிக்கைகள்';
+
+  @override
+  String get planDirectionUpgrade => 'மேம்படுத்தல்';
+
+  @override
+  String get planDirectionDowngrade => 'குறைத்தல்';
+
+  @override
+  String get planDirectionChange => 'மாற்றம்';
+
+  @override
+  String get clinicPlanTitle => 'திட்டம்';
+
+  @override
+  String get clinicPlanSubtitle =>
+      'உங்கள் திட்டத்தில் என்ன உள்ளது, எவ்வளவு பயன்படுத்துகிறீர்கள், நீங்கள் மாறக்கூடிய திட்டங்கள்.';
+
+  @override
+  String get clinicPlanRestricted =>
+      'உங்கள் கிளினிக்கின் அணுகல் தற்போது வரம்பிடப்பட்டுள்ளது. இங்கே வேறு திட்டத்தைக் கோரலாம்.';
+
+  @override
+  String clinicPlanPending(String plan, String date) {
+    return '$plan திட்டத்திற்கு மாறும் உங்கள் கோரிக்கை $date அன்று அனுப்பப்பட்டது. EazyClinic குழு அதை மதிப்பாய்வு செய்யும்.';
+  }
+
+  @override
+  String get clinicPlanWithdraw => 'கோரிக்கையைத் திரும்பப் பெறு';
+
+  @override
+  String clinicPlanWithdrawConfirm(String plan) {
+    return '$plan திட்டத்திற்கு மாறும் கோரிக்கையைத் திரும்பப் பெறவா?';
+  }
+
+  @override
+  String get clinicPlanWithdrawn => 'கோரிக்கை திரும்பப் பெறப்பட்டது';
+
+  @override
+  String get clinicPlanCurrent => 'தற்போதைய திட்டம்';
+
+  @override
+  String get clinicPlanNone =>
+      'தற்போது உங்கள் கிளினிக்கிற்கு திட்டம் இல்லை. கீழே ஒன்றைத் தேர்வுசெய்யுங்கள்; EazyClinic குழு அதை அமைக்கும்.';
+
+  @override
+  String get clinicPlanNoPlanName => 'திட்டம் இல்லை';
+
+  @override
+  String get clinicPlanUsage => 'பயன்பாடு';
+
+  @override
+  String get clinicPlanOthers => 'பிற திட்டங்கள்';
+
+  @override
+  String get clinicPlanNoOthers => 'தற்போது வேறு திட்டங்கள் இல்லை.';
+
+  @override
+  String get clinicPlanRequestUpgrade => 'மேம்படுத்தலைக் கோரு';
+
+  @override
+  String get clinicPlanRequestDowngrade => 'குறைப்பைக் கோரு';
+
+  @override
+  String get clinicPlanRequestChange => 'இந்தத் திட்டத்தைக் கோரு';
+
+  @override
+  String clinicPlanExceeds(String limits) {
+    return 'இந்தத் திட்டம் அனுமதிப்பதை விட அதிகமாக ஏற்கனவே பயன்படுத்துகிறீர்கள்: $limits.';
+  }
+
+  @override
+  String clinicPlanLoses(String features) {
+    return 'இந்தத் திட்டத்தில் இல்லை: $features.';
+  }
+
+  @override
+  String clinicPlanDialogTitle(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'upgrade': 'மேம்படுத்தலைக் கோருங்கள்',
+      'downgrade': 'குறைப்பைக் கோருங்கள்',
+      'other': 'திட்ட மாற்றத்தைக் கோருங்கள்',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String clinicPlanDialogBody(String from, String to) {
+    return 'உங்கள் கிளினிக்கை $from இலிருந்து $to க்கு மாற்ற EazyClinic குழுவிடம் கேட்போம். அவர்கள் ஒப்புதல் அளிக்கும் வரை எதுவும் மாறாது.';
+  }
+
+  @override
+  String get clinicPlanPaymentNote =>
+      'திட்ட மாற்றம் உங்கள் சந்தாவைப் புதுப்பிக்கவோ செலுத்தவோ செய்யாது. கட்டணம் குறித்து EazyClinic குழு உங்களைத் தொடர்புகொள்ளும்.';
+
+  @override
+  String get clinicPlanNoteLabel =>
+      'EazyClinic குழுவுக்கு செய்தி (விருப்பத்தேர்வு)';
+
+  @override
+  String get clinicPlanSend => 'கோரிக்கையை அனுப்பு';
+
+  @override
+  String get clinicPlanSent => 'கோரிக்கை EazyClinic குழுவுக்கு அனுப்பப்பட்டது';
+
+  @override
+  String get clinicPlanHistory => 'கோரிக்கைகள்';
+
+  @override
+  String get clinicPlanHistoryEmpty =>
+      'இதுவரை திட்ட மாற்றக் கோரிக்கைகள் இல்லை.';
+
+  @override
+  String clinicPlanFromTo(String from, String to) {
+    return '$from → $to';
+  }
+
+  @override
+  String clinicPlanDecisionNote(String note) {
+    return 'EazyClinic குழுவின் குறிப்பு: $note';
+  }
+
+  @override
+  String get clinicPlanViewPlans => 'திட்டங்களைக் காண்க';
+
+  @override
+  String get planRequestsTitle => 'திட்ட மாற்றக் கோரிக்கைகள்';
+
+  @override
+  String get planRequestsSubtitle =>
+      'வேறு திட்டத்திற்கு மாறக் கோரும் கிளினிக்குகள். ஒப்புதல் அளித்தால் திட்டம் உடனே மாறும்; கட்டணம் தனியாகக் கையாளப்படும்.';
+
+  @override
+  String get planRequestsNounMany => 'கோரிக்கைகள்';
+
+  @override
+  String get planRequestsNounOne => 'கோரிக்கை';
+
+  @override
+  String get planRequestsEmptyTitle => 'திட்ட மாற்றக் கோரிக்கைகள் இல்லை';
+
+  @override
+  String get planRequestsEmptyMessage =>
+      'கிளினிக்குகள் தங்கள் திட்டப் பக்கத்திலிருந்து அனுப்பும் கோரிக்கைகள் இங்கே தோன்றும்.';
+
+  @override
+  String planRequestRowSemantic(String clinic, String status) {
+    return '$clinic இடமிருந்து திட்ட மாற்றக் கோரிக்கை, $status';
+  }
+
+  @override
+  String get planRequestChange => 'மாற்றம்';
+
+  @override
+  String get planRequestRequestedBy => 'கோரியவர்';
+
+  @override
+  String get planRequestSent => 'அனுப்பப்பட்டது';
+
+  @override
+  String planRequestDetailTitle(String clinic) {
+    return '$clinic: திட்ட மாற்றம்';
+  }
+
+  @override
+  String get planRequestApprove => 'ஒப்புதல் அளி';
+
+  @override
+  String get planRequestReject => 'நிராகரி';
+
+  @override
+  String get planRequestApproveTitle => 'திட்ட மாற்றத்திற்கு ஒப்புதல்';
+
+  @override
+  String planRequestApproveBody(String clinic, String plan) {
+    return '$clinic இப்போது $plan க்கு மாறும். விலை, வரம்புகள், அம்சங்கள் திட்டத்திலிருந்து வரும்; சந்தாவின் நிலையும் தேதிகளும் மாறாது.';
+  }
+
+  @override
+  String get planRequestNoteForClinic =>
+      'கிளினிக்குக்கான குறிப்பு (விருப்பத்தேர்வு)';
+
+  @override
+  String get planRequestApproved => 'திட்டம் மாற்றப்பட்டது';
+
+  @override
+  String get planRequestRejectTitle => 'திட்ட மாற்றத்தை நிராகரி';
+
+  @override
+  String get planRequestRejectMessage =>
+      'இந்தக் காரணத்தை கிளினிக் தனது திட்டப் பக்கத்தில் காணும்.';
+
+  @override
+  String get planRequestRejected => 'கோரிக்கை நிராகரிக்கப்பட்டது';
+
+  @override
+  String get planRequestPlanMoved =>
+      'இந்தக் கோரிக்கை அனுப்பப்பட்ட பிறகு கிளினிக்கின் திட்டம் மாறியுள்ளது.';
+
+  @override
+  String planRequestExceedsWarn(String limits) {
+    return 'கோரப்பட்ட திட்டம் அனுமதிப்பதை விட கிளினிக் அதிகம் பயன்படுத்துகிறது ($limits). ஒப்புதல் எதையும் நீக்காது, ஆனால் வரம்புக்குள் வரும் வரை அந்த வகைப் புதிய பதிவுகள் மறுக்கப்படும்.';
+  }
+
+  @override
+  String planRequestLosesWarn(String features) {
+    return 'இந்த அம்சங்கள் கிளினிக்கிற்கு வேலை செய்வது நிற்கும்: $features.';
+  }
+
+  @override
+  String get planRequestDetails => 'கோரிக்கை';
+
+  @override
+  String get planRequestCurrentNow => 'இப்போதைய திட்டம்';
+
+  @override
+  String get planRequestRequested => 'கோரப்பட்ட திட்டம்';
+
+  @override
+  String get planRequestSubscription => 'சந்தா';
+
+  @override
+  String get planRequestClinicNote => 'கிளினிக்கின் செய்தி';
+
+  @override
+  String get planRequestUsageNow =>
+      'கோரப்பட்ட திட்டத்துடன் ஒப்பிட்டு இப்போதைய பயன்பாடு';
+
+  @override
+  String planRequestUsageOf(String used, String limit) {
+    return '$limit இல் $used';
+  }
+
+  @override
+  String get planRequestDecision => 'முடிவு';
+
+  @override
+  String get platformStatPlanRequests => 'காத்திருக்கும் திட்ட கோரிக்கைகள்';
+
+  @override
+  String platformPlanRequestsWaiting(String count) {
+    return 'முடிவுக்காகக் காத்திருப்பவை: $count';
+  }
+
+  @override
+  String get backAgainToExit => 'வெளியேற மீண்டும் பின் பொத்தானை அழுத்தவும்';
+
+  @override
+  String get platformNavSectionClinics => 'கிளினிக்குகள்';
+
+  @override
+  String get platformNavSectionPlans => 'திட்டங்கள் & கட்டணம்';
+
+  @override
+  String get platformNavSectionPlatform => 'தளம்';
 }

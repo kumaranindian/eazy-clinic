@@ -128,6 +128,10 @@ abstract final class ClinicPermission {
   static const String complianceView = 'compliance.view';
   static const String complianceManage = 'compliance.manage';
 
+  /// See the clinic's plan and ask the platform team to change it (ADR 119).
+  /// The change itself is always a platform administrator's decision.
+  static const String planManage = 'plan.manage';
+
   // Phase 6: clinical workspace
   static const String consultationsView = 'consultations.view';
   static const String consultationsViewAll = 'consultations.view_all';
@@ -268,6 +272,7 @@ abstract final class ClinicPermission {
     notificationsManage,
     complianceView,
     complianceManage,
+    planManage,
   ];
 
   static bool isKnown(String key) => all.contains(key);
